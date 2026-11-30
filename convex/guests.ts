@@ -80,6 +80,24 @@ export const release = mutation({
   },
 });
 
+/** Give a live guest more time (operator only). Adds whole days to the current
+ *  end date, at most 14 per call so a typo can't make a guest permanent. */
+export const extend = mutation({
+  args: { email: v.string(), days: v.number() },
+  handler: async (ctx: MutationCtx, args) => {
+    await requireOperator(ctx);
+    const days = Math.floor(args.days);
+    if (days < 1 || days > 14) throw new ConvexError("GUEST|bad_days|Extend by 1 to 14 days at a time.");
+    const email = normalize(args.email);
+    const users = await ctx.db.query("users").take(1000);
+    const u = users.find((x) => x.email.toLowerCase() === email);
+    if (!u || !u.guestExpiresAt) throw new ConvexError("GUEST|not_guest|No live guest account with that email.");
+    const endsAt = u.guestExpiresAt + days * DAY;
+    await ctx.db.patch("users", u._id, { guestExpiresAt: endsAt });
+    return { endsAt };
+  },
+});
+
 /** The operator screen's guest panel. `now` comes from the client (queries
  *  never read the clock), rounded to the minute so the result caches. */
 export const summary = query({

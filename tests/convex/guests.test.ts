@@ -40,6 +40,21 @@ describe("guest invites", () => {
     await op.mutation(api.guests.reserve, { email: "one-too-many@example.com" });
   });
 
+  test("the team can give a live guest more days, 1 to 14 at a time; nobody else can", async () => {
+    const t = harness();
+    const op = await withOperator(t);
+    const s = await seed(t);
+    const end = Date.now() + 5 * DAY;
+    await t.run((ctx) => ctx.db.patch("users", s.userId, { guestExpiresAt: end }));
+    const email = (await t.run((ctx) => ctx.db.get("users", s.userId)))!.email;
+    await expect(t.withIdentity({ subject: CLERK_ID }).mutation(api.guests.extend, { email, days: 7 })).rejects.toThrow(/not_allowed/);
+    await expect(op.mutation(api.guests.extend, { email, days: 30 })).rejects.toThrow(/bad_days/);
+    await expect(op.mutation(api.guests.extend, { email: "nobody@example.com", days: 7 })).rejects.toThrow(/not_guest/);
+    const r = await op.mutation(api.guests.extend, { email: email.toUpperCase(), days: 7 });
+    expect(r.endsAt).toBe(end + 7 * DAY);
+    expect((await t.run((ctx) => ctx.db.get("users", s.userId)))!.guestExpiresAt).toBe(end + 7 * DAY);
+  });
+
   test("an email that already has an account is refused", async () => {
     const t = harness();
     const op = await withOperator(t);
