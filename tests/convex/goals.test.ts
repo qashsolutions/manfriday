@@ -1,0 +1,364 @@
+/**
+ * Phase 7 step 1b (signed off 10 Dec 2026): goal cards, the goal → behaviour
+ * lookup, where viewers land, the launch run, Home = Today.
+ */
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../../convex/_generated/api";
+import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id } from "./setup";
+import { localDayKey, addLocalDays } from "../../lib/schedule";
+import { addDays } from "../../lib/goals";
+
+const WT = "wt-goals";
+const DAY = 86_400_000;
+type T = ReturnType<typeof harness>;
+
+beforeEach(() => {
+  process.env.WORKER_TOKEN = WT;
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  delete process.env.WORKER_TOKEN;
+});
+
+const me = (t: T) => t.withIdentity({ subject: CLERK_ID });
+
+async function template(t: T, hookPattern: string, format: "slideshow" | "hook_video" | "avatar" = "hook_video") {
+  return await t.run((ctx) =>
+    ctx.db.insert("trendTemplates", {
+      slug: `t-${hookPattern}-${format}`, format, niches: ["solo-saas"], hookPattern, refUrl: "https://example.com/ref",
+      refStats: { platform: "tiktok", views: 1000, capturedAt: 0 }, structure: { slots: [{ id: "hook", type: "text", maxChars: 80 }] },
+      specVersion: 1, engagementScore: 50, active: true,
+    }),
+  );
+}
+
+async function concept(t: T, s: { userId: Id<"users">; brandId: Id<"brands"> }, templateId: Id<"trendTemplates">, extra: Record<string, unknown> = {}) {
+  return await t.run(async (ctx) => {
+    const videoId = await ctx.storage.store(new Blob(["mp4"], { type: "video/mp4" }));
+    return await ctx.db.insert("concepts", {
+      userId: s.userId, brandId: s.brandId, templateId, briefVersion: 1, specVersion: 1, language: "en", status: "rendered",
+      slots: { hook: "A hook", caption: "Words #x", cta: "Try Demo" }, videoId, batchId: "b2", costCents: 1, ...extra,
+    });
+  });
+}
+
+describe("setting goals", () => {
+  test("cleaned, ranked, at most three; answering is recorded even when skipped", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const res = await me(t).mutation(api.goals.setGoals, { goals: ["launch", "bogus", "launch", "firstUsers", "markets", "customers"] });
+    expect(res.goals).toEqual(["launch", "firstUsers", "markets"]);
+    await me(t).mutation(api.goals.setGoals, { goals: [] });
+    const brand = await t.run((ctx) => ctx.db.get("brands", s.brandId));
+    expect(brand?.goals).toEqual([]);
+    expect(brand?.goalsAt).toBeTypeOf("number");
+    expect((await me(t).query(api.goals.mine, {}))?.answered).toBe(true);
+  });
+
+  test("first users turns on link-page emails, unless the founder already chose", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await me(t).mutation(api.goals.setGoals, { goals: ["firstUsers"] });
+    expect((await t.run((ctx) => ctx.db.get("brands", s.brandId)))?.linkEmails).toBe(true);
+
+    const t2 = harness();
+    const s2 = await seed(t2);
+    await t2.run((ctx) => ctx.db.patch("brands", s2.brandId, { linkEmails: false }));
+    await me(t2).mutation(api.goals.setGoals, { goals: ["firstUsers"] });
+    expect((await t2.run((ctx) => ctx.db.get("brands", s2.brandId)))?.linkEmails).toBe(false);
+  });
+
+  test("other markets proposes the markets the audience names; every day turns auto-schedule on", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch("brands", s.brandId, { audience: ["indie founders in Mexico and Brazil"] });
+      await ctx.db.patch("users", s.userId, { autoSchedule: false });
+    });
+    await me(t).mutation(api.goals.setGoals, { goals: ["markets", "everyDay"] });
+    expect((await t.run((ctx) => ctx.db.get("brands", s.brandId)))?.markets).toEqual(["es", "pt-BR"]);
+    expect((await t.run((ctx) => ctx.db.get("users", s.userId)))?.autoSchedule).toBe(true);
+  });
+
+  test("signed out or without a product, nothing is written", async () => {
+    const t = harness();
+    await expect(t.mutation(api.goals.setGoals, { goals: ["launch"] })).rejects.toThrow();
+    await t.run((ctx) =>
+      ctx.db.insert("users", { clerkId: CLERK_ID, email: "a@b.co", plan: "free", credits: 0, videosUsedThisPeriod: 0, timezone: "UTC" }),
+    );
+    await expect(me(t).mutation(api.goals.setGoals, { goals: ["launch"] })).rejects.toThrow(/product first/);
+  });
+
+  test("a launch chip becomes a day in the founder's own time zone", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run((ctx) => ctx.db.patch("users", s.userId, { timezone: "Pacific/Kiritimati" }));
+    const res = await me(t).mutation(api.goals.setLaunch, { when: "week" });
+    const today = localDayKey("Pacific/Kiritimati", Date.now());
+    expect(res.day).toBe(addDays(today, 7));
+    expect((await me(t).mutation(api.goals.setLaunch, { when: "unsure" })).day).toBeNull();
+  });
+
+  test("markets: launch languages only, never the brand's own, four at most", async () => {
+    const t = harness();
+    await seed(t);
+    await me(t).mutation(api.goals.setMarkets, { markets: ["en", "es", "es", "hi"] });
+    expect((await me(t).query(api.goals.mine, {}))?.markets).toEqual(["es", "hi"]);
+    await expect(me(t).mutation(api.goals.setMarkets, { markets: ["xx"] })).rejects.toThrow();
+    await expect(me(t).mutation(api.goals.setMarkets, { markets: ["es", "hi", "ta", "te", "pt-BR"] })).rejects.toThrow(/four/);
+  });
+
+  test("posting time: five-minute steps within the day", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await me(t).mutation(api.goals.setPostTime, { minutes: 8 * 60 });
+    expect((await t.run((ctx) => ctx.db.get("users", s.userId)))?.postMinutes).toBe(480);
+    for (const bad of [-5, 1440, 481, 1.5]) await expect(me(t).mutation(api.goals.setPostTime, { minutes: bad })).rejects.toThrow();
+  });
+});
+
+describe("where viewers land", () => {
+  test("needs a top goal; the founder's own site or a store listing only; empty puts back Friday's pick", async () => {
+    const t = harness();
+    const s = await seed(t); // brand url https://example.com/app
+    await expect(me(t).mutation(api.goals.setLanding, { url: "https://example.com/signup" })).rejects.toThrow(/goal first/);
+    await t.run((ctx) => ctx.db.patch("brands", s.brandId, { siteLinks: { signup: "https://example.com/join" } }));
+    await me(t).mutation(api.goals.setGoals, { goals: ["firstUsers"] });
+    expect((await me(t).query(api.goals.mine, {}))?.landingUrl).toBe("https://example.com/join");
+
+    await expect(me(t).mutation(api.goals.setLanding, { url: "https://evil.example.net/x" })).rejects.toThrow(/example\.com/);
+    await expect(me(t).mutation(api.goals.setLanding, { url: "http://127.0.0.1/admin" })).rejects.toThrow();
+    await me(t).mutation(api.goals.setLanding, { url: "app.example.com/start" });
+    expect((await me(t).query(api.goals.mine, {}))?.landingUrl).toBe("https://app.example.com/start");
+    await me(t).mutation(api.goals.setLanding, { url: "https://apps.apple.com/app/id123" });
+    expect((await me(t).query(api.goals.mine, {}))?.landingSource).toBe("chosen");
+    await me(t).mutation(api.goals.setLanding, { url: "" });
+    expect((await me(t).query(api.goals.mine, {}))?.landingUrl).toBe("https://example.com/join");
+  });
+
+  test("a new post's tracked link, and the link page's own link, lead there", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run((ctx) => ctx.db.patch("brands", s.brandId, { siteLinks: { pricing: "https://example.com/pricing" }, linkHandle: "demo" }));
+    await me(t).mutation(api.linkPage.claim, {});
+    await me(t).mutation(api.goals.setGoals, { goals: ["customers"] });
+    await me(t).mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: Date.now() + DAY });
+    const links = await t.run((ctx) => ctx.db.query("trackedLinks").collect());
+    expect(links).toHaveLength(2);
+    for (const l of links) expect(l.targetUrl).toMatch(/^https:\/\/example\.com\/pricing\?utm_source=manfriday/);
+  });
+
+  test("the worker's site links: other sites are dropped", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.mutation(api.pipeline.setSiteLinks, {
+      token: WT, brandId: s.brandId, siteLinks: { signup: "https://evil.example.net/signup", pricing: "https://example.com/pricing" },
+    });
+    expect((await t.run((ctx) => ctx.db.get("brands", s.brandId)))?.siteLinks).toEqual({ pricing: "https://example.com/pricing" });
+    await expect(t.mutation(api.pipeline.setSiteLinks, { token: "wrong", brandId: s.brandId, siteLinks: {} })).rejects.toThrow();
+  });
+});
+
+describe("booking", () => {
+  test("a kept video books at the founder's posting time", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run((ctx) => ctx.db.patch("users", s.userId, { postMinutes: 8 * 60 }));
+    const made = await t.mutation(internal.publishing.autoSchedule, { conceptId: s.conceptId });
+    const post = await t.run((ctx) => ctx.db.get("posts", made!.postId));
+    expect(new Date(post!.publishAt).toISOString().slice(11, 16)).toBe("08:00");
+    expect(post?.approvedAt).toBeUndefined(); // still waits for the founder's Approve (rule 2)
+  });
+
+  test("a launch-run pick books on its role's day; a second one for the same role takes the next free slot", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const today = localDayKey("UTC", Date.now());
+    const launchDay = addDays(today, 10);
+    await t.run((ctx) =>
+      ctx.db.patch("brands", s.brandId, { goals: ["launch"], launch: { when: "twoWeeks", day: launchDay, setAt: Date.now() - 1000 } }),
+    );
+    const tpl = await template(t, "curiosity-gap-reveal");
+    const teaser = await concept(t, s, tpl, { launchRole: "teaser" });
+    const again = await concept(t, s, tpl, { launchRole: "teaser" });
+    const first = await t.mutation(internal.publishing.autoSchedule, { conceptId: teaser });
+    const second = await t.mutation(internal.publishing.autoSchedule, { conceptId: again });
+    const [p1, p2] = await t.run(async (ctx) => [await ctx.db.get("posts", first!.postId), await ctx.db.get("posts", second!.postId)]);
+    expect(localDayKey("UTC", p1!.publishAt)).toBe(addDays(launchDay, -5));
+    expect(localDayKey("UTC", p2!.publishAt)).not.toBe(addDays(launchDay, -5));
+    expect(p1?.approvedAt).toBeUndefined();
+  });
+
+  test("without the launch goal, a launch-role pick books like any other", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const launchDay = addDays(localDayKey("UTC", Date.now()), 10);
+    await t.run((ctx) => ctx.db.patch("brands", s.brandId, { goals: ["firstUsers"], launch: { when: "twoWeeks", day: launchDay, setAt: 0 } }));
+    const c = await concept(t, s, await template(t, "pov"), { launchRole: "reveal" });
+    const made = await t.mutation(internal.publishing.autoSchedule, { conceptId: c });
+    const post = await t.run((ctx) => ctx.db.get("posts", made!.postId));
+    expect(localDayKey("UTC", post!.publishAt)).not.toBe(launchDay);
+  });
+});
+
+describe("Picks", () => {
+  test("within a batch, the top goal's picks come first; the launch run is labelled with its day", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const launchDay = addDays(localDayKey("UTC", Date.now()), 14);
+    await t.run((ctx) =>
+      ctx.db.patch("brands", s.brandId, { goals: ["firstUsers", "launch"], launch: { when: "twoWeeks", day: launchDay, setAt: 0 } }),
+    );
+    const listicle = await template(t, "listicle");
+    const demo = await template(t, "tool-demo");
+    const reveal = await template(t, "curiosity-gap-reveal", "avatar");
+    const a = await concept(t, s, listicle, { status: "preview_ready", batchId: "b9" });
+    const b = await concept(t, s, reveal, { status: "preview_ready", batchId: "b9", launchRole: "reveal" });
+    const c = await concept(t, s, demo, { status: "preview_ready", batchId: "b9" });
+    const feed = await me(t).query(api.feed.myFeed, {});
+    expect(feed.concepts.map((x) => x.id)).toEqual([c, b, a]);
+    expect(feed.concepts[1].launch).toEqual({ role: "reveal", day: launchDay });
+    expect(feed.concepts[0].launch).toBeNull();
+  });
+
+  test("a swipe records whether the pick served the goals (the success check)", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run((ctx) => ctx.db.patch("brands", s.brandId, { goals: ["firstUsers"] }));
+    const hit = await concept(t, s, await template(t, "before-after"), { status: "preview_ready" });
+    const miss = await concept(t, s, await template(t, "listicle"), { status: "preview_ready" });
+    await me(t).mutation(api.feed.swipe, { conceptId: hit, keep: false });
+    await me(t).mutation(api.feed.swipe, { conceptId: miss, keep: false });
+    const [h, m] = await t.run(async (ctx) => [await ctx.db.get("concepts", hit), await ctx.db.get("concepts", miss)]);
+    expect(h?.goalMatched).toBe(true);
+    expect(m?.goalMatched).toBe(false);
+  });
+});
+
+describe("what the worker is told", () => {
+  test("goal context: weights, open launch roles (kept ones excluded), market picks", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const launchDay = addDays(localDayKey("UTC", Date.now()), 14);
+    await t.run((ctx) =>
+      ctx.db.patch("brands", s.brandId, {
+        goals: ["launch", "markets", "firstUsers"], markets: ["es", "hi", "pt-BR"],
+        launch: { when: "twoWeeks", day: launchDay, setAt: Date.now() - 1000 },
+      }),
+    );
+    await concept(t, s, await template(t, "curiosity-gap-reveal"), { launchRole: "teaser", status: "render_queued" });
+    const g = await t.query(api.pipeline.goalContext, { token: WT, brandId: s.brandId });
+    expect(g?.patternWeights["curiosity-gap-reveal"]).toBe(3);
+    expect(g?.patternWeights["tool-demo"]).toBe(3);
+    expect(g?.patternWeights["before-after"]).toBe(1);
+    expect(g?.launchRoles.map((r) => [r.role, r.count])).toEqual([["reveal", 2], ["demo", 2]]);
+    expect(g?.launchRoles[0].note).toMatch(/REVEAL/);
+    expect(g?.markets).toEqual([{ language: "es", languageStyle: null }, { language: "hi", languageStyle: "code-mixed" }]);
+    expect(g?.promptLines[0]).toMatch(/1\. Launch something new; 2\. Reach other markets; 3\. Get my first users/);
+    await expect(t.query(api.pipeline.goalContext, { token: "nope", brandId: s.brandId })).rejects.toThrow();
+  });
+
+  test("no goals: an empty context, the batch is as before", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const g = await t.query(api.pipeline.goalContext, { token: WT, brandId: s.brandId });
+    expect(g).toMatchObject({ goals: [], patternWeights: {}, launchRoles: [], markets: [], promptLines: [] });
+  });
+
+  test("a pick drafted in another market keeps its own language and launch role", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const tpl = await template(t, "pov");
+    await t.mutation(api.pipeline.createConcepts, {
+      token: WT, userId: s.userId, brandId: s.brandId, briefVersion: 1, language: "en", batchId: "bm",
+      concepts: [
+        { templateId: tpl, specVersion: 1, slots: { hook: "x" }, kind: "preview", priority: 5 },
+        { templateId: tpl, specVersion: 1, slots: { hook: "y" }, kind: "preview", priority: 5, language: "hi", languageStyle: "code-mixed" },
+        { templateId: tpl, specVersion: 1, slots: { hook: "z" }, kind: "preview", priority: 5, launchRole: "demo" },
+      ],
+    });
+    const rows = await t.run((ctx) => ctx.db.query("concepts").withIndex("by_batchId", (q) => q.eq("batchId", "bm")).collect());
+    expect(rows.map((r) => [r.language, r.languageStyle ?? null, r.launchRole ?? null])).toEqual([
+      ["en", null, null], ["hi", "code-mixed", null], ["en", null, "demo"],
+    ]);
+    await expect(
+      t.mutation(api.pipeline.createConcepts, {
+        token: WT, userId: s.userId, brandId: s.brandId, briefVersion: 1, language: "en", batchId: "bx",
+        concepts: [{ templateId: tpl, specVersion: 1, slots: {}, kind: "preview", priority: 5, language: "xx" }],
+      }),
+    ).rejects.toThrow(/unsupported/);
+  });
+});
+
+describe("Today", () => {
+  test("no product yet: says so (the page sends the founder to their first day)", async () => {
+    const t = harness();
+    await t.run((ctx) =>
+      ctx.db.insert("users", { clerkId: CLERK_ID, email: "a@b.co", plan: "free", credits: 0, videosUsedThisPeriod: 0, timezone: "UTC" }),
+    );
+    expect(await me(t).query(api.today.myToday, {})).toEqual({ brand: null });
+    expect(await t.query(api.today.myToday, {})).toBeNull();
+  });
+
+  test("today's post, yesterday's visits and sign-ups, the launch run: the founder's own only", async () => {
+    const t = harness();
+    const tz = "UTC";
+    const today = localDayKey(tz, Date.now());
+    const yesterdayNoon = Date.parse(`${addLocalDays(tz, today, -1)}T12:00:00Z`);
+    // Rows carry their creation time and convex-test never goes back in time:
+    // seed yesterday (with one sign-up), then come back to now.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(yesterdayNoon);
+    const s = await seed(t);
+    await t.run((ctx) => ctx.db.insert("linkSignups", { brandId: s.brandId, email: "fan@example.com" }));
+    vi.useRealTimers();
+    const launchDay = addDays(today, 7);
+    await t.run((ctx) =>
+      ctx.db.patch("brands", s.brandId, {
+        goals: ["firstUsers", "launch"], linkEmails: true, launch: { when: "week", day: launchDay, setAt: Date.now() - 1000 },
+      }),
+    );
+    // Today's post (booked by Friday, waiting for the founder's OK).
+    const made = await t.mutation(internal.publishing.autoSchedule, { conceptId: s.conceptId });
+    const post = await t.run((ctx) => ctx.db.get("posts", made!.postId));
+    // Yesterday's clicks on that post's link, and one sign-up.
+    await t.run(async (ctx) => {
+      const link = await ctx.db.query("trackedLinks").withIndex("by_postId", (q) => q.eq("postId", made!.postId)).first();
+      for (let i = 0; i < 3; i++) await ctx.db.insert("linkClicks", { linkId: link!._id, clickedAt: yesterdayNoon + i });
+    });
+    // A sign-up today doesn't count for yesterday.
+    await t.run((ctx) => ctx.db.insert("linkSignups", { brandId: s.brandId, email: "today@example.com" }));
+    // A reveal draft waiting in Picks.
+    await concept(t, s, await template(t, "tool-demo"), { status: "preview_ready", launchRole: "reveal" });
+
+    // Someone else's data never shows.
+    await t.run(async (ctx) => {
+      const other = await ctx.db.insert("users", { clerkId: OTHER_CLERK_ID, email: "o@x.co", plan: "free", credits: 0, videosUsedThisPeriod: 0, timezone: "UTC" });
+      await ctx.db.insert("brands", { userId: other, url: "https://other.example.com", name: "Other", oneLiner: "x", audience: [], tone: [], niche: "x", language: "en", screenshotIds: [], status: "ready", briefVersion: 1 });
+    });
+
+    const d = await me(t).query(api.today.myToday, {});
+    if (!d || d.brand === null) throw new Error("no today");
+    expect(d.brand.name).toBe("Demo");
+    expect(d.goals).toEqual(["firstUsers", "launch"]);
+    if (localDayKey(tz, post!.publishAt) === today) {
+      expect(d.today?.postId).toBe(made!.postId);
+      expect(d.today?.approved).toBe(false);
+    }
+    expect(d.yesterday).toMatchObject({ lead: "signups", visits: 3, signups: 1, emailsOn: true });
+    expect(d.yesterday.perVideo[0]).toMatchObject({ clicks: 3 });
+    const reveal = d.launch?.rows.find((r) => r.role === "reveal");
+    expect(reveal).toMatchObject({ state: "choose", drafts: 1, day: launchDay });
+    expect(d.picks.count).toBe(1);
+    expect(d.picks.forGoals).toBe(1);
+    expect(d.ready).toMatchObject({ youtube: true, tiktok: false });
+
+    const theirs = await t.withIdentity({ subject: OTHER_CLERK_ID }).query(api.today.myToday, {});
+    if (!theirs || theirs.brand === null) throw new Error("no today");
+    expect(theirs.brand.name).toBe("Other");
+    expect(theirs.yesterday.visits).toBe(0);
+    expect(theirs.today).toBeNull();
+  });
+});

@@ -29,7 +29,7 @@ export function Header() {
             </Link>
           </Show>
           <Show when="signed-in">
-            <Link href="/picks" className={`btn btn--accent ${styles.cta}`}>
+            <Link href="/today" className={`btn btn--accent ${styles.cta}`}>
               Open Friday →
             </Link>
           </Show>

@@ -12,6 +12,8 @@ import { PresenterPanel } from "./PresenterPanel";
 import { BillingSection } from "./BillingSection";
 import { BriefEditor } from "./BriefEditor";
 import { LinkPageSettings } from "./LinkPageSettings";
+import { GoalSettings } from "./GoalSettings";
+import { DEFAULT_POST_MINUTES, timeLabel } from "@/lib/goals";
 import { YOUTUBE_VISIBILITIES, type YoutubeVisibility } from "@/lib/link-page";
 import styles from "./SettingsPanel.module.css";
 
@@ -72,7 +74,15 @@ export function SettingsPanel() {
           <h1 className={`display ${styles.title}`}>Friday&apos;s back office</h1>
         </header>
 
-        {/* The brief every pick is written from — first, because it shapes everything. */}
+        {/* What the founder wants (plan step 1b): it steers picks, endings, links and Today. */}
+        {brand && (
+          <section className={styles.section} aria-labelledby="s-goals" id="what-you-want">
+            <h2 id="s-goals" className={`mono ${styles.sectionTitle}`}>WHAT YOU WANT</h2>
+            <GoalSettings />
+          </section>
+        )}
+
+        {/* The brief every pick is written from: it shapes everything. */}
         {brand && (
           <section className={styles.section} aria-labelledby="s-brief">
             <h2 id="s-brief" className={`mono ${styles.sectionTitle}`}>YOUR PRODUCT</h2>
@@ -209,7 +219,7 @@ export function SettingsPanel() {
               <div>
                 <p className={styles.rowTitle}>Schedule what I keep</p>
                 <p className={styles.rowSub}>
-                  A kept video books the next free slot at 17:30 your time, one a day. Change or
+                  A kept video books the next free slot at {timeLabel(me?.postMinutes ?? DEFAULT_POST_MINUTES)} your time, one a day. Change or
                   cancel any of them in the Calendar. Off means Friday renders it and waits.
                 </p>
               </div>
@@ -261,7 +271,7 @@ export function SettingsPanel() {
         </section>
 
         {/* Link page: the one link viewers can tap (bio / channel links) */}
-        <section className={styles.section} aria-labelledby="s-linkpage">
+        <section className={styles.section} aria-labelledby="s-linkpage" id="link-page">
           <h2 id="s-linkpage" className={`mono ${styles.sectionTitle}`}>LINK PAGE</h2>
           <LinkPageSettings />
         </section>

@@ -1,0 +1,163 @@
+import { ConvexError, v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { currentUserId, knownTimezone } from "./users";
+import { launchWhen } from "./schema";
+import { ensurePageLink } from "./links";
+import {
+  DEFAULT_POST_MINUTES,
+  cleanGoals,
+  landingFor,
+  landingProblem,
+  landingSource,
+  launchDayFor,
+  saysFree,
+  type GoalKey,
+} from "../lib/goals";
+import { LANGUAGE_CODES, marketsFromAudience } from "../lib/languages";
+import { publicUrlProblem } from "../lib/public-url";
+import { localDayKey } from "../lib/schedule";
+
+/** Settings › What you want and the goal cards (plan Phase 7 step 1b). */
+
+async function myBrandDoc(ctx: QueryCtx | MutationCtx): Promise<Doc<"brands"> | null> {
+  const userId = await currentUserId(ctx);
+  if (!userId) return null;
+  return await ctx.db.query("brands").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
+}
+
+async function needBrand(ctx: MutationCtx): Promise<Doc<"brands">> {
+  const brand = await myBrandDoc(ctx);
+  if (!brand) throw new ConvexError("Add your product first.");
+  return brand;
+}
+
+/** The link page's "Not sure?" button follows the landing page too. */
+async function retargetPageLink(ctx: MutationCtx, brandId: Doc<"brands">["_id"]) {
+  const brand = await ctx.db.get("brands", brandId);
+  if (brand?.linkHandle) await ensurePageLink(ctx, brand);
+}
+
+export const mine = query({
+  args: {},
+  handler: async (ctx: QueryCtx) => {
+    const brand = await myBrandDoc(ctx);
+    if (!brand) return null;
+    const user = await ctx.db.get("users", brand.userId);
+    const timezone = knownTimezone(user?.timezone);
+    const goals = (brand.goals ?? []) as GoalKey[];
+    return {
+      brandId: brand._id,
+      product: brand.name,
+      productUrl: brand.url,
+      goals,
+      answered: brand.goalsAt !== undefined,
+      launch: brand.launch ? { when: brand.launch.when, day: brand.launch.day ?? null } : null,
+      landingUrl: landingFor(brand),
+      landingSource: landingSource(brand),
+      siteLinks: brand.siteLinks ?? null,
+      language: brand.language,
+      markets: (brand.markets ?? []).filter((m) => m !== brand.language),
+      marketsProposed: marketsFromAudience(brand.audience, brand.language),
+      free: saysFree(brand.facts),
+      hasPresenter: !!brand.presenterImageId,
+      postMinutes: user?.postMinutes ?? DEFAULT_POST_MINUTES,
+      linkEmails: brand.linkEmails === true,
+      timezone,
+      todayKey: localDayKey(timezone, Date.now()),
+    };
+  },
+});
+
+/** Rank (up to three) or skip: an empty list records that the cards were answered. */
+export const setGoals = mutation({
+  args: { goals: v.array(v.string()) },
+  handler: async (ctx: MutationCtx, args) => {
+    const brand = await needBrand(ctx);
+    if (args.goals.length > 12) throw new ConvexError("Pick up to three.");
+    const goals = cleanGoals(args.goals);
+    const before = new Set(brand.goals ?? []);
+    const added = (g: GoalKey) => goals.includes(g) && !before.has(g);
+    const patch: Partial<Doc<"brands">> = { goals, goalsAt: Date.now() };
+    // First users: the link page collects emails, unless the founder already
+    // chose either way (linkEmails is unset until they touch it).
+    if (added("firstUsers") && brand.linkEmails === undefined) patch.linkEmails = true;
+    // Other markets: propose the markets the brief's audience names.
+    if (added("markets") && !(brand.markets ?? []).length) {
+      const proposed = marketsFromAudience(brand.audience, brand.language);
+      if (proposed.length) patch.markets = proposed;
+    }
+    await ctx.db.patch("brands", brand._id, patch);
+    // Every day: Friday books each keep (the founder still approves each post).
+    if (added("everyDay")) await ctx.db.patch("users", brand.userId, { autoSchedule: true });
+    await retargetPageLink(ctx, brand._id);
+    return { goals };
+  },
+});
+
+/** "Launch something new" asks one thing: when, as a chip (no date picker, D6). */
+export const setLaunch = mutation({
+  args: { when: launchWhen },
+  handler: async (ctx: MutationCtx, args) => {
+    const brand = await needBrand(ctx);
+    const user = await ctx.db.get("users", brand.userId);
+    const today = localDayKey(knownTimezone(user?.timezone), Date.now());
+    const day = launchDayFor(args.when, today);
+    await ctx.db.patch("brands", brand._id, { launch: { when: args.when, ...(day ? { day } : {}), setAt: Date.now() } });
+    return { day: day ?? null };
+  },
+});
+
+/** Where viewers land for the top goal. Empty puts back Friday's proposal. */
+export const setLanding = mutation({
+  args: { url: v.string() },
+  handler: async (ctx: MutationCtx, args) => {
+    const brand = await needBrand(ctx);
+    const top = (brand.goals ?? [])[0] as GoalKey | undefined;
+    if (!top) throw new ConvexError("Pick a goal first: your top goal decides where viewers land.");
+    const raw = args.url.trim().slice(0, 2000);
+    const landing = { ...(brand.landing ?? {}) };
+    if (!raw) {
+      delete landing[top];
+    } else {
+      const candidate = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+      const problem = publicUrlProblem(candidate) ?? landingProblem(candidate, brand.url);
+      if (problem) throw new ConvexError(problem);
+      landing[top] = new URL(candidate).toString();
+    }
+    await ctx.db.patch("brands", brand._id, { landing });
+    await retargetPageLink(ctx, brand._id);
+    return { url: landingFor({ ...brand, landing }) };
+  },
+});
+
+/** The languages the founder sells in, besides the brand's own. */
+export const setMarkets = mutation({
+  args: { markets: v.array(v.string()) },
+  handler: async (ctx: MutationCtx, args) => {
+    const brand = await needBrand(ctx);
+    const markets: string[] = [];
+    for (const m of args.markets.slice(0, 20)) {
+      if (!LANGUAGE_CODES.includes(m)) throw new ConvexError("unsupported language");
+      if (m !== brand.language && !markets.includes(m)) markets.push(m);
+    }
+    if (markets.length > 4) throw new ConvexError("Up to four other languages.");
+    await ctx.db.patch("brands", brand._id, { markets });
+    return null;
+  },
+});
+
+/** When Friday books a kept video, local time. Posts already booked keep theirs. */
+export const setPostTime = mutation({
+  args: { minutes: v.number() },
+  handler: async (ctx: MutationCtx, args) => {
+    const userId = await currentUserId(ctx);
+    if (!userId) throw new ConvexError("not signed in");
+    if (!Number.isInteger(args.minutes) || args.minutes < 0 || args.minutes >= 24 * 60 || args.minutes % 5 !== 0) {
+      throw new ConvexError("Pick a time on the hour or in five-minute steps.");
+    }
+    await ctx.db.patch("users", userId, { postMinutes: args.minutes });
+    return null;
+  },
+});

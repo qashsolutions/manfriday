@@ -51,7 +51,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section className={styles.authCol}>
-        <SignIn routing="hash" signUpUrl="/signup" fallbackRedirectUrl="/picks" {...(wanted ? { forceRedirectUrl: wanted } : {})} />
+        <SignIn routing="hash" signUpUrl="/signup" fallbackRedirectUrl="/today" {...(wanted ? { forceRedirectUrl: wanted } : {})} />
         <p className={styles.signin}>
           New here? <Link href="/signup">Hire Friday</Link> — free, no card, {FREE.videosTotal} videos on us.
         </p>

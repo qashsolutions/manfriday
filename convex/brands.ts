@@ -26,6 +26,7 @@ export const myBrand = query({
       language: brand.language,
       languageStyle: brand.languageStyle ?? null,
       markets: brand.markets ?? null,
+      goals: brand.goals ?? [],
       status: brand.status,
       presenterUrl: brand.presenterImageId ? await ctx.storage.getUrl(brand.presenterImageId) : null,
       hasPresenter: !!brand.presenterImageId,

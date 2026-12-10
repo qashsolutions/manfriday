@@ -66,7 +66,13 @@ HONESTY_RULES = """Honesty rules — these override every slot's guidance:
 4. Only describe features the brief says the product has."""
 
 
-def _prompt(brief: dict, language: str, batch: list[tuple[dict, int]]) -> str:
+def _prompt(
+    brief: dict,
+    language: str,
+    batch: list[tuple[dict, int]],
+    notes: list[str | None] | None = None,
+    goal_lines: list[str] | None = None,
+) -> str:
     lang = LANGUAGE_NAMES.get(language, "English")
     style = brief.get("languageStyle")
     style_line = STYLE_LINES[style].format(lang=lang) if style in STYLE_LINES and language != "en" else ""
@@ -74,15 +80,19 @@ def _prompt(brief: dict, language: str, batch: list[tuple[dict, int]]) -> str:
         f"Brand brief:\n{json.dumps({k: v for k, v in brief.items() if k not in ('languageStyle', 'trend_niche')} | {'facts': brief.get('facts') or []}, indent=2)}\n",
         f"Write ALL slot text in {lang}. Hashtags may stay in English where that is the platform norm. {style_line}".strip(),
         "Fill the creative slots for each concept below. Every concept must feel like a distinct post — different angle, different specifics — never a rephrase of another. Follow each slot's guidance and character limits exactly. Concrete beats generic; write like a real creator in this niche, not like an ad.",
-        HONESTY_RULES,
-        "",
     ]
+    if goal_lines:
+        # What the founder told Friday they want (lib/goals.ts, via Convex).
+        parts.append("What the founder wants from these videos (the honesty rules below still win):\n" + "\n".join(f"- {line}" for line in goal_lines))
+    parts += [HONESTY_RULES, ""]
     for i, (template, variant) in enumerate(batch):
         st = template["structure"]
         parts.append(
             f"Concept {i} — template '{template['slug']}' ({template['format']}, hook pattern: {template['hookPattern']})"
             + (f", creative angle #{variant + 2} (must differ clearly from earlier concepts using this template)" if variant else "")
         )
+        if notes and i < len(notes) and notes[i]:
+            parts.append(f"  Note for this concept: {notes[i]}")
         parts.append(_slot_spec_lines(st))
         parts.append("")
     return "\n".join(parts)
@@ -101,8 +111,16 @@ def _violations(fill: ConceptFill, structure: dict) -> list[str]:
     return problems
 
 
-def fill_batch(brief: dict, language: str, batch: list[tuple[dict, int]]) -> tuple[list[dict | None], int]:
-    """Returns (slot dicts aligned with batch — None = dropped, cost_cents)."""
+def fill_batch(
+    brief: dict,
+    language: str,
+    batch: list[tuple[dict, int]],
+    notes: list[str | None] | None = None,
+    goal_lines: list[str] | None = None,
+) -> tuple[list[dict | None], int]:
+    """Returns (slot dicts aligned with batch — None = dropped, cost_cents).
+    notes: one extra instruction per concept (a launch-run role), or None.
+    goal_lines: the founder's goals as Convex phrased them."""
     client = anthropic.Anthropic()
     system = (
         "You are Friday, a short-form content engine's creative writer. You fill "
@@ -124,7 +142,7 @@ def fill_batch(brief: dict, language: str, batch: list[tuple[dict, int]]) -> tup
         cents = int(round((u.input_tokens * 5 + u.output_tokens * 25) / 1_000_000 * 100))
         return response.parsed_output, cents
 
-    result, cost = call(_prompt(brief, language, batch))
+    result, cost = call(_prompt(brief, language, batch, notes, goal_lines))
     by_index = {f.concept_index: f for f in result.concepts}
 
     out: list[dict | None] = []
@@ -140,9 +158,10 @@ def fill_batch(brief: dict, language: str, batch: list[tuple[dict, int]]) -> tup
 
     if retry:
         retry_batch = [batch[i] for i in retry]
+        retry_notes = [notes[i] if notes and i < len(notes) else None for i in retry]
         prompt = (
             "Your previous fills violated limits; rewrite ONLY these concepts, shorter and within every limit:\n\n"
-            + _prompt(brief, language, retry_batch)
+            + _prompt(brief, language, retry_batch, retry_notes, goal_lines)
         )
         result2, cost2 = call(prompt)
         cost += cost2

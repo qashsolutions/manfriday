@@ -9,14 +9,16 @@ type Props = {
   primaryStyle?: LanguageStyle | null;
   markets?: readonly string[] | null;
   hook: string;
+  /** "Reach other markets": the founder's first market, ticked already. */
+  preselect?: string | null;
   onAdd: (language: string) => Promise<void> | void;
   onClose: () => void;
 };
 
 /** Language UX §2: after a keep, offer the same pick in the brand's other
  *  markets. One tap = one more video, and the sheet says so. */
-export function AlsoInSheet({ primary, primaryStyle, markets, hook, onAdd, onClose }: Props) {
-  const [picked, setPicked] = useState<string | null>(null);
+export function AlsoInSheet({ primary, primaryStyle, markets, hook, preselect, onAdd, onClose }: Props) {
+  const [picked, setPicked] = useState<string | null>(preselect && preselect !== primary ? preselect : null);
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);

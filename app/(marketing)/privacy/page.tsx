@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <div className={`wrap ${styles.legal}`}>
       <h1 className={`display ${styles.title}`}>Privacy Policy</h1>
-      <p className={`mono ${styles.status}`}>LAST UPDATED 9 DECEMBER 2026 · counsel review before beta launch</p>
+      <p className={`mono ${styles.status}`}>LAST UPDATED 10 DECEMBER 2026 · counsel review before beta launch</p>
 
       <p>
         Man Friday collects the minimum needed to do the job:
@@ -22,6 +22,13 @@ export default function PrivacyPage() {
         <strong>Your product&apos;s public website</strong> — read once to write your brand
         brief (product, audience, tone, niche, language). You review and can edit everything
         we inferred.
+      </p>
+      <p>
+        <strong>What you want from Friday</strong> — the goals you pick (first users, a launch,
+        other markets and the rest), your launch date, the languages you sell in, your posting
+        time and the pages you send viewers to. We use them to tailor your videos and your app
+        and, in aggregate, to improve Man Friday. You can change them in Settings; they are
+        deleted with your account.
       </p>
       <p>
         <strong>Connected social accounts</strong> — OAuth tokens for the TikTok and YouTube

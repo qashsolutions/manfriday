@@ -48,19 +48,33 @@ export function addLocalDays(timeZone: string, dayKey: string, days: number): st
 }
 
 /**
- * The next free slot: 17:30 local, at least 15 minutes out, on the first day
- * that doesn't already have a post. `taken` holds local day keys already used.
+ * The next free slot: the founder's posting time (17:30 unless they chose
+ * another, Settings › What you want), at least 15 minutes out, on the first
+ * day that doesn't already have a post. `taken` holds local day keys already used.
  */
-export function nextSlot(timeZone: string, now: number, taken: Iterable<string> = [], horizonDays = 60): number {
+export function nextSlot(
+  timeZone: string,
+  now: number,
+  taken: Iterable<string> = [],
+  horizonDays = 60,
+  minutes = SUGGESTED_HOUR * 60 + SUGGESTED_MINUTE,
+): number {
   const used = new Set(taken);
+  const [hour, minute] = [Math.floor(minutes / 60), minutes % 60];
   let dayKey = localDayKey(timeZone, now);
   for (let i = 0; i <= horizonDays; i++) {
     if (!used.has(dayKey)) {
-      const at = zonedTimeToUtc(timeZone, dayKey, SUGGESTED_HOUR, SUGGESTED_MINUTE);
+      const at = zonedTimeToUtc(timeZone, dayKey, hour, minute);
       if (at > now + MIN_LEAD_MS) return at;
     }
     dayKey = addLocalDays(timeZone, dayKey, 1);
   }
   // Pathological case (everything taken): put it one day past the horizon.
-  return zonedTimeToUtc(timeZone, addLocalDays(timeZone, localDayKey(timeZone, now), horizonDays + 1), SUGGESTED_HOUR, SUGGESTED_MINUTE);
+  return zonedTimeToUtc(timeZone, addLocalDays(timeZone, localDayKey(timeZone, now), horizonDays + 1), hour, minute);
+}
+
+/** A launch-run day at the posting time, if it is still at least 15 minutes out. */
+export function slotOnDay(timeZone: string, dayKey: string, now: number, minutes = SUGGESTED_HOUR * 60 + SUGGESTED_MINUTE): number | null {
+  const at = zonedTimeToUtc(timeZone, dayKey, Math.floor(minutes / 60), minutes % 60);
+  return at > now + MIN_LEAD_MS ? at : null;
 }

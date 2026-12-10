@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { currentUserId } from "./users";
 import { chargeVideo } from "./allowance";
 import type { Doc } from "./_generated/dataModel";
+import { LAUNCH_OFFSETS, MAX_GOALS, addDays, goalMatched, patternWeights, type GoalKey } from "../lib/goals";
 
 /** The Picks feed: the signed-in user's swipeable concepts, newest batch first. */
 export const myFeed = query({
@@ -32,10 +33,14 @@ export const myFeed = query({
       .take(100);
 
     const brands = new Map<string, Doc<"brands"> | null>();
-    const concepts = [];
+    const templates = new Map<string, Doc<"trendTemplates"> | null>();
     for (const c of rows) {
-      const template = await ctx.db.get("trendTemplates", c.templateId);
+      if (!templates.has(c.templateId)) templates.set(c.templateId, await ctx.db.get("trendTemplates", c.templateId));
       if (!brands.has(c.brandId)) brands.set(c.brandId, await ctx.db.get("brands", c.brandId));
+    }
+    const concepts = [];
+    for (const c of goalOrder(rows, (c) => (brands.get(c.brandId)?.goals ?? []) as GoalKey[], (c) => templates.get(c.templateId)?.hookPattern)) {
+      const template = templates.get(c.templateId) ?? null;
       const brand = brands.get(c.brandId) ?? null;
       concepts.push({
         id: c._id,
@@ -50,11 +55,41 @@ export const myFeed = query({
         thumbUrl: c.previewThumbId ? await ctx.storage.getUrl(c.previewThumbId) : null,
         why: template ? whyOf(template, brand) : null,
         words: template ? wordsOf(template, c.slots as Record<string, string>) : [],
+        // Launch run: which role, and the day it would be booked on.
+        launch: c.launchRole && brand?.launch?.day && (brand.goals ?? []).includes("launch")
+          ? { role: c.launchRole, day: launchDayOf(c.launchRole, brand.launch.day) }
+          : null,
       });
     }
     return { concepts, kept: keptRows.length + renderedRows.length, pending: draftRows.length };
   },
 });
+
+/** "Today's ten are sorted by your goals": within each batch (batches stay
+ *  newest first), picks the top goal asked for come first, then #2's, then
+ *  #3's, the launch run counting as the launch goal's; ties keep Friday's order. */
+export function goalOrder(
+  rows: Doc<"concepts">[],
+  goalsFor: (c: Doc<"concepts">) => GoalKey[],
+  patternFor: (c: Doc<"concepts">) => string | undefined,
+): Doc<"concepts">[] {
+  const weight = (c: Doc<"concepts">) => {
+    const goals = goalsFor(c);
+    const launchRank = goals.indexOf("launch");
+    const fromRole = c.launchRole && launchRank >= 0 ? MAX_GOALS - launchRank : 0;
+    return Math.max(fromRole, patternWeights(goals)[patternFor(c) ?? ""] ?? 0);
+  };
+  const batchRank = new Map<string, number>();
+  rows.forEach((c) => { if (!batchRank.has(c.batchId)) batchRank.set(c.batchId, batchRank.size); });
+  return rows
+    .map((c, i) => ({ c, i, b: batchRank.get(c.batchId)!, w: weight(c) }))
+    .sort((x, y) => x.b - y.b || y.w - x.w || x.i - y.i)
+    .map((x) => x.c);
+}
+
+function launchDayOf(role: "teaser" | "reveal" | "demo", launchDay: string): string {
+  return addDays(launchDay, LAUNCH_OFFSETS[role]);
+}
 
 /** Why this pick might work: the real post it is modelled on, what that post
  *  did, and whether it comes from the user's own space. All curated data —
@@ -218,6 +253,12 @@ export const swipe = mutation({
     const concept = await ctx.db.get("concepts", args.conceptId);
     if (!concept || concept.userId !== userId) throw new Error("not your concept");
     if (concept.status !== "preview_ready") return null;
+    // Success check (plan step 1b): keep rate on goal-matched picks against the rest.
+    const brand = await ctx.db.get("brands", concept.brandId);
+    const template = await ctx.db.get("trendTemplates", concept.templateId);
+    const goals = (brand?.goals ?? []) as GoalKey[];
+    const matched = goals.length > 0 ? goalMatched(goals, template?.hookPattern, concept.launchRole) : undefined;
+    if (matched !== undefined) await ctx.db.patch("concepts", args.conceptId, { goalMatched: matched });
 
     if (args.keep) {
       // The keep is the billable moment (D5): throws ALLOWANCE|… when nothing is left.

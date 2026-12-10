@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useReportItem } from "@/lib/report-context";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import styles from "../app.module.css";
@@ -12,6 +13,7 @@ import { parseBillingError, type BillingView } from "@/lib/billing-copy";
 import { languageMeta, styleLabel } from "@/lib/languages";
 import { WhySheet, WordsSheet } from "@/components/app/PickSheets";
 import { compact, outlierLine, spaceName } from "@/lib/pick-why";
+import { DEFAULT_POST_MINUTES, LAUNCH_ROLE_LABEL, shortDay, timeLabel } from "@/lib/goals";
 
 function hookOf(slots: Record<string, string>): string {
   return slots.hook ?? slots.hook_text ?? slots.hook_overlay ?? Object.values(slots)[0] ?? "";
@@ -46,7 +48,12 @@ export default function PicksPage() {
   // "Something wrong?" sends which pick was on screen.
   useReportItem(top ? { kind: "pick", id: top.id, label: hookOf(top.slots).slice(0, 80) } : null);
 
+  // The first keep leads to "Get ready to post" (plan step 1b), after the
+  // also-in sheet when there is one.
+  const router = useRouter();
+  const [firstKeep, setFirstKeep] = useState(false);
   const keep = async (c: NonNullable<typeof top>) => {
+    const first = (feed?.kept ?? 0) === 0;
     try {
       await swipe({ conceptId: c.id, keep: true });
     } catch (err) {
@@ -54,7 +61,16 @@ export default function PicksPage() {
       if (b?.kind === "ALLOWANCE") return setOutOf(b.reason);
       throw err;
     }
-    if (!c.variantOf) setAlsoIn({ id: c.id, language: c.language, languageStyle: c.languageStyle, hook: hookOf(c.slots) });
+    if (!c.variantOf) {
+      setFirstKeep(first);
+      setAlsoIn({ id: c.id, language: c.language, languageStyle: c.languageStyle, hook: hookOf(c.slots) });
+    } else if (first) {
+      router.push("/ready");
+    }
+  };
+  const closeAlsoIn = () => {
+    setAlsoIn(null);
+    if (firstKeep) router.push("/ready");
   };
 
   useEffect(() => {
@@ -135,6 +151,11 @@ export default function PicksPage() {
                 {styleLabel(top.language, top.languageStyle) ? ` · ${styleLabel(top.language, top.languageStyle)?.toUpperCase()}` : ""}
                 {top.variantOf ? " · ALSO-IN VARIANT" : ""}
               </span>
+              {top.launch && (
+                <span className={styles.cardSub} style={{ color: "var(--amber)" }}>
+                  LAUNCH {LAUNCH_ROLE_LABEL[top.launch.role].toUpperCase()} · BOOKS FOR {shortDay(top.launch.day).toUpperCase()}
+                </span>
+              )}
             </div>
           </div>
           <div className={styles.actions}>
@@ -155,7 +176,7 @@ export default function PicksPage() {
             </button>
           )}
           <span className={styles.counter}>
-            {me?.autoSchedule === false ? "Renders land in Calendar" : "Kept videos post at 17:30, one a day"} ·{" "}
+            {me?.autoSchedule === false ? "Renders land in Calendar" : `Kept videos post at ${timeLabel(me?.postMinutes ?? DEFAULT_POST_MINUTES)}, one a day`} ·{" "}
             {feed.concepts.length} in the feed · {feed.kept} kept
             {billing ? ` · ${billing.remaining} ${billing.remaining === 1 ? "video" : "videos"} left` : ""}
             <span className={styles.keysHint}> · ← → keys work too</span>
@@ -200,6 +221,7 @@ export default function PicksPage() {
           primaryStyle={alsoIn.languageStyle}
           markets={brand?.markets ?? null}
           hook={alsoIn.hook}
+          preselect={brand?.goals.includes("markets") ? (brand.markets ?? []).find((m) => m !== alsoIn.language) : null}
           onAdd={async (language) => {
             const style = languageMeta(language).indic ? ("code-mixed" as const) : undefined;
             try {
@@ -214,7 +236,7 @@ export default function PicksPage() {
               throw err;
             }
           }}
-          onClose={() => setAlsoIn(null)}
+          onClose={closeAlsoIn}
         />
       )}
 

@@ -12,8 +12,8 @@ import requests
 
 import cvx
 from pipeline.brief import Brief, synthesize_brief
-from pipeline.match import plan_batch
-from pipeline.scrape import capture_page_shots, scrape
+from pipeline.match import plan_batch, plan_launch
+from pipeline.scrape import capture_page_shots, scrape, site_links
 from pipeline.slots import fill_batch
 
 
@@ -51,6 +51,9 @@ def generate_for_user(
                 shots = [_upload_image(p) for p in capture_page_shots(url, Path(tmp))]
             if shots:
                 cvx.mutation("pipeline:setPageShots", {"brandId": brand_id, "pageShotIds": shots})
+        if not cached.get("hasSiteLinks"):
+            # Briefed before sign-up/pricing pages were looked for (no Claude call).
+            cvx.mutation("pipeline:setSiteLinks", {"brandId": brand_id, "siteLinks": site_links(url)})
     else:
         with tempfile.TemporaryDirectory() as tmp:
             scraped = scrape(url, Path(tmp))
@@ -72,6 +75,8 @@ def generate_for_user(
         }
         if brief.trend_niche:
             args["trendNiche"] = brief.trend_niche
+        if scraped.site_links:
+            args["siteLinks"] = scraped.site_links
         res = cvx.mutation("pipeline:upsertBrand", args)
         brand_id, brief_version = res["brandId"], res["briefVersion"]
     progress("drafting", brand_id=brand_id)
@@ -83,15 +88,86 @@ def generate_for_user(
     # (nothing from their space yet) still gets the best trends overall, and the
     # Picks card says they come from another space.
     space = brief.trend_niche if brief.trend_niche and brief.trend_niche != "none" else brief.niche
-    batch = plan_batch(templates, space, count, allow_avatar=has_presenter, used=used)
-    if not batch:
+    # The founder's goals (plan Phase 7 step 1b), as Convex reads its lookup
+    # table: pattern weights, launch-run roles still open, other markets, and
+    # the lines slot-fill is given. No goals yet: an empty context, same batch as before.
+    goal = cvx.query("pipeline:goalContext", {"brandId": brand_id}) or {}
+    launch = plan_launch(
+        templates,
+        goal.get("launchRoles") or [],
+        goal.get("launchRolePatterns") or {},
+        space,
+        allow_avatar=has_presenter,
+        used=used,
+        limit=max(0, count - 4),
+    )
+    regular = plan_batch(
+        templates,
+        space,
+        count - len(launch),
+        allow_avatar=has_presenter,
+        used=used,
+        pattern_weights=goal.get("patternWeights") or {},
+        prefer_avatar=bool(goal.get("preferAvatar")),
+        exclude={t["id"] for t, _v, _r in launch},
+    )
+    if not regular and not launch:
         raise RuntimeError("no usable templates in the library")
+    notes_by_role = {r["role"]: r["note"] for r in goal.get("launchRoles") or []}
 
-    fills, llm_cost = fill_batch(brief.model_dump(), brief.language, batch)
-    kept = [(batch[i], fills[i]) for i in range(len(batch)) if fills[i] is not None]
+    # One slot-fill call per language: the brand's own, plus one pick in each
+    # of up to two other markets (the "Reach other markets" goal).
+    plan: list[dict] = [{"item": (t, v), "role": r, "language": None} for t, v, r in launch]
+    plan += [{"item": item, "role": None, "language": None} for item in regular]
+    for k, market in enumerate(goal.get("markets") or []):
+        idx = len(plan) - 1 - k
+        if idx >= len(launch):
+            plan[idx]["language"] = market["language"]
+            plan[idx]["style"] = market.get("languageStyle")
+    lines = goal.get("promptLines") or []
+    base = brief.model_dump()
+    llm_cost = 0
+    groups: dict[str | None, list[int]] = {}
+    for i, p in enumerate(plan):
+        groups.setdefault(p["language"], []).append(i)
+    for language, idxs in groups.items():
+        b = dict(base)
+        if language:
+            b["language"] = language  # another market: same brief, its own language
+            if plan[idxs[0]].get("style"):
+                b["languageStyle"] = plan[idxs[0]]["style"]
+        fills, cost = fill_batch(
+            b,
+            language or brief.language,
+            [plan[i]["item"] for i in idxs],
+            notes=[notes_by_role.get(plan[i]["role"]) if plan[i]["role"] else None for i in idxs],
+            goal_lines=lines,
+        )
+        llm_cost += cost
+        for i, f in zip(idxs, fills):
+            plan[i]["slots"] = f
+    kept = [p for p in plan if p.get("slots") is not None]
     if not kept:
         raise RuntimeError("slot-fill produced no valid concepts")
     per_concept_cost = max(1, (brief_cost + llm_cost) // len(kept))
+
+    def concept(p: dict) -> dict:
+        template = p["item"][0]
+        out = {
+            "templateId": template["id"],
+            "specVersion": template["specVersion"],
+            "slots": p["slots"],
+            "kind": "preview",
+            "priority": 5,
+            "llmCostCents": per_concept_cost,
+        }
+        if p["role"]:
+            out["launchRole"] = p["role"]
+        if p["language"]:
+            out["language"] = p["language"]
+            if p.get("style"):
+                out["languageStyle"] = p["style"]
+        return out
 
     batch_id = f"batch-{uuid.uuid4().hex[:8]}"
     cvx.mutation(
@@ -102,17 +178,7 @@ def generate_for_user(
             "briefVersion": brief_version,
             "language": brief.language,
             "batchId": batch_id,
-            "concepts": [
-                {
-                    "templateId": template["id"],
-                    "specVersion": template["specVersion"],
-                    "slots": slots,
-                    "kind": "preview",
-                    "priority": 5,
-                    "llmCostCents": per_concept_cost,
-                }
-                for (template, _v), slots in kept
-            ],
+            "concepts": [concept(p) for p in kept],
         },
     )
     return {"brandId": brand_id, "batchId": batch_id, "conceptCount": len(kept), "brief": brief.model_dump()}

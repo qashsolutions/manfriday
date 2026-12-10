@@ -1,0 +1,164 @@
+/** The goal → behaviour lookup table (lib/goals.ts; plan Phase 7 step 1b). */
+import { describe, expect, test } from "vitest";
+import {
+  cleanGoals,
+  daysBetween,
+  goalEffects,
+  goalMatched,
+  goalPromptLines,
+  landingFor,
+  landingProblem,
+  landingSource,
+  launchDayFor,
+  launchRun,
+  moveGoal,
+  patternWeights,
+  shortDay,
+  shortUrl,
+  siteBase,
+  toggleGoal,
+  type GoalKey,
+} from "../../lib/goals";
+import { marketsFromAudience } from "../../lib/languages";
+import { localDayKey, nextSlot, slotOnDay, zonedTimeToUtc } from "../../lib/schedule";
+
+describe("ranking", () => {
+  test("known goals only, first mention wins, three at most, order kept", () => {
+    expect(cleanGoals(["launch", "nope", "launch", "firstUsers", "markets", "customers"])).toEqual(["launch", "firstUsers", "markets"]);
+  });
+  test("a tap adds at the end; a second tap takes it out; a fourth replaces number three", () => {
+    let g: GoalKey[] = [];
+    g = toggleGoal(g, "firstUsers");
+    g = toggleGoal(g, "launch");
+    g = toggleGoal(g, "markets");
+    expect(g).toEqual(["firstUsers", "launch", "markets"]);
+    expect(toggleGoal(g, "customers")).toEqual(["firstUsers", "launch", "customers"]);
+    expect(toggleGoal(g, "firstUsers")).toEqual(["launch", "markets"]);
+  });
+  test("up and down swap neighbours and stop at the ends", () => {
+    const g: GoalKey[] = ["firstUsers", "launch", "markets"];
+    expect(moveGoal(g, "launch", -1)).toEqual(["launch", "firstUsers", "markets"]);
+    expect(moveGoal(g, "firstUsers", -1)).toEqual(g);
+    expect(moveGoal(g, "markets", 1)).toEqual(g);
+  });
+});
+
+describe("pick mix", () => {
+  test("the top goal's patterns weigh most; a shared pattern keeps the higher weight", () => {
+    const w = patternWeights(["customers", "firstUsers"]);
+    expect(w["bold-claim-receipts"]).toBe(3);
+    expect(w["tool-demo"]).toBe(3); // in both: customers (#1) wins
+    expect(w["pov"]).toBe(2);
+    expect(w["day-n-buildlog"]).toBeUndefined();
+  });
+  test("goal-matched: a pattern a goal asked for, or a launch-run pick under the launch goal", () => {
+    expect(goalMatched(["firstUsers"], "tool-demo")).toBe(true);
+    expect(goalMatched(["firstUsers"], "listicle")).toBe(false);
+    expect(goalMatched(["launch"], "listicle", "teaser")).toBe(true);
+    expect(goalMatched(["firstUsers"], "listicle", "teaser")).toBe(false);
+  });
+});
+
+describe("the launch run", () => {
+  test("chips count from the founder's today", () => {
+    expect(launchDayFor("week", "2026-12-16")).toBe("2026-12-23");
+    expect(launchDayFor("month", "2026-12-16")).toBe("2027-01-15");
+    expect(launchDayFor("out", "2026-12-16")).toBeUndefined();
+    expect(launchDayFor("unsure", "2026-12-16")).toBeUndefined();
+  });
+  test("teaser five days before, reveal on the day, demo the day after", () => {
+    expect(launchRun("2026-12-23", "2026-12-10")).toEqual([
+      { role: "teaser", day: "2026-12-18" },
+      { role: "reveal", day: "2026-12-23" },
+      { role: "demo", day: "2026-12-24" },
+    ]);
+  });
+  test("a teaser whose day has gone moves to tomorrow, while that is before the launch", () => {
+    expect(launchRun("2026-12-23", "2026-12-20")[0]).toEqual({ role: "teaser", day: "2026-12-21" });
+    expect(launchRun("2026-12-23", "2026-12-22").map((r) => r.role)).toEqual(["reveal", "demo"]);
+  });
+  test("after the launch only the demo can still be ahead; then nothing", () => {
+    expect(launchRun("2026-12-23", "2026-12-24")).toEqual([{ role: "demo", day: "2026-12-24" }]);
+    expect(launchRun("2026-12-23", "2026-12-26")).toEqual([]);
+    expect(launchRun(undefined, "2026-12-26")).toEqual([]);
+  });
+  test("day words", () => {
+    expect(shortDay("2026-12-23")).toBe("Wed 23 Dec");
+    expect(daysBetween("2026-12-16", "2026-12-23")).toBe(7);
+  });
+});
+
+describe("where viewers land", () => {
+  const brand = { url: "https://loopnote.app/", siteLinks: { signup: "https://loopnote.app/signup", pricing: "https://loopnote.app/pricing" } };
+  test("the top goal decides: sign-up, pricing, or the product's address", () => {
+    expect(landingFor({ ...brand, goals: [] })).toBe("https://loopnote.app/");
+    expect(landingFor({ ...brand, goals: ["firstUsers", "customers"] })).toBe("https://loopnote.app/signup");
+    expect(landingFor({ ...brand, goals: ["customers", "firstUsers"] })).toBe("https://loopnote.app/pricing");
+    expect(landingFor({ ...brand, goals: ["buildInPublic"] })).toBe("https://loopnote.app/");
+  });
+  test("the founder's own choice for the top goal wins over what Friday found", () => {
+    const b = { ...brand, goals: ["firstUsers"], landing: { firstUsers: "https://app.loopnote.app/join" } };
+    expect(landingFor(b)).toBe("https://app.loopnote.app/join");
+    expect(landingSource(b)).toBe("chosen");
+    expect(landingSource({ ...brand, goals: ["firstUsers"] })).toBe("found");
+    expect(landingSource({ url: brand.url, goals: ["firstUsers"] })).toBe("home");
+  });
+  test("only the product's own site or an app store listing", () => {
+    expect(landingProblem("https://app.loopnote.app/signup", "https://loopnote.app")).toBeNull();
+    expect(landingProblem("https://apps.apple.com/app/id1", "https://loopnote.app")).toBeNull();
+    expect(landingProblem("https://evil.example/phish", "https://loopnote.app")).toMatch(/loopnote\.app/);
+    expect(landingProblem("https://notloopnote.app/x", "https://loopnote.app")).not.toBeNull();
+    expect(landingProblem("javascript:alert(1)", "https://loopnote.app")).not.toBeNull();
+    expect(siteBase("app.example.co.uk")).toBe("example.co.uk");
+    expect(siteBase("www.loopnote.app")).toBe("loopnote.app");
+    expect(shortUrl("https://www.loopnote.app/signup/?utm_source=x")).toBe("loopnote.app/signup");
+  });
+});
+
+describe("what the goals change", () => {
+  const base = {
+    product: "Loopnote",
+    landingUrl: "https://loopnote.app/signup",
+    todayKey: "2026-12-16",
+    marketNames: ["Español", "Português"],
+    hasPresenter: false,
+    postMinutes: 17 * 60 + 30,
+  };
+  test("an ending says free only when the brief's facts do", () => {
+    const withFree = goalEffects({ ...base, goals: ["firstUsers"], free: true }, shortDay).map((e) => e.title);
+    const without = goalEffects({ ...base, goals: ["firstUsers"], free: false }, shortDay).map((e) => e.title);
+    expect(withFree).toContain("End every video on “Try Loopnote free”");
+    expect(without).toContain("End every video on “Try Loopnote”");
+    expect(goalPromptLines(["firstUsers"], { product: "Loopnote", free: false, landingUrl: base.landingUrl }).join(" ")).toMatch(/Never say free/);
+  });
+  test("the launch line lists the run's days", () => {
+    const e = goalEffects({ ...base, goals: ["launch"], free: false, launchDay: "2026-12-23", launchWhen: "week" }, shortDay);
+    expect(e.find((x) => x.title === "Plan your launch week")?.detail).toMatch(/^Teaser Fri 18 Dec · Reveal Wed 23 Dec · Demo Thu 24 Dec/);
+  });
+  test("no goals: no prompt lines, so the batch is written as before", () => {
+    expect(goalPromptLines([], { product: "x", free: true, landingUrl: "https://x.app" })).toEqual([]);
+  });
+});
+
+describe("markets the brief names", () => {
+  test("countries and languages map to launch languages, never the brand's own", () => {
+    expect(marketsFromAudience(["indie founders in Mexico and Brazil"], "en")).toEqual(["es", "pt-BR"]);
+    expect(marketsFromAudience(["SaaS teams in the US and India"], "en")).toEqual(["hi"]);
+    expect(marketsFromAudience(["Brazilian agencies"], "pt-BR")).toEqual([]);
+  });
+});
+
+describe("posting time", () => {
+  test("the founder's time replaces 17:30", () => {
+    const tz = "Asia/Kolkata";
+    const now = zonedTimeToUtc(tz, "2026-12-10", 6, 0);
+    const at = nextSlot(tz, now, [], 60, 8 * 60);
+    expect(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }).format(new Date(at))).toBe("08:00");
+    expect(localDayKey(tz, at)).toBe("2026-12-10");
+  });
+  test("a launch day too close to post on gives no slot", () => {
+    const tz = "UTC";
+    expect(slotOnDay(tz, "2026-12-10", Date.UTC(2026, 11, 10, 17, 20))).toBeNull();
+    expect(slotOnDay(tz, "2026-12-11", Date.UTC(2026, 11, 10, 17, 20))).toBe(Date.UTC(2026, 11, 11, 17, 30));
+  });
+});

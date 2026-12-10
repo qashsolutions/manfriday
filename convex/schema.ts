@@ -3,6 +3,26 @@ import { v } from "convex/values";
 
 const youtubeVisibility = v.union(v.literal("public"), v.literal("unlisted"), v.literal("private"));
 
+// What the founder wants from Friday (lib/goals.ts; plan Phase 7 step 1b).
+export const goalKey = v.union(
+  v.literal("firstUsers"),
+  v.literal("launch"),
+  v.literal("markets"),
+  v.literal("customers"),
+  v.literal("buildInPublic"),
+  v.literal("everyDay"),
+);
+export const launchWhen = v.union(v.literal("out"), v.literal("week"), v.literal("twoWeeks"), v.literal("month"), v.literal("unsure"));
+export const launchRole = v.union(v.literal("teaser"), v.literal("reveal"), v.literal("demo"));
+const landingUrls = v.object({
+  firstUsers: v.optional(v.string()),
+  launch: v.optional(v.string()),
+  markets: v.optional(v.string()),
+  customers: v.optional(v.string()),
+  buildInPublic: v.optional(v.string()),
+  everyDay: v.optional(v.string()),
+});
+
 // Friday Internals · contract 1 (+ learning-loop tables from contract 4),
 // updated for D4v4/D5v5: Free tier (no timed trial; card only at checkout),
 // two tiers × four terms, videos/month as the visible unit, Founding 200, pause. Key choices: publications are normalized away
@@ -82,6 +102,9 @@ export default defineSchema({
     // "Edit the words" redraws today (UTC day): each one jumps the shared
     // render queue, so there's a daily ceiling (WORD_EDITS_PER_DAY in feed.ts).
     wordEdits: v.optional(v.object({ day: v.string(), count: v.number() })),
+    // When Friday books a kept video: minutes after local midnight (absent = 17:30).
+    // Chosen with the "Every day" goal (Settings › What you want).
+    postMinutes: v.optional(v.number()),
   })
     .index("by_clerkId", ["clerkId"])
     .index("by_email", ["email"])
@@ -131,6 +154,18 @@ export default defineSchema({
     // What the founder says their TikTok bio links to (optional; Settings › Link page).
     // Unset: TikTok captions end with the product's address instead of "Link in bio".
     tiktokBio: v.optional(v.string()),
+    // What the founder wants (goal cards, Settings › What you want): up to three,
+    // most important first. goalsAt = when they answered or skipped the cards.
+    goals: v.optional(v.array(goalKey)),
+    goalsAt: v.optional(v.number()),
+    // "Launch something new": when, as a chip; day = the founder's local launch
+    // day for the dated chips. setAt marks which launch-run picks belong to it.
+    launch: v.optional(v.object({ when: launchWhen, day: v.optional(v.string()), setAt: v.number() })),
+    // Where a viewer's tap lands, per goal, when the founder chose it; the top
+    // goal decides (lib/goals.ts landingFor).
+    landing: v.optional(landingUrls),
+    // Sign-up and pricing pages found on the site at scrape time (proposals).
+    siteLinks: v.optional(v.object({ signup: v.optional(v.string()), pricing: v.optional(v.string()) })),
   })
     .index("by_userId", ["userId"])
     .index("by_linkHandle", ["linkHandle"]),
@@ -201,6 +236,11 @@ export default defineSchema({
     billedFrom: v.optional(v.union(v.literal("free"), v.literal("plan"), v.literal("topup"), v.literal("unlimited"))),
     billedPeriodStartsAt: v.optional(v.number()),
     swipedAt: v.optional(v.number()),
+    // Part of the founder's launch run: booked on its role's day when kept.
+    launchRole: v.optional(launchRole),
+    // At the swipe: did this pick serve the founder's goals? (success check:
+    // keep rate on goal-matched picks against the rest)
+    goalMatched: v.optional(v.boolean()),
   })
     .index("by_userId_and_status", ["userId", "status"])
     .index("by_batchId", ["batchId"])

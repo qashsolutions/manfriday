@@ -88,3 +88,33 @@ export function suggestMarkets(primary: string, markets?: readonly string[] | nu
   }
   return out;
 }
+
+/** Places and languages a brief's audience may name, and the language that
+ *  market speaks. Deterministic: the "Reach other markets" goal proposes these
+ *  as the brand's markets; the founder edits them in Settings. */
+const MARKET_WORDS: readonly [RegExp, string][] = [
+  [/\b(mexic\w*|latam|latin america\w*|spain|spanish|argentin\w*|colombia\w*|chile\w*|peru\w*|hispanic|español|spanish-speaking)\b/i, "es"],
+  [/\b(brazil\w*|brasil\w*|portugal|portuguese|português)\b/i, "pt-BR"],
+  [/\b(indonesia\w*|jakarta|bahasa)\b/i, "id"],
+  [/\b(hindi|hinglish|delhi|mumbai|north india\w*)\b/i, "hi"],
+  [/\b(bengal\w*|bangla\w*|kolkata|dhaka)\b/i, "bn"],
+  [/\b(tamil\w*|chennai)\b/i, "ta"],
+  [/\b(telugu|hyderabad|andhra|telangana)\b/i, "te"],
+  [/\b(marathi|maharashtra|pune)\b/i, "mr"],
+  [/\b(kannada|karnataka|bengaluru|bangalore)\b/i, "kn"],
+  [/\b(malayal\w*|kerala)\b/i, "ml"],
+  [/\b(gujarat\w*|ahmedabad)\b/i, "gu"],
+  [/\b(punjab\w*)\b/i, "pa"],
+  [/\b(odia|odisha|oriya)\b/i, "or"],
+  [/\b(us|usa|uk|united states|united kingdom|america\w*|canad\w*|australia\w*|english-speaking)\b/i, "en"],
+  [/\b(india|indian)\b/i, "hi"],
+];
+
+export function marketsFromAudience(audience: readonly string[], primary: string): string[] {
+  const text = audience.join(" · ");
+  const out: string[] = [];
+  for (const [re, code] of MARKET_WORDS) {
+    if (code !== primary && !out.includes(code) && re.test(text)) out.push(code);
+  }
+  return out.slice(0, 3);
+}

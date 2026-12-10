@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 import trafilatura
@@ -20,6 +21,53 @@ class ScrapeResult:
     description: str
     text: str
     image_paths: list[Path] = field(default_factory=list)
+    # Sign-up and pricing pages linked from the page (proposals for "where
+    # viewers land"; Convex keeps only pages on the product's own site).
+    site_links: dict = field(default_factory=dict)
+
+
+_ANCHOR = re.compile(r"<a\b[^>]*?href=[\"']([^\"'#][^\"']*)[\"'][^>]*>(.*?)</a>", re.I | re.S)
+_SIGNUP = re.compile(r"sign[\s_-]?up|register|get[\s_-]?started|start[\s_-]?(?:for[\s_-]?)?(?:free|now|trial)|try[\s_-]?(?:it[\s_-]?)?(?:free|now)|create[\s_-]?(?:an?[\s_-]?)?account|join[\s_-]?(?:free|now)|free[\s_-]?trial", re.I)
+_PRICING = re.compile(r"\bpricing\b|\bplans\b|\bprices\b", re.I)
+
+
+def _same_site(a: str, b: str) -> bool:
+    ha = (urlsplit(a).hostname or "").lower().removeprefix("www.")
+    hb = (urlsplit(b).hostname or "").lower().removeprefix("www.")
+    base = ".".join(hb.split(".")[-2:])
+    return bool(ha) and (ha == base or ha.endswith("." + base))
+
+
+def find_site_links(html: str, base_url: str) -> dict:
+    """The first sign-up and pricing links on the page, by link text or address.
+    Deterministic; no model."""
+    out: dict[str, str] = {}
+    for href, inner in _ANCHOR.findall(html):
+        if href.lower().startswith(("mailto:", "tel:", "javascript:")):
+            continue
+        url = requests.compat.urljoin(base_url, href.strip())
+        if not url.startswith(("https://", "http://")) or not _same_site(url, base_url):
+            continue
+        text = re.sub(r"<[^>]+>", " ", inner)
+        path = urlsplit(url).path
+        if "signup" not in out and (_SIGNUP.search(text) or _SIGNUP.search(path)):
+            out["signup"] = url
+        elif "pricing" not in out and (_PRICING.search(text) or _PRICING.search(path)):
+            out["pricing"] = url
+        if len(out) == 2:
+            break
+    return out
+
+
+def site_links(url: str) -> dict:
+    """For a brand briefed before links were looked for: fetch the page again
+    (public addresses only) and find them. Empty on any failure."""
+    try:
+        resp = safe_get(url, headers=UA, timeout=20)
+        resp.raise_for_status()
+        return find_site_links(resp.text, url)
+    except Exception:
+        return {}
 
 
 def _meta(html: str, prop: str) -> str | None:
@@ -57,7 +105,14 @@ def scrape(url: str, outdir: Path) -> ScrapeResult:
         except Exception:
             pass  # screenshots are optional; gradient fallback covers renders
 
-    return ScrapeResult(url=url, title=title or url, description=description, text=text[:12000], image_paths=image_paths)
+    return ScrapeResult(
+        url=url,
+        title=title or url,
+        description=description,
+        text=text[:12000],
+        image_paths=image_paths,
+        site_links=find_site_links(html, url),
+    )
 
 
 # --- phone-width page captures (review of 23 Nov 2026) ----------------------

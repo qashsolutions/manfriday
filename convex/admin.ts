@@ -98,11 +98,27 @@ export const operatorView = query({
     const alerts = await ctx.db.query("alerts").order("desc").take(20);
     // Per-user indexed counts (capped at 500 each), not a scan of the whole table.
     const testers = [];
+    // Plan step 1b success check: keep rate on goal-matched picks against the
+    // rest, over swipes made while the founder had goals (goalMatched is set then).
+    const goalKeeps = { matched: { kept: 0, seen: 0 }, other: { kept: 0, seen: 0 } };
+    const tally = (rows: { goalMatched?: boolean }[], kept: boolean) => {
+      for (const c of rows) {
+        if (c.goalMatched === undefined) continue;
+        const bucket = c.goalMatched ? goalKeeps.matched : goalKeeps.other;
+        bucket.seen += 1;
+        if (kept) bucket.kept += 1;
+      }
+    };
     for (const u of users) {
       const videos = await ctx.db
         .query("concepts")
         .withIndex("by_userId_and_status", (q) => q.eq("userId", u._id).eq("status", "rendered"))
         .take(500);
+      tally(videos, true);
+      for (const status of ["kept", "render_queued"] as const) {
+        tally(await ctx.db.query("concepts").withIndex("by_userId_and_status", (q) => q.eq("userId", u._id).eq("status", status)).take(300), true);
+      }
+      tally(await ctx.db.query("concepts").withIndex("by_userId_and_status", (q) => q.eq("userId", u._id).eq("status", "skipped")).take(500), false);
       const posts = await ctx.db.query("posts").withIndex("by_userId", (q) => q.eq("userId", u._id)).take(500);
       testers.push({
         email: u.email,
@@ -118,6 +134,7 @@ export const operatorView = query({
     }
     return {
       testers,
+      goalKeeps,
       feedback: feedback.map((f) => ({ at: f._creationTime, from: f.email, page: f.page, message: f.message, details: f.context ? describe(f.context) : null })),
       alerts: alerts.map((a) => ({ at: a._creationTime, kind: a.kind, who: a.userEmail ?? null, emailed: !!a.notifiedAt, message: a.message })),
     };

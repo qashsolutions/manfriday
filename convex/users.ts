@@ -6,6 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { GUEST } from "../lib/site";
 import { DEFAULT_YOUTUBE_VISIBILITY } from "../lib/link-page";
 import { priorFreeUse } from "./freeReuse";
+import { DEFAULT_POST_MINUTES } from "../lib/goals";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -129,6 +130,8 @@ export const current = query({
       tier: row.tier ?? null,
       term: row.term ?? null,
       videosUsedThisPeriod: row.videosUsedThisPeriod,
+      // When Friday books a kept video (minutes after local midnight).
+      postMinutes: row.postMinutes ?? DEFAULT_POST_MINUTES,
     };
   },
 });

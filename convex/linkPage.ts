@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { currentUserId } from "./users";
 import { ensurePageLink, fromOurServer, withUtm } from "./links";
+import { landingFor } from "../lib/goals";
 import {
   LEGACY_YOUTUBE_VISIBILITY,
   LINK_PAGE_TILES,
@@ -68,7 +69,7 @@ export async function adoptPage(ctx: MutationCtx, to: Doc<"brands">): Promise<vo
     }
     const theirLink = await ctx.db.query("trackedLinks").withIndex("by_brandId", (q) => q.eq("brandId", from._id)).first();
     const myLink = await ctx.db.query("trackedLinks").withIndex("by_brandId", (q) => q.eq("brandId", current._id)).first();
-    if (theirLink && !myLink) await ctx.db.patch("trackedLinks", theirLink._id, { brandId: current._id, targetUrl: withUtm(current.url, "linkpage") });
+    if (theirLink && !myLink) await ctx.db.patch("trackedLinks", theirLink._id, { brandId: current._id, targetUrl: withUtm(landingFor(current), "linkpage") });
     await ctx.db.patch("brands", from._id, { linkHandle: undefined, linkEmails: undefined, tiktokBio: undefined });
     if (from.linkHandle && current.linkHandle && from.linkHandle !== current.linkHandle) {
       await retireHandle(ctx, to.userId, from.linkHandle);

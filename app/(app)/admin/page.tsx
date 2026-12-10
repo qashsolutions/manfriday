@@ -178,6 +178,17 @@ export default function AdminPage() {
             </table>
           </div>
 
+          {/* Plan step 1b success check: if goal-matched picks aren't kept more
+              often than the rest, the tailoring isn't earning its place. */}
+          <span className={styles.sectionTitle}>GOALS · KEEP RATE</span>
+          <p className={styles.sub} style={{ textAlign: "left", width: "100%" }}>
+            {(["matched", "other"] as const).map((k) => {
+              const b = view.goalKeeps[k];
+              const rate = b.seen ? `${Math.round((100 * b.kept) / b.seen)}%` : "no swipes yet";
+              return `${k === "matched" ? "Goal-matched picks" : "The rest"}: ${rate}${b.seen ? ` (${b.kept} of ${b.seen})` : ""}`;
+            }).join(" · ")}
+          </p>
+
           <span className={styles.sectionTitle}>FEEDBACK</span>
           {view.feedback.length === 0 ? (
             <div className={styles.stub}>Nothing yet.</div>

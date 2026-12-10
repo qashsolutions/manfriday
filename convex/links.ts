@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { env, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { landingFor } from "../lib/goals";
 
 /** Tracked links — the north-star metric (CLAUDE.md): every post carries
  *  manfriday.app/l/<slug>, an edge redirect to the user's product that logs the
@@ -36,9 +37,10 @@ export async function createTrackedLink(ctx: MutationCtx, postId: Id<"posts">, t
 }
 
 /** The link page's own link (its "Not sure?" button), made once per brand and
- *  pointed at the brand's current site. Returns the slug. */
+ *  pointed at where viewers land now (the top goal's page, else the site).
+ *  Returns the slug. */
 export async function ensurePageLink(ctx: MutationCtx, brand: Doc<"brands">): Promise<string> {
-  const target = withUtm(brand.url, "linkpage");
+  const target = withUtm(landingFor(brand), "linkpage");
   const existing = await ctx.db.query("trackedLinks").withIndex("by_brandId", (q) => q.eq("brandId", brand._id)).first();
   if (existing) {
     if (existing.targetUrl !== target) await ctx.db.patch("trackedLinks", existing._id, { targetUrl: target });

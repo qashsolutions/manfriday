@@ -273,7 +273,7 @@
    "x": 1340,
    "y": -600,
    "w": 560,
-   "text": "OPEN before build.\n(1) Settled 9 Dec (user): the TikTok bio website is an optional field, here and in Settings › Link page. Captions say 'Link in bio' only when it's filled; empty, they end with the product's address.\n(2) Nothing can read the bio for us (TikTok has no API for it; our approved YouTube use can't read channel links), so the field is the founder telling Friday.\n(3) Privacy policy: say goals are used to tailor the product and, in aggregate, to improve it.\n(4) A launch run books chosen days; today auto-schedule only books the next free 17:30, one a day.\n(5) Success check: keep rate on goal-matched picks against the rest. If it doesn't rise, the tailoring isn't earning its place.\nSample product 'Loopnote' and every number are illustrative."
+   "text": "SETTLED 10 Dec 2026 (user sign-off; built the same day).\n(1) The TikTok bio website is an optional field, here and in Settings › Link page (9 Dec).\n(2) Nothing can read the bio for us, so the field is the founder telling Friday.\n(3) Privacy policy: goals tailor the product and, in aggregate, improve it (line added 10 Dec).\n(4) A launch run books its days: teaser 5 days before, reveal on the day, demo the day after; each post still needs its own Approve.\n(5) Success check: keep rate on goal-matched picks against the rest (/admin).\nBuilt differently from the boards: the three launch drafts arrive together (not the demo after the reveal is kept); Get ready step 3 reuses the full Settings › Link page block; landing pages must be on the product's own site or an app-store listing.\nSample product 'Loopnote' and every number are illustrative."
   }
  ],
  "launch": {

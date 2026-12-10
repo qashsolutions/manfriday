@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 
 // App surfaces require sign-in; marketing + auth + blog stay public.
 const isAppRoute = createRouteMatcher([
+  "/today(.*)",
+  "/ready(.*)",
   "/picks(.*)",
   "/calendar(.*)",
   "/analytics(.*)",

@@ -4,10 +4,28 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { env } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { adoptPage } from "./linkPage";
+import { knownTimezone } from "./users";
+import { launchRole } from "./schema";
+import {
+  LAUNCH_ROLE_PATTERNS,
+  goalPromptLines,
+  landingFor,
+  landingProblem,
+  launchRoleNote,
+  launchRun,
+  patternWeights,
+  saysFree,
+  type GoalKey,
+} from "../lib/goals";
+import { LANGUAGE_CODES } from "../lib/languages";
+import { publicUrlProblem } from "../lib/public-url";
+import { localDayKey } from "../lib/schedule";
 
 // Generation-pipeline API for the worker/CLI (token-guarded like worker.ts).
 // M1 runs the pipeline headless from the worker; M2 moves brief creation into
 // user-facing actions with Clerk auth.
+
+const siteLinksArg = v.object({ signup: v.optional(v.string()), pricing: v.optional(v.string()) });
 
 function requireWorker(token: string) {
   const expected = env.WORKER_TOKEN;
@@ -56,6 +74,7 @@ export const upsertBrand = mutation({
     pageShotIds: v.optional(v.array(v.id("_storage"))),
     facts: v.optional(v.array(v.string())),
     trendNiche: v.optional(v.string()),
+    siteLinks: v.optional(siteLinksArg),
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
@@ -81,6 +100,7 @@ export const upsertBrand = mutation({
       pageShotIds: args.pageShotIds ?? [],
       facts: clipFacts(args.facts ?? []),
       trendNiche: args.trendNiche,
+      siteLinks: cleanSiteLinks(args.siteLinks, args.url),
       status: "ready" as const,
     };
     if (existing) {
@@ -133,9 +153,94 @@ export const cachedBrand = query({
       },
       // Brands briefed before phone captures existed get them on their next batch.
       hasPageShots: (brand.pageShotIds ?? []).length > 0,
+      // Briefed before sign-up/pricing pages were looked for: find them now.
+      hasSiteLinks: brand.siteLinks !== undefined,
     };
   },
 });
+
+/** Only public pages on the product's own site (or its store listing) are kept. */
+function cleanSiteLinks(links: { signup?: string; pricing?: string } | undefined, productUrl: string) {
+  if (!links) return undefined;
+  const ok = (u?: string) => (u && u.length <= 2000 && !publicUrlProblem(u) && !landingProblem(u, productUrl) ? u : undefined);
+  const out = { signup: ok(links.signup), pricing: ok(links.pricing) };
+  return out.signup || out.pricing ? out : undefined;
+}
+
+/** Sign-up and pricing pages found on a brand briefed before they were looked for. */
+export const setSiteLinks = mutation({
+  args: { token: v.string(), brandId: v.id("brands"), siteLinks: siteLinksArg },
+  handler: async (ctx: MutationCtx, args) => {
+    requireWorker(args.token);
+    const brand = await ctx.db.get("brands", args.brandId);
+    if (!brand) return null;
+    // An empty result is stored too, so the site isn't searched again every batch.
+    await ctx.db.patch("brands", args.brandId, { siteLinks: cleanSiteLinks(args.siteLinks, brand.url) ?? {} });
+    return null;
+  },
+});
+
+/** What the founder's goals ask of this batch (lib/goals.ts is the lookup
+ *  table; the worker applies the result and keeps no copy of it). */
+export const goalContext = query({
+  args: { token: v.string(), brandId: v.id("brands") },
+  handler: async (ctx: QueryCtx, args) => {
+    requireWorker(args.token);
+    const brand = await ctx.db.get("brands", args.brandId);
+    if (!brand) return null;
+    const user = await ctx.db.get("users", brand.userId);
+    const timezone = knownTimezone(user?.timezone);
+    const today = localDayKey(timezone, Date.now());
+    const goals = (brand.goals ?? []) as GoalKey[];
+    const landingUrl = landingFor(brand);
+    const free = saysFree(brand.facts);
+
+    // Launch run: roles still ahead that nothing has been kept for yet.
+    const launchRoles: { role: string; day: string; note: string; count: number }[] = [];
+    if (goals.includes("launch") && brand.launch?.day) {
+      const recent = await ctx.db
+        .query("concepts")
+        .withIndex("by_brandId", (q) => q.eq("brandId", brand._id))
+        .order("desc")
+        .take(300);
+      const keptRoles = new Set(
+        recent
+          .filter((c) => c.launchRole && c._creationTime >= brand.launch!.setAt && ["kept", "render_queued", "rendered"].includes(c.status))
+          .map((c) => c.launchRole),
+      );
+      const perRole = goals[0] === "launch" ? 2 : 1;
+      for (const r of launchRun(brand.launch.day, today)) {
+        if (keptRoles.has(r.role)) continue;
+        launchRoles.push({ role: r.role, day: r.day, note: launchRoleNote(r.role, dayLabel(r.day)), count: perRole });
+      }
+    }
+    // Other markets: one pick each in up to two of them, drafted in that language.
+    const markets = goals.includes("markets")
+      ? (brand.markets ?? [])
+          .filter((m) => m !== brand.language)
+          .slice(0, 2)
+          .map((language) => ({ language, languageStyle: INDIC.has(language) ? "code-mixed" : null }))
+      : [];
+    return {
+      goals,
+      patternWeights: patternWeights(goals),
+      preferAvatar: goals.includes("buildInPublic") && !!brand.presenterImageId,
+      launchRoles,
+      launchRolePatterns: LAUNCH_ROLE_PATTERNS,
+      markets,
+      promptLines: goalPromptLines(goals, { product: brand.name, free, landingUrl }),
+      landingUrl,
+    };
+  },
+});
+
+const INDIC = new Set(["hi", "bn", "ta", "te", "mr", "kn", "ml", "gu", "pa", "or"]);
+
+/** "Wednesday 23 December" for a "YYYY-MM-DD" day (the prompt's date words). */
+function dayLabel(dayKey: string): string {
+  const [y, m, d] = dayKey.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+}
 
 /** Facts are short, plain lines; cap count and length wherever they enter. */
 export function clipFacts(facts: string[]): string[] {
@@ -248,12 +353,20 @@ export const createConcepts = mutation({
         priority: v.number(),
         llmCostCents: v.optional(v.number()),
         variantOf: v.optional(v.id("concepts")),
+        // A pick drafted in one of the brand's other markets (the "Reach other
+        // markets" goal): its own language, instead of the batch's.
+        language: v.optional(v.string()),
+        languageStyle: v.optional(v.union(v.literal("code-mixed"), v.literal("native"), v.literal("roman"))),
+        launchRole: v.optional(launchRole),
       }),
     ),
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
     if (!(await accountLive(ctx, args.userId))) throw new Error("account gone");
+    for (const c of args.concepts) {
+      if (c.language !== undefined && !LANGUAGE_CODES.includes(c.language)) throw new Error("unsupported language");
+    }
     const created: Array<{ conceptId: Id<"concepts">; jobId: Id<"renderJobs"> }> = [];
     for (const c of args.concepts) {
       const conceptId = await ctx.db.insert("concepts", {
@@ -262,9 +375,10 @@ export const createConcepts = mutation({
         templateId: c.templateId,
         briefVersion: args.briefVersion,
         specVersion: c.specVersion,
-        language: args.language,
-        languageStyle: args.languageStyle,
+        language: c.language ?? args.language,
+        languageStyle: c.language !== undefined ? c.languageStyle : args.languageStyle,
         variantOf: c.variantOf,
+        launchRole: c.launchRole,
         // a variant of a kept concept goes straight to its final render
         status: c.variantOf ? "render_queued" : "draft",
         slots: c.slots,

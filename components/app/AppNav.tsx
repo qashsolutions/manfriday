@@ -10,7 +10,9 @@ import { Bolt, Wordmark } from "@/components/ui/Logo";
 import { PlanMeter } from "./PlanMeter";
 import styles from "./AppNav.module.css";
 
+// Home = Today (plan Phase 7 step 1b): the first tab and where sign-in lands.
 const TABS = [
+  { href: "/today", label: "TODAY" },
   { href: "/picks", label: "PICKS" },
   { href: "/calendar", label: "CALENDAR" },
   { href: "/analytics", label: "ANALYTICS" },

@@ -33,11 +33,11 @@ function toLocalInput(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function fridaySuggests(): string {
-  // Friday suggests 17:30 local, tomorrow if 17:30 already passed (lookup-table
-  // best-time heuristics replace this in M4)
+function fridaySuggests(minutes = 17 * 60 + 30): string {
+  // Friday suggests the founder's posting time (17:30 unless they chose one),
+  // tomorrow if it has already passed today.
   const d = new Date();
-  d.setHours(17, 30, 0, 0);
+  d.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
   if (d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -108,6 +108,12 @@ export default function CalendarPage() {
   const [now] = useState(() => Date.now());
   const [confirmDiscard, setConfirmDiscard] = useState<string | null>(null);
   const [when, setWhen] = useState(fridaySuggests());
+  // Once the founder's posting time is known, suggest that instead (untouched input only).
+  const me = useQuery(api.users.current);
+  const [whenTouched, setWhenTouched] = useState(false);
+  useEffect(() => {
+    if (me && !whenTouched) setWhen(fridaySuggests(me.postMinutes));
+  }, [me, whenTouched]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => noteError(error), [error]);
   // Compliance rule 7: the YouTube upload limit is shared by everyone until the
@@ -189,7 +195,7 @@ export default function CalendarPage() {
               <input
                 type="datetime-local"
                 value={when}
-                onChange={(e) => setWhen(e.target.value)}
+                onChange={(e) => (setWhenTouched(true), setWhen(e.target.value))}
                 style={{
                   display: "block",
                   marginTop: 6,

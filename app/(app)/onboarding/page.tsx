@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { noteError } from "@/lib/report-context";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
@@ -8,6 +8,7 @@ import { api } from "@/convex/_generated/api";
 import styles from "../app.module.css";
 import { LanguageChip } from "@/components/app/LanguageChip";
 import { BriefEditor } from "@/components/app/BriefEditor";
+import { GoalCards } from "@/components/app/GoalCards";
 import { previewLine, stageIndex } from "@/lib/onboarding-copy";
 
 // Each stage says what Friday is doing AND roughly how long it takes, so the
@@ -27,6 +28,9 @@ const STATUS_COPY: Record<string, string> = {
 
 export default function OnboardingPage() {
   const [url, setUrl] = useState("");
+  const goals = useQuery(api.goals.mine);
+  const [goalsClosed, setGoalsClosed] = useState(false);
+  const closeGoals = useCallback(() => setGoalsClosed(true), []);
   const [error, setError] = useState<string | null>(null);
   const submit = useMutation(api.onboarding.submitUrl);
   const request = useQuery(api.onboarding.myLatestRequest);
@@ -61,6 +65,37 @@ export default function OnboardingPage() {
       setError(err instanceof Error ? err.message.replace(/^.*Error: /, "") : "Something went wrong");
     }
   };
+
+  // Plan step 1b: while Friday reads the site and drafts (dead time today),
+  // ask what the founder wants. Shown until answered or skipped; a brand that
+  // doesn't exist yet (still reading) counts as not answered.
+  const askGoals =
+    !goalsClosed &&
+    goals !== undefined &&
+    (goals === null || !goals.answered) &&
+    !!request &&
+    request.status !== "failed" &&
+    (busy || request.status === "done");
+  if (askGoals) {
+    const step = Math.min(stage + 1, 3);
+    const fraction = Math.min(1, (stage + (stage === 2 && previews.total ? previews.ready / previews.total : 0.5)) / 3);
+    return (
+      <div className={`${styles.wrap} ${styles.wrapRoomy}`} style={{ maxWidth: 1080 }}>
+        <GoalCards
+          progress={{
+            label:
+              request!.status === "done"
+                ? previewLine(previews.ready, previews.total)
+                : `${STAGES[Math.min(stage, 2)].label} · ${STAGES[Math.min(stage, 2)].eta}`,
+            step,
+            of: 3,
+            fraction,
+          }}
+          onDone={closeGoals}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={`${styles.wrap} ${styles.wrapRoomy}`}>

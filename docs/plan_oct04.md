@@ -235,14 +235,15 @@ Effort figures are rough guesses.
 - [ ] Click counts that can be trusted: the public `links.click` mutation becomes server-only; one count per visitor, per link, per day; the owner's own clicks are excluded.
       *Accept: a viewer taps the bio link, picks the video they saw and lands on the product. Analytics shows the click against that video.*
 
-**Step 1b — first day + Today, tailored to the founder's goals** (user, 9 Dec). Needs step 1 live. **Status 9 Dec: design drafted (screens artifact, page "First day + Today (goals)"), awaiting sign-off; nothing built.**
-- [ ] Goal cards on first sign-in, shown while Friday reads the site and drafts (no added wait): six cards, tap up to three in order, skippable. Decided 9 Dec: the six cards as drawn; goals steer the videos as well as the app.
-- [ ] A lookup table from goal to: pick mix (hook patterns), the video's closing line, where links land (a landing URL per goal, proposed from the site), link-page emails, and what Today leads with. Goals reach the videos through the existing slot-fill call; no third Claude call site.
-- [ ] Home = Today (replaces "Friday's week", never built): today's post with the TikTok hand-off and an "I posted it" tap, yesterday's results led by the top goal, the launch plan, fresh picks. Sign-in lands here, not on Picks.
-- [ ] "Get ready to post" after the first keep: passkey or 2FA, connect accounts, link page in the bio (ticks itself on the first bio click), emails.
-- [ ] Settings › What you want: re-rank, launch date, where viewers land.
+**Step 1b — first day + Today, tailored to the founder's goals** (user, 9 Dec). Needs step 1 live. **Status 10 Dec: design signed off by the user (screens artifact, page "First day + Today (goals)"); build started 10 Dec.** Sign-off, 10 Dec (user): goal cards as drawn; Get ready to post, with the passkey-or-2FA gate enforced before any connect (either one, as D4 locks); where viewers land; Home = Today built now; privacy line says goals tailor the product and, in aggregate, improve it; the Launch goal books a launch run (teaser 5 days before, reveal on the day, demo the day after; each post still needs its own Approve).
+- [x] Goal cards on first sign-in, shown while Friday reads the site and drafts (no added wait): six cards, tap up to three in order, skippable. Decided 9 Dec: the six cards as drawn; goals steer the videos as well as the app. *Built 10 Dec (components/app/GoalCards.tsx).*
+- [x] A lookup table from goal to: pick mix (hook patterns), the video's closing line, where links land (a landing URL per goal, proposed from the site), link-page emails, and what Today leads with. Goals reach the videos through the existing slot-fill call; no third Claude call site. *Built 10 Dec: lib/goals.ts is the only copy; the worker applies pipeline:goalContext. Launch run and market-language picks included.*
+- [x] Home = Today (replaces "Friday's week", never built): today's post with the TikTok hand-off and an "I posted it" tap, yesterday's results led by the top goal, the launch plan, fresh picks. Sign-in lands here, not on Picks. *Built 10 Dec (/today, convex/today.ts).*
+- [x] "Get ready to post" after the first keep: passkey or 2FA, connect accounts, link page in the bio (ticks when the bio website is saved or the page gets its first click), emails. *Built 10 Dec (/ready).*
+- [x] Settings › What you want: re-rank, launch date, where viewers land (+ markets, posting time). *Built 10 Dec (components/app/GoalSettings.tsx).*
+- [ ] Deployed and the accept test run on the live site.
       *Accept: a new account ranks goals during the first render, and its next batch, its video endings, its link target and its Today screen all differ from an account that ranked differently. Measured: keep rate on goal-matched picks against the rest.*
-- Open: TikTok bio-link eligibility; privacy-policy line on goals; launch runs need booking on chosen days (auto-schedule only books the next free 17:30).
+- Settled 10 Dec (user): TikTok bio website is optional (9 Dec); privacy line = tailoring + aggregate improvement; launch runs are booked on their chosen days.
 
 **Step 2 — sign-ups and sales per video** (review #1). Needs step 1. About 3–4 days.
 - [ ] The redirect passes a click ID. A one-line snippet on the founder's site keeps it and reports sign-up and purchase events back to us.

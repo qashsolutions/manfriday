@@ -3,10 +3,11 @@ import { env, internalAction, internalMutation, internalQuery, mutation, query }
 import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { currentUserId } from "./users";
+import { currentUserId, knownTimezone } from "./users";
 import { ensureGoogleAccessToken } from "./google";
 import { createTrackedLink, withUtm } from "./links";
-import { localDayKey, nextSlot } from "../lib/schedule";
+import { localDayKey, nextSlot, slotOnDay } from "../lib/schedule";
+import { DEFAULT_POST_MINUTES, landingFor, launchRun } from "../lib/goals";
 import { DEFAULT_YOUTUBE_VISIBILITY, LEGACY_YOUTUBE_VISIBILITY, tiktokCaption } from "../lib/link-page";
 import { dailyUploadLimit, nextQuotaDayStart, quotaDay, quotaDayBounds, shiftDays, uploadsKey } from "./youtubeQuota";
 
@@ -192,7 +193,8 @@ async function createPost(ctx: MutationCtx, userId: Id<"users">, conceptId: Id<"
     // no bio website) is added when the caption is handed over (tiktokCaption).
     const brand = await ctx.db.get("brands", concept.brandId);
     if (brand?.url) {
-      const short = await createTrackedLink(ctx, postId, withUtm(brand.url));
+      // Where the tap lands: the top goal's page (sign-up, pricing), else the site.
+      const short = await createTrackedLink(ctx, postId, withUtm(landingFor(brand)));
       await ctx.db.patch("posts", postId, {
         captionByPlatform: {
           tiktok: caption,
@@ -228,6 +230,31 @@ export const schedulePost = mutation({
   },
 });
 
+/** The slot for a kept launch-run pick: its role's day at the posting time,
+ *  when the brand still has the launch goal, that day is ahead, and no post
+ *  for the same role is booked yet. Null otherwise. */
+async function launchRoleSlot(
+  ctx: MutationCtx,
+  concept: Doc<"concepts">,
+  upcoming: Doc<"posts">[],
+  timezone: string,
+  minutes: number,
+  from: number,
+): Promise<number | null> {
+  if (!concept.launchRole) return null;
+  const brand = await ctx.db.get("brands", concept.brandId);
+  if (!brand?.launch?.day || !(brand.goals ?? []).includes("launch")) return null;
+  const run = launchRun(brand.launch.day, localDayKey(timezone, from));
+  const day = run.find((r) => r.role === concept.launchRole)?.day;
+  if (!day) return null;
+  for (const p of upcoming) {
+    if (p.conceptId === concept._id) continue;
+    const other = await ctx.db.get("concepts", p.conceptId);
+    if (other?.launchRole === concept.launchRole && other.brandId === concept.brandId && p._creationTime >= brand.launch.setAt) return null;
+  }
+  return slotOnDay(timezone, day, from, minutes);
+}
+
 /** The automatic half of "keep it and it's on your calendar": called when a
  *  final render lands. Silent by design — a missing account or a full quota
  *  leaves the video in "ready to schedule" rather than failing in the user's face. */
@@ -251,10 +278,16 @@ export const autoSchedule = internalMutation({
       .query("posts")
       .withIndex("by_userId_and_publishAt", (q) => q.eq("userId", concept.userId).gt("publishAt", Date.now() - 24 * 60 * 60 * 1000))
       .take(500);
-    const timezone = user.timezone || "UTC";
+    const timezone = knownTimezone(user.timezone);
+    const minutes = user.postMinutes ?? DEFAULT_POST_MINUTES;
     const taken = upcoming.map((p) => localDayKey(timezone, p.publishAt));
     // Paused: book from the day the pause ends, so kept videos post after it.
-    let at = nextSlot(timezone, Math.max(Date.now(), user.pausedUntil ?? 0), taken);
+    const from = Math.max(Date.now(), user.pausedUntil ?? 0);
+    // A launch-run pick goes on its role's day (teaser, reveal, demo), the
+    // first one kept for that role; the rest, and any day already gone, take
+    // the next free slot like every other keep.
+    const onRoleDay = await launchRoleSlot(ctx, concept, upcoming, timezone, minutes, from);
+    let at = onRoleDay ?? nextSlot(timezone, from, taken, 60, minutes);
 
     // Respect the shared YouTube ceiling: move to the first day with room. Only
     // when this video goes to YouTube at all: a TikTok-only founder, or a
