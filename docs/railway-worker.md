@@ -19,14 +19,14 @@ Convex storage. It is stateless: N replicas are safe (each claims jobs under its
    |---|---|
    | `CONVEX_URL` | `https://artful-fly-951.convex.cloud` (the deployment serving manfriday.app) |
    | `WORKER_TOKEN` | same value as the Convex env var `WORKER_TOKEN` (Convex dashboard → Settings → Environment variables) |
-   | `ANTHROPIC_API_KEY` | Anthropic console — the worker runs the two Claude call sites (brand brief, slot-fill) |
+   | `ANTHROPIC_API_KEY` | Anthropic console — the worker runs the two Claude call sites (brand brief, slot-fill). Railway is the **only** place this key lives (rotated 10 Dec 2026); keep no copy in `.env.local` — for local runs use `ant auth login` |
    | `FAL_KEY` | fal.ai dashboard — English TTS (ElevenLabs via FAL) + lipsync |
    | `SARVAM_API_KEY` | Sarvam dashboard — Indic TTS (Bulbul v3) |
    | `TTS_PROVIDER` | `fal` (already set in the Dockerfile; override only for experiments) |
    | `FAL_TTS_VOICE` | `Rachel` (Dockerfile default) |
    | optional | `FAL_TTS_STABILITY`, `FAL_TTS_STYLE`, `FAL_TTS_SPEED`, `SARVAM_SPEAKER`, `SARVAM_PACE` — code defaults apply |
 
-   Never put these in the repo; `.env.local` is gitignored and is the local equivalent.
+   Never put these in the repo; `.env.local` is gitignored and is the local equivalent (except the Anthropic key — see above). Never load `.env.local` into a shell (`source`, `export $(cat …)`): a bad line prints its value.
 5. **Deploy.** Logs must show `worker <host>-<id> polling …` and NOT the line
    `WARNING: Pillow has no libraqm` (the Dockerfile asserts raqm at build time, so a missing-raqm image never ships).
 
