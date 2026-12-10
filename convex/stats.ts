@@ -5,7 +5,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { currentUserId } from "./users";
 import { ensureGoogleAccessToken } from "./google";
-import { dailyLimit, quotaKey } from "./youtubeQuota";
+import { dailyLimit, dailyUploadLimit, quotaKey, uploadsKey } from "./youtubeQuota";
 
 /** YouTube view counts for the Shorts Man Friday published — the youtube.readonly
  *  half of what we declared to Google (OAuth verification + quota audit, Sep 2026):
@@ -132,15 +132,28 @@ export const recordSnapshots = internalMutation({
   },
 });
 
-/** Daily quota ledger, so the Analytics page (and we) can see units used. */
+/** Add `n` to a daily counter, creating it with the day's limit. Keys are
+ *  Pacific-time quota days (YouTube resets at midnight PT). */
+async function bump(ctx: MutationCtx, key: string, n: number, limit: number) {
+  const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", key)).first();
+  if (row) await ctx.db.patch("quotaCounters", row._id, { used: row.used + n });
+  else await ctx.db.insert("quotaCounters", { key, used: n, limit });
+}
+
+/** Ledger of the general units (stats refresh, channel lookup) used today. */
 export const countUnits = internalMutation({
   args: { units: v.number() },
   handler: async (ctx: MutationCtx, args) => {
-    // Keyed by the Pacific-time quota day (YouTube resets at midnight PT), shared with the upload gate.
-    const key = quotaKey(Date.now());
-    const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", key)).first();
-    if (row) await ctx.db.patch("quotaCounters", row._id, { used: row.used + args.units });
-    else await ctx.db.insert("quotaCounters", { key, used: args.units, limit: dailyLimit(env.YOUTUBE_DAILY_QUOTA) });
+    await bump(ctx, quotaKey(Date.now()), args.units, dailyLimit(env.YOUTUBE_DAILY_QUOTA));
+    return null;
+  },
+});
+
+/** One videos.insert call: counted in the uploads bucket the scheduling gate reads. */
+export const countUpload = internalMutation({
+  args: {},
+  handler: async (ctx: MutationCtx) => {
+    await bump(ctx, uploadsKey(Date.now()), 1, dailyUploadLimit(env.YOUTUBE_DAILY_UPLOADS));
     return null;
   },
 });

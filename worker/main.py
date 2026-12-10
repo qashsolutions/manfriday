@@ -61,10 +61,11 @@ def process_pipeline_request(req: dict) -> None:
     try:
         if req.get("kind") == "variant":
             result = generate_variant(
-                req["userId"], req["conceptId"], req["language"], req.get("languageStyle"), request_id=rid
+                req["userId"], req["conceptId"], req["language"], req.get("languageStyle"),
+                request_id=rid, worker_id=WORKER_ID,
             )
         else:
-            result = generate_for_user(req["userId"], req["url"], request_id=rid)
+            result = generate_for_user(req["userId"], req["url"], request_id=rid, worker_id=WORKER_ID)
         cvx.mutation(
             "worker:completePipelineRequest",
             {"requestId": rid, "brandId": result["brandId"], "batchId": result["batchId"], "workerId": WORKER_ID},

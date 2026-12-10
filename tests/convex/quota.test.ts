@@ -1,16 +1,27 @@
 import { describe, expect, test } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { UPLOAD_UNITS, nextQuotaDayStart, quotaDay, quotaDayBounds, quotaKey } from "../../convex/youtubeQuota";
+import {
+  DEFAULT_DAILY_UPLOADS, dailyUploadLimit, nextQuotaDayStart, quotaDay, quotaDayBounds, quotaKey, uploadsKey,
+} from "../../convex/youtubeQuota";
 import { CLERK_ID, harness, seed } from "./setup";
 
-// Compliance rule 7: never schedule past the granted quota. The daily limit is
-// shared by every user until the audit clears, so the gate must hold.
+// Compliance rule 7: never schedule past the granted quota. Uploads have their
+// own daily bucket (100 by default), shared by every user, so the gate must hold.
 
 describe("quota arithmetic", () => {
   test("the quota day is Pacific, not UTC", () => {
     // 2026-03-02 04:00 UTC is still 1 Mar in Los Angeles.
     expect(quotaDay(Date.UTC(2026, 2, 2, 4, 0))).toBe("2026-03-01");
     expect(quotaKey(Date.UTC(2026, 2, 2, 4, 0))).toBe("youtube:2026-03-01");
+    expect(uploadsKey(Date.UTC(2026, 2, 2, 4, 0))).toBe("youtube-uploads:2026-03-01");
+  });
+
+  test("the uploads limit is Google's default unless the env raises it", () => {
+    expect(dailyUploadLimit(undefined)).toBe(100);
+    expect(dailyUploadLimit("")).toBe(100);
+    expect(dailyUploadLimit("abc")).toBe(100);
+    expect(dailyUploadLimit("-5")).toBe(100);
+    expect(dailyUploadLimit("250")).toBe(250);
   });
 
   test("day bounds cover exactly one day and survive the DST switch", () => {
@@ -35,9 +46,9 @@ describe("schedulePost quota gate", () => {
     const t = harness();
     const s = await seed(t);
     const when = Date.now() + 3 * 60 * 60 * 1000;
-    // Burn the day: 10,000 units minus one upload's worth already used.
+    // Burn the day: every upload in the bucket already made.
     await t.run(async (ctx) => {
-      await ctx.db.insert("quotaCounters", { key: quotaKey(when), used: 10_000 - UPLOAD_UNITS + 1, limit: 10_000 });
+      await ctx.db.insert("quotaCounters", { key: uploadsKey(when), used: DEFAULT_DAILY_UPLOADS, limit: DEFAULT_DAILY_UPLOADS });
     });
     const me = t.withIdentity({ subject: CLERK_ID });
     await expect(me.mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: when })).rejects.toThrow(/QUOTA_FULL/);
@@ -46,18 +57,18 @@ describe("schedulePost quota gate", () => {
     expect(slot?.nextOpenAt).toBeGreaterThan(when);
   });
 
-  test("counts uploads already queued that day, not just units spent", async () => {
+  test("counts uploads already queued that day, not just uploads made", async () => {
     const t = harness();
     const s = await seed(t);
     const when = Date.now() + 3 * 60 * 60 * 1000;
-    // Six queued YouTube uploads = 9,600 units reserved; a seventh will not fit in 10,000.
+    // A full day of queued YouTube uploads; one more will not fit.
     await t.run(async (ctx) => {
       // Another video's post fills the day (one video can only be scheduled once).
       const src = (await ctx.db.get("concepts", s.conceptId))!;
       const { _id, _creationTime, ...rest } = src;
       const other = await ctx.db.insert("concepts", { ...rest, batchId: "b-other" });
       const postId = await ctx.db.insert("posts", { userId: s.userId, conceptId: other, publishAt: when, captionByPlatform: {} });
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < DEFAULT_DAILY_UPLOADS; i++) {
         await ctx.db.insert("publications", {
           postId, accountId: s.youtube, platform: "youtube", status: "queued",
           publishAt: when, attempts: 0, idempotencyKey: `k${i}`,
@@ -66,6 +77,56 @@ describe("schedulePost quota gate", () => {
     });
     const me = t.withIdentity({ subject: CLERK_ID });
     await expect(me.mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: when })).rejects.toThrow(/QUOTA_FULL/);
+  });
+
+  test("the old 6-a-day ceiling is gone: a seventh upload that day fits", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const when = Date.now() + 3 * 60 * 60 * 1000;
+    await t.run(async (ctx) => {
+      await ctx.db.insert("quotaCounters", { key: uploadsKey(when), used: 6, limit: DEFAULT_DAILY_UPLOADS });
+    });
+    const me = t.withIdentity({ subject: CLERK_ID });
+    await me.mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: when });
+    expect(await t.run(async (ctx) => (await ctx.db.query("publications").collect()).length)).toBe(1);
+  });
+
+  test("other API units (stats refresh) never block an upload: they are a separate bucket", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const when = Date.now() + 3 * 60 * 60 * 1000;
+    await t.run(async (ctx) => {
+      await ctx.db.insert("quotaCounters", { key: quotaKey(when), used: 10_000, limit: 10_000 });
+    });
+    const me = t.withIdentity({ subject: CLERK_ID });
+    expect((await me.query(api.publishing.youtubeSlot, { publishAt: when }))?.ok).toBe(true);
+    await me.mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: when });
+    expect(await t.run(async (ctx) => (await ctx.db.query("publications").collect()).length)).toBe(1);
+  });
+
+  test("YOUTUBE_DAILY_UPLOADS raises the ceiling with no code change", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const when = Date.now() + 3 * 60 * 60 * 1000;
+    process.env.YOUTUBE_DAILY_UPLOADS = "101";
+    try {
+      await t.run(async (ctx) => {
+        const src = (await ctx.db.get("concepts", s.conceptId))!;
+        const { _id, _creationTime, ...rest } = src;
+        const other = await ctx.db.insert("concepts", { ...rest, batchId: "b-other" });
+        const postId = await ctx.db.insert("posts", { userId: s.userId, conceptId: other, publishAt: when, captionByPlatform: {} });
+        for (let i = 0; i < DEFAULT_DAILY_UPLOADS; i++) {
+          await ctx.db.insert("publications", {
+            postId, accountId: s.youtube, platform: "youtube", status: "queued", publishAt: when, attempts: 0, idempotencyKey: `k${i}`,
+          });
+        }
+      });
+      const me = t.withIdentity({ subject: CLERK_ID });
+      await me.mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: when }); // the 101st fits
+      await expect(me.query(api.publishing.youtubeSlot, { publishAt: when })).resolves.toMatchObject({ ok: false });
+    } finally {
+      delete process.env.YOUTUBE_DAILY_UPLOADS;
+    }
   });
 
   test("lets a normal schedule through and leaves room for the daily stats refresh", async () => {
@@ -114,5 +175,18 @@ describe("quota deferral", () => {
     });
     const pub = await t.run(async (ctx) => await ctx.db.get("publications", pubId));
     expect(pub?.status).toBe("failed");
+  });
+});
+
+describe("quota counting", () => {
+  test("an upload counts one in the uploads bucket; stats units go to the other ledger", async () => {
+    const t = harness();
+    await t.mutation(internal.stats.countUpload, {});
+    await t.mutation(internal.stats.countUpload, {});
+    await t.mutation(internal.stats.countUnits, { units: 3 });
+    const rows = await t.run(async (ctx) => await ctx.db.query("quotaCounters").collect());
+    const now = Date.now();
+    expect(rows.find((r) => r.key === uploadsKey(now))).toMatchObject({ used: 2, limit: DEFAULT_DAILY_UPLOADS });
+    expect(rows.find((r) => r.key === quotaKey(now))).toMatchObject({ used: 3, limit: 10_000 });
   });
 });

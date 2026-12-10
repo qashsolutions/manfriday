@@ -13,9 +13,12 @@ const app = defineApp({
     TIKTOK_CLIENT_SECRET: v.optional(v.string()),
     GOOGLE_CLIENT_ID: v.optional(v.string()),
     GOOGLE_CLIENT_SECRET: v.optional(v.string()),
-    // YouTube Data API units/day granted to the project (10,000 until the quota
-    // audit clears). Raise it in the Convex dashboard when Google raises ours —
-    // compliance rule 7: never work around the limit, schedule around it.
+    // YouTube Data API daily limits granted to the project (convex/youtubeQuota.ts).
+    // Uploads have their own bucket: YOUTUBE_DAILY_UPLOADS (Google's default 100).
+    // Every other call: YOUTUBE_DAILY_QUOTA units (default 10,000). Raise them in
+    // the Convex dashboard only when Google raises ours: compliance rule 7, never
+    // work around the limit, schedule around it.
+    YOUTUBE_DAILY_UPLOADS: v.optional(v.string()),
     YOUTUBE_DAILY_QUOTA: v.optional(v.string()),
     // M4 billing. Test-mode keys until launch; set in the Convex dashboard, never in code.
     STRIPE_SECRET_KEY: v.optional(v.string()),

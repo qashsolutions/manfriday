@@ -24,10 +24,13 @@ def _upload_image(path: Path) -> str:
     return resp.json()["storageId"]
 
 
-def generate_for_user(user_id: str, url: str, count: int = 10, request_id: str | None = None) -> dict:
+def generate_for_user(
+    user_id: str, url: str, count: int = 10, request_id: str | None = None, worker_id: str | None = None
+) -> dict:
     def progress(status: str, brand_id: str | None = None):
         if request_id:
-            args = {"requestId": request_id, "status": status}
+            # Convex accepts progress only from the worker holding the request.
+            args = {"requestId": request_id, "status": status, "workerId": worker_id}
             if brand_id:
                 args["brandId"] = brand_id
             cvx.mutation("worker:updatePipelineRequest", args)
@@ -121,6 +124,7 @@ def generate_variant(
     language: str,
     language_style: str | None = None,
     request_id: str | None = None,
+    worker_id: str | None = None,
 ) -> dict:
     """docs/language-ux.md §2 — "also in": re-slot-fill one kept concept in
     another market's language (never a word-for-word translation) and queue
@@ -129,7 +133,10 @@ def generate_variant(
     if not ctx:
         raise RuntimeError("variant source concept not found")
     if request_id:
-        cvx.mutation("worker:updatePipelineRequest", {"requestId": request_id, "status": "drafting", "brandId": ctx["brandId"]})
+        cvx.mutation(
+            "worker:updatePipelineRequest",
+            {"requestId": request_id, "status": "drafting", "brandId": ctx["brandId"], "workerId": worker_id},
+        )
 
     brief = dict(ctx["brief"])
     brief["language"] = language

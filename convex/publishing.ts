@@ -8,7 +8,7 @@ import { ensureGoogleAccessToken } from "./google";
 import { createTrackedLink, withUtm } from "./links";
 import { localDayKey, nextSlot } from "../lib/schedule";
 import { DEFAULT_YOUTUBE_VISIBILITY, LEGACY_YOUTUBE_VISIBILITY, tiktokCaption } from "../lib/link-page";
-import { UPLOAD_UNITS, dailyLimit, nextQuotaDayStart, quotaDay, quotaDayBounds, quotaKey, shiftDays } from "./youtubeQuota";
+import { dailyUploadLimit, nextQuotaDayStart, quotaDay, quotaDayBounds, shiftDays, uploadsKey } from "./youtubeQuota";
 
 // Contract 3 spine: posts → publications; a minute-cron scans by_due and runs
 // the platform adapter. v1 adapter = TikTok draft-to-inbox (FILE_UPLOAD), the
@@ -19,11 +19,12 @@ const youtubeVisibility = v.union(v.literal("public"), v.literal("unlisted"), v.
 const MAX_QUOTA_DEFERRALS = 5;
 
 /** Can one more YouTube upload fit in the quota day containing `ts`?
- *  used = units already spent that day (uploads + the daily stats refresh);
- *  reserved = uploads already queued for that day, across ALL users. */
+ *  Uploads have their own daily bucket (convex/youtubeQuota.ts), shared by the
+ *  whole project: used = uploads already made that day; reserved = uploads
+ *  already queued for that day, across ALL users. */
 async function youtubeCapacity(ctx: QueryCtx | MutationCtx, ts: number, exclude?: Id<"publications">) {
-  const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", quotaKey(ts))).first();
-  const limit = row?.limit ?? dailyLimit(env.YOUTUBE_DAILY_QUOTA);
+  const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", uploadsKey(ts))).first();
+  const limit = row?.limit ?? dailyUploadLimit(env.YOUTUBE_DAILY_UPLOADS);
   const { start, end } = quotaDayBounds(ts);
   let reserved = 0;
   for (const status of ["queued", "publishing"] as const) {
@@ -31,9 +32,9 @@ async function youtubeCapacity(ctx: QueryCtx | MutationCtx, ts: number, exclude?
       .query("publications")
       .withIndex("by_status_and_publishAt", (q) => q.eq("status", status).gte("publishAt", start).lt("publishAt", end))
       .take(500);
-    reserved += pubs.filter((p) => p.platform === "youtube" && p._id !== exclude).length * UPLOAD_UNITS;
+    reserved += pubs.filter((p) => p.platform === "youtube" && p._id !== exclude).length;
   }
-  return { ok: (row?.used ?? 0) + reserved + UPLOAD_UNITS <= limit, day: quotaDay(ts) };
+  return { ok: (row?.used ?? 0) + reserved + 1 <= limit, day: quotaDay(ts) };
 }
 
 /** The first time at or after `ts` (same wall-clock, later day) with room for a YouTube upload. */
@@ -626,11 +627,12 @@ export const publishOne = internalAction({
             });
             return null;
           }
-          await ctx.runMutation(internal.stats.countUnits, { units: UPLOAD_UNITS });
+          // A refused call still costs quota.
+          await ctx.runMutation(internal.stats.countUpload, {});
           return await fail(initResp.status >= 500 ? "retryable" : "fatal", `${initResp.status}: ${text}`), null;
         }
-        // The insert is accepted at init: the 1,600 units are spent whether or not the PUT completes.
-        await ctx.runMutation(internal.stats.countUnits, { units: UPLOAD_UNITS });
+        // The insert is accepted at init: the upload counts whether or not the PUT completes.
+        await ctx.runMutation(internal.stats.countUpload, {});
         const uploadUrl = initResp.headers.get("Location");
         if (!uploadUrl) {
           return await fail("retryable", "TRANSIENT: no resumable upload URL"), null;

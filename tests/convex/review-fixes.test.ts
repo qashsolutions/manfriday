@@ -101,8 +101,9 @@ test("a redrawn preview that lands after a keep never un-keeps the pick", async 
   await me.mutation(api.feed.editWords, { conceptId, slots: { hook_text: "New headline" } });
   const job = await t.run(async (ctx) => (await ctx.db.query("renderJobs").collect()).find((j) => j.conceptId === conceptId)!);
   await t.run((ctx) => ctx.db.patch("concepts", conceptId, { status: "render_queued" })); // kept meanwhile
+  await t.run((ctx) => ctx.db.patch("renderJobs", job._id, { status: "claimed", claimedBy: "w1", claimedAt: Date.now() }));
   const newThumb = await t.run((ctx) => ctx.storage.store(new Blob(["png2"])));
-  await t.mutation(api.worker.completeJob, { token: "wt", jobId: job._id, previewThumbId: newThumb, costCents: 0 });
+  await t.mutation(api.worker.completeJob, { token: "wt", jobId: job._id, previewThumbId: newThumb, costCents: 0, workerId: "w1" });
   const c = await t.run((ctx) => ctx.db.get("concepts", conceptId));
   expect(c!.status).toBe("render_queued");
   expect(c!.previewThumbId).toBe(newThumb);

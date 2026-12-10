@@ -85,14 +85,14 @@ describe("worker + pipeline API: every function needs WORKER_TOKEN", () => {
     };
     return [
       ["mutation", api.worker.claimJob, { workerId: "w" }],
-      ["mutation", api.worker.heartbeat, { jobId }],
+      ["mutation", api.worker.heartbeat, { jobId, workerId: "w" }],
       ["mutation", api.worker.uploadUrl, {}],
-      ["mutation", api.worker.completeJob, { jobId, costCents: 0 }],
-      ["mutation", api.worker.failJob, { jobId, error: "x" }],
+      ["mutation", api.worker.completeJob, { jobId, costCents: 0, workerId: "w" }],
+      ["mutation", api.worker.failJob, { jobId, error: "x", workerId: "w" }],
       ["mutation", api.worker.claimPipelineRequest, { workerId: "w" }],
-      ["mutation", api.worker.updatePipelineRequest, { requestId: reqId, status: "analyzing" }],
-      ["mutation", api.worker.completePipelineRequest, { requestId: reqId, brandId: s.brandId, batchId: "b" }],
-      ["mutation", api.worker.failPipelineRequest, { requestId: reqId, error: "x" }],
+      ["mutation", api.worker.updatePipelineRequest, { requestId: reqId, status: "analyzing", workerId: "w" }],
+      ["mutation", api.worker.completePipelineRequest, { requestId: reqId, brandId: s.brandId, batchId: "b", workerId: "w" }],
+      ["mutation", api.worker.failPipelineRequest, { requestId: reqId, error: "x", workerId: "w" }],
       ["mutation", api.pipeline.ensureDevUser, {}],
       ["mutation", api.pipeline.upsertBrand, brand],
       ["query", api.pipeline.cachedBrand, { userId: s.userId, url: "https://example.com/app" }],
@@ -155,9 +155,9 @@ describe("render queue: replays and out-of-order worker calls", () => {
     const t = harness();
     const { s, jobId } = await keptVideo(t, { attempts: 3 }); // third try is the one that works
     const video = await t.run((ctx) => ctx.storage.store(new Blob(["mp4-final"])));
-    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: video, costCents: 6 });
+    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: video, costCents: 6, workerId: "w1" });
     // worker/main.py calls failJob from the same try/except that wraps completeJob.
-    await t.mutation(api.worker.failJob, { token: WT, jobId, error: "ReadTimeout on completeJob response" });
+    await t.mutation(api.worker.failJob, { token: WT, jobId, error: "ReadTimeout on completeJob response", workerId: "w1" });
     const job = await t.run((ctx) => ctx.db.get("renderJobs", jobId));
     const concept = await t.run((ctx) => ctx.db.get("concepts", s.conceptId));
     const user = await getUser(t, s.userId);
@@ -171,9 +171,9 @@ describe("render queue: replays and out-of-order worker calls", () => {
       await ctx.db.patch("concepts", s.conceptId, { billedFrom: "free" });
       await ctx.db.patch("users", s.userId, { videosUsedThisPeriod: 1 });
       // the redraw queued by editWords before the keep, still running after the final landed
-      return await ctx.db.insert("renderJobs", { conceptId: s.conceptId, kind: "preview", status: "claimed", priority: 15, attempts: 3, claimedAt: Date.now() });
+      return await ctx.db.insert("renderJobs", { conceptId: s.conceptId, kind: "preview", status: "claimed", priority: 15, attempts: 3, claimedAt: Date.now(), claimedBy: "w1" });
     });
-    await t.mutation(api.worker.failJob, { token: WT, jobId, error: "thumbnail extract failed" });
+    await t.mutation(api.worker.failJob, { token: WT, jobId, error: "thumbnail extract failed", workerId: "w1" });
     const c = await t.run((ctx) => ctx.db.get("concepts", s.conceptId));
     expect({ status: c!.status, billedFrom: c!.billedFrom }).toEqual({ status: "rendered", billedFrom: "free" });
   });
@@ -200,7 +200,7 @@ describe("render queue: replays and out-of-order worker calls", () => {
       token: WT, userId: s.userId, brandId: s.brandId, briefVersion: 1, language: "hi", batchId: "variant-x",
       concepts: [{ templateId: s.templateId, specVersion: 1, slots: { hook: "नमस्ते" }, kind: "final", priority: 20, variantOf: s.conceptId }],
     });
-    await t.mutation(api.worker.failPipelineRequest, { token: WT, requestId: req!.requestId, error: "network error on complete" });
+    await t.mutation(api.worker.failPipelineRequest, { token: WT, requestId: req!.requestId, error: "network error on complete", workerId: "w1" });
     const refunded = (await getUser(t, s.userId))!.videosUsedThisPeriod === 0;
     const stillRendering = (await t.run((ctx) => ctx.db.get("renderJobs", made.jobId)))!.status === "pending";
     expect(refunded && stillRendering, "video refunded AND its final render still queued = a free video").toBe(false);
@@ -222,8 +222,8 @@ describe("render queue: replays and out-of-order worker calls", () => {
     const { s, jobId } = await keptVideo(t, { attempts: 1 });
     const video = await t.run((ctx) => ctx.storage.store(new Blob(["mp4"])));
     quietNetwork();
-    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: video, costCents: 1 });
-    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: video, costCents: 1 });
+    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: video, costCents: 1, workerId: "w1" });
+    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: video, costCents: 1, workerId: "w1" });
     await t.finishAllScheduledFunctions(() => {});
     const posts = await t.run((ctx) => ctx.db.query("posts").collect());
     expect(posts.filter((p) => p.conceptId === s.conceptId)).toHaveLength(1);
@@ -237,8 +237,9 @@ describe("render queue: replays and out-of-order worker calls", () => {
     await owner(t).mutation(api.feed.requestVariant, { conceptId: s.conceptId, language: "es" });
     const req = (await t.run((ctx) => ctx.db.query("pipelineRequests").collect()))[0];
     expect((await getUser(t, s.userId))!.videosUsedThisPeriod).toBe(2);
-    await t.mutation(api.worker.failPipelineRequest, { token: WT, requestId: req._id, error: "x" });
-    await t.mutation(api.worker.failPipelineRequest, { token: WT, requestId: req._id, error: "x" });
+    await t.mutation(api.worker.claimPipelineRequest, { token: WT, workerId: "w1" });
+    await t.mutation(api.worker.failPipelineRequest, { token: WT, requestId: req._id, error: "x", workerId: "w1" });
+    await t.mutation(api.worker.failPipelineRequest, { token: WT, requestId: req._id, error: "x", workerId: "w1" });
     expect((await getUser(t, s.userId))!.videosUsedThisPeriod).toBe(1);
   });
 

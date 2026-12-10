@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { UPLOAD_UNITS, nextQuotaDayStart, quotaDayBounds, quotaKey } from "../../convex/youtubeQuota";
+import { DEFAULT_DAILY_UPLOADS, nextQuotaDayStart, quotaDayBounds, uploadsKey } from "../../convex/youtubeQuota";
 import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id, type Seed } from "./setup";
 
 // Adversarial tests for the founder-facing state machines (feed, brands,
@@ -10,13 +10,14 @@ import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id, type Seed } from "./s
 
 const SECRET = "abuse_app_link_secret";
 const DAY = 24 * 60 * 60 * 1000;
-const LIMIT = 10_000; // YOUTUBE_DAILY_QUOTA default
+const LIMIT = DEFAULT_DAILY_UPLOADS; // uploads a day, YOUTUBE_DAILY_UPLOADS unset
 
 type T = ReturnType<typeof harness>;
 
 beforeEach(() => {
   process.env.LINK_SECRET = SECRET;
   delete process.env.YOUTUBE_DAILY_QUOTA;
+  delete process.env.YOUTUBE_DAILY_UPLOADS;
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
 });
 afterEach(() => {
@@ -57,8 +58,9 @@ async function addOther(t: T, s: Seed) {
   });
 }
 
-/** Queue `n` YouTube uploads (approved) at `when`, as some other video would. */
-async function fillYoutubeDay(t: T, s: Seed, when: number, n = 6) {
+/** Queue `n` YouTube uploads (approved) at `when`, as some other video would.
+ *  The default fills the day's uploads bucket. */
+async function fillYoutubeDay(t: T, s: Seed, when: number, n = LIMIT) {
   await t.run(async (ctx) => {
     const src = (await ctx.db.get("concepts", s.conceptId))!;
     const { _id, _creationTime, ...rest } = src;
@@ -72,16 +74,16 @@ async function fillYoutubeDay(t: T, s: Seed, when: number, n = 6) {
   });
 }
 
-/** Units spent + YouTube uploads queued/publishing on the quota day containing `ts`. */
-async function youtubeUnitsOnDay(t: T, ts: number): Promise<number> {
+/** Uploads made + YouTube uploads queued/publishing on the quota day containing `ts`. */
+async function youtubeUploadsOnDay(t: T, ts: number): Promise<number> {
   const { start, end } = quotaDayBounds(ts);
   return await t.run(async (ctx) => {
-    const used = (await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", quotaKey(ts))).first())?.used ?? 0;
+    const used = (await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", uploadsKey(ts))).first())?.used ?? 0;
     const pubs = await ctx.db.query("publications").collect();
     const reserved = pubs.filter(
       (p) => p.platform === "youtube" && (p.status === "queued" || p.status === "publishing") && p.publishAt >= start && p.publishAt < end,
     ).length;
-    return used + reserved * UPLOAD_UNITS;
+    return used + reserved;
   });
 }
 
@@ -417,7 +419,7 @@ describe("scheduling, approval and the YouTube quota", () => {
     const s = await seed(t);
     const now = Date.now();
     // Today's quota is all but spent: one more upload would exceed it.
-    await t.run((ctx) => ctx.db.insert("quotaCounters", { key: quotaKey(now), used: LIMIT - UPLOAD_UNITS + 1, limit: LIMIT }));
+    await t.run((ctx) => ctx.db.insert("quotaCounters", { key: uploadsKey(now), used: LIMIT, limit: LIMIT }));
     const today = await cloneConcept(t, s);
     await expect(schedule(t, today, now + 60_000)).rejects.toThrow(/QUOTA_FULL/); // the gate holds for today...
     // ...but not for yesterday or 1970, which are "free" days, and both are due right now.
@@ -430,7 +432,7 @@ describe("scheduling, approval and the YouTube quota", () => {
       return n;
     });
     // What goes out today must fit today's quota (compliance rule 7).
-    expect(LIMIT - UPLOAD_UNITS + 1 + dueYoutube * UPLOAD_UNITS).toBeLessThanOrEqual(LIMIT);
+    expect(LIMIT + dueYoutube).toBeLessThanOrEqual(LIMIT);
   });
 
   test("BREAK: a non-finite publishAt is accepted for a TikTok-only founder (post that can never go out)", async () => {
@@ -523,25 +525,25 @@ describe("scheduling, approval and the YouTube quota", () => {
     const t = harness();
     const s = await seed(t);
     const resume = Date.now() + 2 * DAY;
-    await fillYoutubeDay(t, s, resume, 6); // 9,600 of 10,000 units spoken for that day
+    await fillYoutubeDay(t, s, resume); // every upload that day spoken for
     const { publicationIds } = await schedule(t, await cloneConcept(t, s), Date.now() + 60_000);
     await t.run(async (ctx) => {
       await ctx.db.patch("publications", publicationIds[0], { publishAt: Date.now() - 1000 });
       await ctx.db.patch("users", s.userId, { plan: "paused", pausedUntil: resume });
     });
     expect(await t.mutation(internal.publishing.markPublishing, { publicationId: publicationIds[0] })).toBeNull(); // held
-    expect(await youtubeUnitsOnDay(t, resume)).toBeLessThanOrEqual(LIMIT);
+    expect(await youtubeUploadsOnDay(t, resume)).toBeLessThanOrEqual(LIMIT);
   });
 
   test("BREAK: a quota-deferred upload is moved onto a next day that is already full", async () => {
     const t = harness();
     const s = await seed(t);
     const tomorrow = nextQuotaDayStart(Date.now());
-    await fillYoutubeDay(t, s, tomorrow + 60 * 60 * 1000, 6);
+    await fillYoutubeDay(t, s, tomorrow + 60 * 60 * 1000);
     const { publicationIds } = await schedule(t, await cloneConcept(t, s), Date.now() + 60_000);
     await t.run((ctx) => ctx.db.patch("publications", publicationIds[0], { status: "publishing", attempts: 1 }));
     await t.mutation(internal.publishing.finishPublish, { publicationId: publicationIds[0], outcome: "deferred", retryAt: tomorrow, error: "quotaExceeded" });
-    expect(await youtubeUnitsOnDay(t, tomorrow)).toBeLessThanOrEqual(LIMIT);
+    expect(await youtubeUploadsOnDay(t, tomorrow)).toBeLessThanOrEqual(LIMIT);
   });
 
   test("BREAK: Friday's auto-schedule holds back a TikTok-only founder because other people filled YouTube", async () => {
@@ -554,7 +556,7 @@ describe("scheduling, approval and the YouTube quota", () => {
         expiresAt: Date.now() + 3600_000, status: "connected",
       });
       // Every YouTube day for the next fortnight+ is spent (by everyone else).
-      for (let d = 0; d <= 16; d++) await ctx.db.insert("quotaCounters", { key: quotaKey(Date.now() + d * DAY), used: LIMIT, limit: LIMIT });
+      for (let d = 0; d <= 16; d++) await ctx.db.insert("quotaCounters", { key: uploadsKey(Date.now() + d * DAY), used: LIMIT, limit: LIMIT });
     });
     const made = await t.mutation(internal.publishing.autoSchedule, { conceptId: s.conceptId });
     expect(made).not.toBeNull(); // TikTok has no such ceiling

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { createTrackedLink, withUtm } from "./links";
 import { internalQuery, internalMutation } from "./_generated/server";
-import { quotaKey } from "./youtubeQuota";
+import { DEFAULT_DAILY_UPLOADS, uploadsKey } from "./youtubeQuota";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 
@@ -366,15 +366,15 @@ export const whoAmI = internalQuery({
   },
 });
 
-/** Temporarily fill today's YouTube quota so the Calendar's "next open slot"
- *  notice can be eyeballed. Reverse with dev:clearQuotaForToday. */
+/** Temporarily fill today's YouTube uploads bucket so the Calendar's "next open
+ *  slot" notice can be eyeballed. Reverse with dev:clearQuotaForToday. */
 export const fillQuotaForToday = internalMutation({
   args: { at: v.number() },
   handler: async (ctx, args) => {
-    const key = quotaKey(args.at);
+    const key = uploadsKey(args.at);
     const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", key)).first();
-    if (row) await ctx.db.patch("quotaCounters", row._id, { used: 10_000, limit: 10_000 });
-    else await ctx.db.insert("quotaCounters", { key, used: 10_000, limit: 10_000 });
+    if (row) await ctx.db.patch("quotaCounters", row._id, { used: row.limit });
+    else await ctx.db.insert("quotaCounters", { key, used: DEFAULT_DAILY_UPLOADS, limit: DEFAULT_DAILY_UPLOADS });
     return key;
   },
 });
@@ -382,7 +382,7 @@ export const fillQuotaForToday = internalMutation({
 export const clearQuotaForToday = internalMutation({
   args: { at: v.number() },
   handler: async (ctx, args) => {
-    const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", quotaKey(args.at))).first();
+    const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", uploadsKey(args.at))).first();
     if (row) await ctx.db.delete("quotaCounters", row._id);
     return row ? "cleared" : "nothing to clear";
   },

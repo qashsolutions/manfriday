@@ -18,7 +18,7 @@ Uploads go up as **private** videos, so nothing becomes public.
 | 4 | **Refuse:** Settings › Connected accounts › Connect YouTube without a passkey or 2FA | The button is replaced by "add a passkey or two-factor first" | no socialAccounts row |
 | 4b | (Claude) | Server refuses even if the button is bypassed | already covered by tests/convex/connect-gate.test.ts; Claude confirms no connect slipped through |
 | 5 | Add a passkey (or 2FA) under Security, then Connect YouTube | "YouTube connected" | socialAccounts row for the guest; tokens not visible anywhere in the app |
-| 6 | Calendar: the kept video is booked for 17:30 awaiting approval. Approve it (or Schedule it a few minutes out) | Posts at its time as a private video on your channel; Calendar shows it posted | publication succeeded; YouTube video ID stored; quota counter moved by 1,600 |
+| 6 | Calendar: the kept video is booked for 17:30 awaiting approval. Approve it (or Schedule it a few minutes out) | Posts at its time on your channel with the visibility you chose (Settings default: public); Calendar shows it posted | publication succeeded; YouTube video ID stored; uploads counter (`youtube-uploads:<day>`) moved by 1 |
 | 7 | **Refuse:** (Claude lowers this guest's allowance to what's used) then try to keep another pick | The out-of-videos sheet; nothing renders, skip still works | no new charge, no new render job |
 | 8 | Press "Something wrong?" anywhere, write a line, Send | "Got it" | feedback row with screen + device; alert email to admin; visible in /admin |
 | 9 | Settings › Your data › Delete account | Signed out | every row and file for the guest gone; YouTube grant revoked (check myaccount.google.com/permissions); Clerk user gone; slot freed (back to 1 of 10) |

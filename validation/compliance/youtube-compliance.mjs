@@ -168,13 +168,22 @@ function matchClose(src, open, o, c) {
   if (!bulk) ok("no bulk approval: each confirmation covers exactly one post");
 }
 
-// 5b. Rule 7: the daily quota is scheduled around, never overrun. schedulePost
-// must check capacity before creating a YouTube publication, uploads must count
-// their units, and a quota 403 must defer rather than burn retries.
+// 5b. Rule 7: the daily quota is scheduled around, never overrun. Since 1 Jun
+// 2026 videos.insert has its own Video Uploads bucket (1 unit a call, default
+// 100 a day per project). schedulePost must check that bucket's capacity before
+// creating a YouTube publication, every upload must be counted in it, and a
+// quota 403 must defer rather than burn retries. The code's default may never
+// exceed Google's published default: a higher grant goes in YOUTUBE_DAILY_UPLOADS.
+const quotaSrc = readFileSync("convex/youtubeQuota.ts", "utf8");
+const statsSrc = readFileSync("convex/stats.ts", "utf8");
+const uploadDefault = Number((quotaSrc.match(/export const DEFAULT_DAILY_UPLOADS = ([\d_]+);/) ?? [])[1]?.replace(/_/g, ""));
 if (!/const cap = await youtubeCapacity\(ctx, publishAt\)/.test(pub)) fail("publishing.ts: scheduling (createPost) no longer checks YouTube quota capacity");
-else if (!/countUnits/.test(pub)) fail("publishing.ts: uploads no longer count their quota units");
+else if (!/uploadsKey\(ts\)/.test(pub) || !/dailyUploadLimit\(env\.YOUTUBE_DAILY_UPLOADS\)/.test(pub)) fail("publishing.ts: the capacity check no longer reads the uploads bucket and its limit");
+else if ((pub.match(/internal\.stats\.countUpload/g) ?? []).length < 2) fail("publishing.ts: uploads (accepted and refused) no longer count against the uploads bucket");
+else if (!/bump\(ctx, uploadsKey\(Date\.now\(\)\), 1,/.test(statsSrc)) fail("stats.ts: countUpload no longer adds one upload to today's uploads bucket");
+else if (!(uploadDefault > 0 && uploadDefault <= 100)) fail(`youtubeQuota.ts: DEFAULT_DAILY_UPLOADS must be between 1 and Google's default of 100 (found ${uploadDefault})`);
 else if (!/outcome: "deferred"/.test(pub)) fail("publishing.ts: quota-exhausted uploads no longer defer to the next quota day");
-else ok("quota discipline: capacity checked before scheduling, units counted, 403 defers");
+else ok("quota discipline: uploads bucket checked before scheduling, every upload counted, default ≤ Google's 100, 403 defers");
 
 // 6. Branding: product name must not contain "YouTube".
 if (/youtube/i.test(DECLARED.productName)) fail("product name contains YouTube");

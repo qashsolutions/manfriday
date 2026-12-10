@@ -19,11 +19,12 @@ function requireWorker(token: string) {
 
 const MAX_ATTEMPTS = 3;
 
-/** A call from a worker that no longer holds this job or request (it was
- *  reaped and handed to another worker, e.g. across a Railway redeploy). The
- *  id is optional while older workers are still running; see docs/railway-worker.md. */
-function notHolder(claimedBy: string | undefined, workerId: string | undefined): boolean {
-  return !!workerId && !!claimedBy && claimedBy !== workerId;
+/** A call from a worker that doesn't hold this job or request: it was reaped
+ *  (back in the queue, or handed to another worker, e.g. across a Railway
+ *  redeploy) or it never claimed it. Every worker call carries its id
+ *  (required since 10 Dec 2026); see docs/railway-worker.md. */
+function notHolder(claimedBy: string | undefined, workerId: string): boolean {
+  return claimedBy !== workerId;
 }
 
 /** Claim the highest-priority pending job. Atomic: read + mark in one mutation. */
@@ -81,7 +82,7 @@ export const claimJob = mutation({
 
 /** Keep-alive; the stale-claim reaper (cron, M1.5) uses claimedAt. */
 export const heartbeat = mutation({
-  args: { token: v.string(), jobId: v.id("renderJobs"), workerId: v.optional(v.string()) },
+  args: { token: v.string(), jobId: v.id("renderJobs"), workerId: v.string() },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
     const job = await ctx.db.get("renderJobs", args.jobId);
@@ -106,7 +107,7 @@ export const uploadUrl = mutation({
 export const completeJob = mutation({
   args: {
     token: v.string(),
-    workerId: v.optional(v.string()),
+    workerId: v.string(),
     jobId: v.id("renderJobs"),
     videoId: v.optional(v.id("_storage")),
     previewThumbId: v.optional(v.id("_storage")),
@@ -198,7 +199,7 @@ export async function giveUpJob(ctx: MutationCtx, job: Doc<"renderJobs">, error:
 }
 
 export const failJob = mutation({
-  args: { token: v.string(), jobId: v.id("renderJobs"), error: v.string(), workerId: v.optional(v.string()) },
+  args: { token: v.string(), jobId: v.id("renderJobs"), error: v.string(), workerId: v.string() },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
     const job = await ctx.db.get("renderJobs", args.jobId);
@@ -258,7 +259,7 @@ export const updatePipelineRequest = mutation({
     requestId: v.id("pipelineRequests"),
     status: v.union(v.literal("analyzing"), v.literal("drafting")),
     brandId: v.optional(v.id("brands")),
-    workerId: v.optional(v.string()),
+    workerId: v.string(),
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
@@ -282,7 +283,7 @@ export const completePipelineRequest = mutation({
     requestId: v.id("pipelineRequests"),
     brandId: v.id("brands"),
     batchId: v.string(),
-    workerId: v.optional(v.string()),
+    workerId: v.string(),
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
@@ -376,7 +377,7 @@ export async function failRequest(ctx: MutationCtx, req: Doc<"pipelineRequests">
 }
 
 export const failPipelineRequest = mutation({
-  args: { token: v.string(), requestId: v.id("pipelineRequests"), error: v.string(), workerId: v.optional(v.string()) },
+  args: { token: v.string(), requestId: v.id("pipelineRequests"), error: v.string(), workerId: v.string() },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
     const req = await ctx.db.get("pipelineRequests", args.requestId);

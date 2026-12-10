@@ -47,7 +47,7 @@ triggered. Verified after: icons live, worker renders, Convex crons unaffected.
 ## Pending on someone else
 
 - **TikTok app review** — update rejected 4 Oct over the icon; resubmit after the favicon deploy. Posting stays draft-to-inbox until approval.
-- **YouTube quota audit** (submitted 12 Sep) — all users share ~6 uploads/day until it clears.
+- **YouTube quota audit** (submitted 12 Sep) — all users share Google's default 100 uploads/day (own bucket since 1 Jun 2026; the code's old 6-a-day ceiling removed 10 Dec).
 
 ## Needed before launch (not before testers)
 

@@ -223,6 +223,36 @@ describe("#5 only the worker holding a job can finish or fail it", () => {
     expect(await t.run((ctx) => ctx.db.system.get("_storage", mine))).not.toBeNull();
   });
 
+  test("a job the reaper put back in the queue can't be finished or failed by the worker that lost it", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const jobId = await t.run((ctx) =>
+      ctx.db.insert("renderJobs", { conceptId: s.conceptId, kind: "final", status: "pending", priority: 10, attempts: 0 }),
+    );
+    await t.mutation(api.worker.claimJob, { token: WT, workerId: "w-old" });
+    // The old worker goes quiet; the reaper hands the job back to the queue.
+    await t.run((ctx) => ctx.db.patch("renderJobs", jobId, { claimedAt: Date.now() - 60 * 60_000 }));
+    await t.mutation(internal.crons.reapStaleClaims, {});
+    expect((await t.run((ctx) => ctx.db.get("renderJobs", jobId)))?.status).toBe("pending");
+
+    const late = await t.run((ctx) => ctx.storage.store(new Blob(["late"], { type: "video/mp4" })));
+    await t.mutation(api.worker.completeJob, { token: WT, jobId, videoId: late, costCents: 1, workerId: "w-old" });
+    await t.mutation(api.worker.failJob, { token: WT, jobId, error: "boom", workerId: "w-old" });
+    const job = await t.run((ctx) => ctx.db.get("renderJobs", jobId));
+    expect(job).toMatchObject({ status: "pending", attempts: 1 });
+    expect(await t.run((ctx) => ctx.db.system.get("_storage", late))).toBeNull();
+  });
+
+  test("a call without a worker id is refused", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const jobId = await t.run((ctx) =>
+      ctx.db.insert("renderJobs", { conceptId: s.conceptId, kind: "final", status: "claimed", priority: 10, attempts: 1, claimedBy: "w1", claimedAt: Date.now() }),
+    );
+    await expect(t.mutation(api.worker.completeJob, { token: WT, jobId, costCents: 1 } as any)).rejects.toThrow(/workerId/);
+    expect((await t.run((ctx) => ctx.db.get("renderJobs", jobId)))?.status).toBe("claimed");
+  });
+
   test("a request the reaper gave up on isn't revived by a late progress update", async () => {
     const t = harness();
     const s = await seed(t);

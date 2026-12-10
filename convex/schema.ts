@@ -427,8 +427,9 @@ export default defineSchema({
   }).index("by_eventId", ["eventId"]),
 
   quotaCounters: defineTable({
-    // e.g. YouTube uploads/day, global
-    key: v.string(), // "youtube:2026-09-06"
+    // Project-wide YouTube quota per Pacific day (convex/youtubeQuota.ts):
+    // "youtube-uploads:2026-12-10" counts uploads; "youtube:2026-12-10" counts other units.
+    key: v.string(),
     used: v.number(),
     limit: v.number(),
   }).index("by_key", ["key"]),

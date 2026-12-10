@@ -104,8 +104,8 @@ describe("the keep is the billable moment", () => {
     process.env.WORKER_TOKEN = "wt";
     await t.withIdentity({ subject: CLERK_ID }).mutation(api.feed.swipe, { conceptId: s.conceptId, keep: true });
     const job = (await t.run(async (ctx) => await ctx.db.query("renderJobs").collect())).find((j) => j.kind === "final")!;
-    await t.run(async (ctx) => { await ctx.db.patch("renderJobs", job._id, { attempts: 99 }); });
-    await t.mutation(api.worker.failJob, { token: "wt", jobId: job._id, error: "ffmpeg died" });
+    await t.run(async (ctx) => { await ctx.db.patch("renderJobs", job._id, { attempts: 99, status: "claimed", claimedBy: "w1", claimedAt: Date.now() }); });
+    await t.mutation(api.worker.failJob, { token: "wt", jobId: job._id, error: "ffmpeg died", workerId: "w1" });
     const user = await t.run(async (ctx) => await ctx.db.get("users", s.userId));
     expect(user?.videosUsedThisPeriod).toBe(0);
   });
@@ -118,7 +118,8 @@ describe("the keep is the billable moment", () => {
     const req = (await t.run(async (ctx) => await ctx.db.query("pipelineRequests").collect()))[0];
     expect(req.billedFrom).toBe("free");
     expect((await t.run(async (ctx) => await ctx.db.get("users", s.userId)))?.videosUsedThisPeriod).toBe(1);
-    await t.mutation(api.worker.failPipelineRequest, { token: "wt", requestId: req._id, error: "slot-fill failed" });
+    await t.run(async (ctx) => { await ctx.db.patch("pipelineRequests", req._id, { status: "claimed", claimedBy: "w1", claimedAt: Date.now() }); });
+    await t.mutation(api.worker.failPipelineRequest, { token: "wt", requestId: req._id, error: "slot-fill failed", workerId: "w1" });
     expect((await t.run(async (ctx) => await ctx.db.get("users", s.userId)))?.videosUsedThisPeriod).toBe(0);
   });
 });
@@ -364,8 +365,8 @@ describe("pilot: tester grants, feedback and alerts", () => {
     process.env.WORKER_TOKEN = "wt";
     await t.withIdentity({ subject: CLERK_ID }).mutation(api.feed.swipe, { conceptId: s.conceptId, keep: true });
     const job = (await t.run(async (ctx) => await ctx.db.query("renderJobs").collect())).find((j) => j.kind === "final")!;
-    await t.run(async (ctx) => { await ctx.db.patch("renderJobs", job._id, { attempts: 99 }); });
-    await t.mutation(api.worker.failJob, { token: "wt", jobId: job._id, error: "ffmpeg died" });
+    await t.run(async (ctx) => { await ctx.db.patch("renderJobs", job._id, { attempts: 99, status: "claimed", claimedBy: "w1", claimedAt: Date.now() }); });
+    await t.mutation(api.worker.failJob, { token: "wt", jobId: job._id, error: "ffmpeg died", workerId: "w1" });
     await t.finishAllScheduledFunctions(() => {});
     const alerts = await t.run(async (ctx) => await ctx.db.query("alerts").collect());
     const render = alerts.find((a) => a.kind === "render_failed");

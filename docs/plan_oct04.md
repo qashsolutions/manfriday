@@ -205,7 +205,7 @@ TikTok submission in review. Losing either stops publishing for every customer.
 | FAL | ~2–6¢ a video. 125 videos ≈ $5–8 for the whole pilot. | Fine |
 | Clerk | Development instance: 100-user cap, fine for 5. | Fine |
 | Railway | One worker container renders sequentially; a render takes ~20–30 s, so ~100/hour. | Fine |
-| YouTube | 6 uploads a day **shared by everyone** until the quota audit clears. | The binding limit — cap the pilot at 5–6 testers |
+| YouTube | 100 uploads a day **shared by everyone** (Google's uploads bucket since 1 Jun 2026; our code counted 1,600 units an upload and stopped at 6 until 10 Dec). | Fine for the pilot |
 
 - [ ] Watch Convex file storage during the pilot; old preview files are the first thing to prune if it gets close.
 
@@ -269,13 +269,13 @@ Effort figures are rough guesses.
 - [ ] Weekly "what Friday learned", added to the Monday digest. Daily nudge by email now. Phone push needs the site to be an installable app, and today there is no manifest or service worker.
       *Accept: after 10+ posts, Friday names the winning pattern and the next batch shifts toward it.*
 
-**Not in this phase:** the audit's other launch fixes stay open in the audit file: YouTube quota code (H1/A5), AI labels (H5), fact and originality checks (H2/H3), and site wording (H6).
+**Not in this phase:** the audit's other launch fixes stay open in the audit file: AI labels (H5), fact and originality checks (H2/H3), and site wording (H6). The YouTube quota code (H1/A5) was fixed 10 Dec: uploads count against their own 100-a-day bucket.
 **After the features:** reprice the Founding plan to at least 50% margin at full use (user, 4 Dec). Start from measured cost per video: FAL and Sarvam bills are needed (audit F1/F3).
 
 ## Waiting on others
 
 - TikTok app review (icon fix done; resubmission pending).
-- YouTube quota audit, submitted 12 Sep. Until it clears, all users share ~6 uploads a day.
+- YouTube quota audit, submitted 12 Sep; outcome unknown. All users share Google's default 100 uploads a day; the project's actual figure is on the Cloud console's Quotas page.
 
 ## Sources for the policy and rate claims
 
