@@ -241,7 +241,8 @@ Effort figures are rough guesses.
 - [x] Home = Today (replaces "Friday's week", never built): today's post with the TikTok hand-off and an "I posted it" tap, yesterday's results led by the top goal, the launch plan, fresh picks. Sign-in lands here, not on Picks. *Built 10 Dec (/today, convex/today.ts).*
 - [x] "Get ready to post" after the first keep: passkey or 2FA, connect accounts, link page in the bio (ticks when the bio website is saved or the page gets its first click), emails. *Built 10 Dec (/ready).*
 - [x] Settings › What you want: re-rank, launch date, where viewers land (+ markets, posting time). *Built 10 Dec (components/app/GoalSettings.tsx).*
-- [ ] Deployed and the accept test run on the live site.
+- [x] Deployed 10 Dec (a3f7927: Convex, Vercel, Railway worker; CI green).
+- [ ] Accept test on the live site: two accounts with different top goals differ in batch, endings, link target and Today.
       *Accept: a new account ranks goals during the first render, and its next batch, its video endings, its link target and its Today screen all differ from an account that ranked differently. Measured: keep rate on goal-matched picks against the rest.*
 - Settled 10 Dec (user): TikTok bio website is optional (9 Dec); privacy line = tailoring + aggregate improvement; launch runs are booked on their chosen days.
 
