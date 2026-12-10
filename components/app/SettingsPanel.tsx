@@ -11,6 +11,8 @@ import { ConnectedAccounts } from "./ConnectedAccounts";
 import { PresenterPanel } from "./PresenterPanel";
 import { BillingSection } from "./BillingSection";
 import { BriefEditor } from "./BriefEditor";
+import { LinkPageSettings } from "./LinkPageSettings";
+import { YOUTUBE_VISIBILITIES, type YoutubeVisibility } from "@/lib/link-page";
 import styles from "./SettingsPanel.module.css";
 
 /* Static shell today: theme + language persist locally; every row marked M2/M4
@@ -26,6 +28,8 @@ export function SettingsPanel() {
   const purgeMine = useMutation(api.account.purgeMine);
   const me = useQuery(api.users.current);
   const setAutoSchedule = useMutation(api.users.setAutoSchedule);
+  const setYoutubeVisibility = useMutation(api.users.setYoutubeVisibility);
+  const visibility: YoutubeVisibility | undefined = me?.youtubeVisibility;
   const [deleteStep, setDeleteStep] = useState<"idle" | "confirm" | "working" | "error">("idle");
 
   // Privacy policy › Deletion. Convex data (tokens, briefs, concepts, posts) is
@@ -230,7 +234,36 @@ export function SettingsPanel() {
                 </button>
               </div>
             </div>
+            <div className={styles.row}>
+              <div>
+                <p className={styles.rowTitle}>YouTube uploads go up as</p>
+                <p className={styles.rowSub}>
+                  Public can earn views and clicks. Unlisted is seen only by people with the link; private only by
+                  you. Change any single post on the Calendar before it goes out.
+                </p>
+              </div>
+              <div className={styles.toggleGroup} role="radiogroup" aria-label="YouTube visibility for new posts">
+                {YOUTUBE_VISIBILITIES.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={visibility === value}
+                    className={`${styles.toggleBtn} ${visibility === value ? styles.toggleOn : ""}`}
+                    onClick={() => void setYoutubeVisibility({ visibility: value })}
+                  >
+                    {value.charAt(0).toUpperCase() + value.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
+        </section>
+
+        {/* Link page: the one link viewers can tap (bio / channel links) */}
+        <section className={styles.section} aria-labelledby="s-linkpage">
+          <h2 id="s-linkpage" className={`mono ${styles.sectionTitle}`}>LINK PAGE</h2>
+          <LinkPageSettings />
         </section>
 
         {/* Plan & billing (M4, live) */}

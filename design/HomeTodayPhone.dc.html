@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap">
+  <style>
+    body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; background: #0C0B10; color: #F4F3F7; -webkit-font-smoothing: antialiased; }
+  </style>
+</helmet>
+<!-- Home = Today on a phone: the hand-off is the whole first screen, because TikTok's draft is finished in the TikTok app on this phone.
+     Copy caption → Open TikTok → paste, post → "I posted it". Results and the other goals follow below. -->
+<div style="width: 390px; height: 1355px; background: #0C0B10; display: flex; flex-direction: column;">
+
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #1F1D28;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-label="Man Friday"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#FF4D6D"></path></svg>
+    </div>
+    <div style="display: flex; gap: 20px; font-size: 14px; color: #A5A1B2;"><span style="color: #F4F3F7; font-weight: 600;">Today</span><span>Picks</span><span>Calendar</span><span>More</span></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px; padding: 18px 20px 12px;">
+    <div style="font-size: 13.5px; color: #8D89A0;">Wednesday 16 December</div>
+    <div style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 24px; line-height: 1.1;">One video to post.</div>
+  </div>
+
+  <!-- The hand-off -->
+  <div style="margin: 0 16px; display: flex; flex-direction: column; gap: 14px; background: #14131A; border: 1px solid #F5C044; border-radius: 16px; padding: 16px;">
+    <div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px;">
+      <div style="position: relative; height: 170px; border-radius: 10px; overflow: hidden; background: linear-gradient(165deg, #2A1B3A, #120E1A);">
+        <div style="position: absolute; left: 8px; right: 8px; top: 54px; font-family: Archivo, sans-serif; font-weight: 800; font-size: 12.5px; line-height: 1.15;">Stop typing your to-do list</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+        <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 17px; line-height: 1.2;">Stop typing your to-do list</div>
+        <div style="font-size: 13px; color: #F5C044;">TikTok · in your inbox since 17:30</div>
+        <div style="font-size: 13px; color: #45E0B0;">YouTube · live, public · 4 visits</div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; background: #0C0B10; border: 1px solid #262430; border-radius: 12px; padding: 12px 14px;">
+      <div style="font-size: 13px; color: #A5A1B2;">1 · Copy the caption</div>
+      <div style="font-size: 14.5px; line-height: 1.45;">Stop typing your to-do list. Say it once, Loopnote sorts it. Link in bio. #productivity #buildinpublic</div>
+      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #F4F3F7; color: #0C0B10; border-radius: 999px; padding: 12px; font-size: 15px; font-weight: 600;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0C0B10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>Copy caption
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; background: #0C0B10; border: 1px solid #262430; border-radius: 12px; padding: 12px 14px;">
+      <div style="font-size: 13px; color: #A5A1B2;">2 · In TikTok: Inbox → the draft → paste → Post</div>
+      <div style="display: flex; align-items: center; justify-content: center; border: 1px solid #3A3846; border-radius: 999px; padding: 12px; font-size: 15px; font-weight: 600;">Open TikTok</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <div style="display: flex; align-items: center; justify-content: center; background: #FF4D6D; color: #14060B; border-radius: 999px; padding: 13px; font-size: 15px; font-weight: 600;">3 · I posted it</div>
+      <div style="font-size: 12.5px; color: #8D89A0; text-align: center;">TikTok doesn't tell us when you post. This tap is how Friday knows.</div>
+    </div>
+  </div>
+
+  <!-- Yesterday -->
+  <div style="margin: 14px 16px 0; display: flex; flex-direction: column; gap: 12px; background: #14131A; border: 1px solid #1F1D28; border-radius: 16px; padding: 16px;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 16px;">Yesterday</div>
+      <div style="font-size: 12px; color: #FF7590; background: rgba(255, 77, 109, 0.12); border-radius: 999px; padding: 3px 9px;">First users</div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 10px;">
+      <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 38px; line-height: 1; color: #45E0B0;">14</div>
+      <div style="font-size: 13.5px; color: #A5A1B2;">visits to your sign-up page · ↑ 5</div>
+    </div>
+    <div style="display: flex; flex-direction: column; font-size: 14px;">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px solid #1F1D28;"><div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">POV: your meeting notes write themselves</div><div style="font-weight: 600;">9</div></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px solid #1F1D28;"><div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">I made $0 for 6 months. Then one change.</div><div style="font-weight: 600;">3</div></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px solid #1F1D28;"><div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Deja de escribir tu lista · ES</div><div style="font-weight: 600;">2</div></div>
+    </div>
+    <div style="font-size: 13.5px; border-top: 1px solid #1F1D28; padding-top: 10px;"><span style="font-weight: 600;">3</span> joined your email list · <span style="color: #FF4D6D;">See list</span></div>
+  </div>
+
+  <!-- Launch -->
+  <div style="margin: 14px 16px 0; display: flex; flex-direction: column; gap: 10px; background: #14131A; border: 1px solid #1F1D28; border-radius: 16px; padding: 16px;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 16px;">Launch in 7 days</div>
+      <div style="font-size: 12px; color: #FF7590; background: rgba(255, 77, 109, 0.12); border-radius: 999px; padding: 3px 9px;">Launch</div>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #1F1D28;">
+      <div><div style="font-size: 12.5px; color: #8D89A0;">Teaser · Fri 18 Dec</div><div style="font-size: 14px; font-weight: 600;">Needs your OK</div></div>
+      <div style="background: #45E0B0; color: #0C0B10; border-radius: 999px; padding: 8px 14px; font-size: 13.5px; font-weight: 600;">Approve</div>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #1F1D28;">
+      <div><div style="font-size: 12.5px; color: #8D89A0;">Reveal · Wed 23 Dec</div><div style="font-size: 14px; font-weight: 600;">3 drafts to choose from</div></div>
+      <div style="font-size: 13.5px; color: #FF4D6D;">Choose →</div>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0 0; border-top: 1px solid #1F1D28;">
+      <div><div style="font-size: 12.5px; color: #8D89A0;">Demo · Thu 24 Dec</div><div style="font-size: 14px; color: #A5A1B2;">Drafted after the reveal is kept</div></div>
+    </div>
+  </div>
+
+  <!-- Picks -->
+  <div style="margin: 14px 16px 24px; display: flex; align-items: center; justify-content: space-between; background: #14131A; border: 1px solid #1F1D28; border-radius: 16px; padding: 16px;">
+    <div><div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 16px;">4 new picks</div><div style="font-size: 13px; color: #8D89A0;">Two in Spanish and Portuguese</div></div>
+    <div style="background: #FF4D6D; color: #14060B; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 600;">Open Picks</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

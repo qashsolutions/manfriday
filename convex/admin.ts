@@ -3,7 +3,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { currentUserId } from "./users";
+import { currentUserId, usersWithEmail } from "./users";
 import { describe } from "./feedback";
 
 /** Make an account a team test account (unlimited videos) or back to normal. */
@@ -11,8 +11,7 @@ export const setSuperUser = internalMutation({
   args: { email: v.string(), on: v.boolean() },
   handler: async (ctx: MutationCtx, args) => {
     const email = args.email.trim().toLowerCase();
-    const rows = await ctx.db.query("users").take(1000);
-    const matches = rows.filter((u) => u.email.toLowerCase() === email);
+    const matches = await usersWithEmail(ctx, email);
     if (matches.length === 0) throw new Error(`no user with email ${email}`);
     for (const u of matches) await ctx.db.patch("users", u._id, { superUser: args.on || undefined });
     return { email, superUser: args.on, accounts: matches.length };
@@ -27,8 +26,7 @@ export const setVideoGrant = internalMutation({
   handler: async (ctx: MutationCtx, args) => {
     const email = args.email.trim().toLowerCase();
     const videos = Math.max(0, Math.floor(args.videos));
-    const rows = await ctx.db.query("users").take(1000);
-    const matches = rows.filter((u) => u.email.toLowerCase() === email);
+    const matches = await usersWithEmail(ctx, email);
     if (matches.length > 0) {
       for (const u of matches) await ctx.db.patch("users", u._id, { videoGrant: videos || undefined });
       return { email, videos, accounts: matches.length, pending: false };

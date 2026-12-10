@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <div className={`wrap ${styles.legal}`}>
       <h1 className={`display ${styles.title}`}>Privacy Policy</h1>
-      <p className={`mono ${styles.status}`}>LAST UPDATED 21 NOVEMBER 2026 · counsel review before beta launch</p>
+      <p className={`mono ${styles.status}`}>LAST UPDATED 9 DECEMBER 2026 · counsel review before beta launch</p>
 
       <p>
         Man Friday collects the minimum needed to do the job:
@@ -135,13 +135,45 @@ export default function PrivacyPage() {
         what you approved and to read the performance of those posts, and disconnecting revokes
         the token at TikTok and deletes what we stored.
       </p>
+      <h2 id="link-pages" className={styles.h2}>Link pages</h2>
+      <p>
+        A Man Friday customer can share a link page (an address starting manfriday.app/p/) that shows the videos they
+        have posted. If you visit one:
+      </p>
+      <p>
+        <strong>Clicks.</strong> When you tap a video or the button to the customer&apos;s website, we count one click
+        for that video, at most once a day. To tell repeat taps apart we compute a one-way code from the date, your IP
+        address and your browser type, mixed with a secret only our server knows. We store that code, never your IP
+        address, and because the date is part of it, it cannot be used to recognise you on another day. We don&apos;t
+        use cookies to count clicks. The customer sees how many clicks each video got and from which platform, never
+        who clicked.
+      </p>
+      <p>
+        <strong>Email sign-ups.</strong> If you leave your email address on a link page, we store it for the customer
+        whose page it is, together with the date and the platform you came from, so they can email you about their
+        product. They can download the list and are responsible for how they use it, including honouring your request
+        to unsubscribe. We don&apos;t email you ourselves and don&apos;t share your address with anyone else. It is
+        deleted when the customer deletes their list or their account. To have it removed sooner, ask the customer or
+        write to admin@manfriday.app.
+      </p>
       <h2 className={styles.h2}>Deletion and processors</h2>
       <p>
         <strong>Deletion.</strong> Settings → Your data → Delete removes your account, brand
-        briefs, generated concepts, and disconnects social accounts. Posts already published
+        briefs, generated concepts, your link page and the emails collected on it, and
+        disconnects social accounts. Posts already published
         to your own channels remain yours, on those platforms. Problem reports you sent are kept
         so we can still fix what you reported, but your email, the link to your account and your
         device details are removed from them.
+      </p>
+      <p>
+        <strong>What outlives a deleted account.</strong> Two small things, neither of which can
+        be traced back to you. First, so the free videos can&apos;t be claimed again by deleting
+        and re-joining, we keep a one-way fingerprint of your email address (a keyed hash; the
+        address itself is not kept and can&apos;t be recovered from it) with the number of free
+        videos you used, for 12 months. If you sign up again with the same address in that time,
+        you start with those videos already used. Second, your link page address
+        (manfriday.app/p/&hellip;) is kept reserved for 90 days so nobody else can take it and
+        catch visitors from your old posts; nothing links it to you, and it is then released.
       </p>
       <p>
         <strong>Guest accounts.</strong> Accounts we create by invitation for people testing Man

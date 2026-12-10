@@ -8,7 +8,7 @@ export default function TermsPage() {
   return (
     <div className={`wrap ${styles.legal}`}>
       <h1 className={`display ${styles.title}`}>Terms of Service</h1>
-      <p className={`mono ${styles.status}`}>LAST UPDATED 11 SEPTEMBER 2026 · counsel review before beta launch</p>
+      <p className={`mono ${styles.status}`}>LAST UPDATED 4 DECEMBER 2026 · counsel review before beta launch</p>
 
       <h2 className={styles.h2}>The plain-language version</h2>
       <p>
@@ -50,6 +50,14 @@ export default function TermsPage() {
         <strong>Acceptable use.</strong> No content that&apos;s unlawful, deceptive, or
         violates platform policies; no reselling access; no scraping other users&apos; data.
         We can suspend accounts that put the platform integrations at risk.
+      </p>
+      <p>
+        <strong>Link pages and email lists.</strong> Your link page shows your product&apos;s name and one-line
+        description and the videos you have published. If you turn on email sign-ups, the people who sign up are your
+        contacts: you decide how their addresses are used and you are responsible for following the law that applies
+        to emailing them, including consent, unsubscribe and removal requests. Man Friday stores the list for you,
+        never emails the people on it, and deletes it when you delete the list or your account. Only people who sign up on the page
+        belong on the list; don&apos;t use it to store addresses gathered elsewhere.
       </p>
       <p>
         <strong>Platform terms.</strong> Publishing goes through each platform&apos;s official

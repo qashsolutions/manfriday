@@ -555,14 +555,15 @@ describe("nothing posts without a yes", () => {
     expect(post.approvedAt).toBeTypeOf("number");
   });
 
-  test("approve all covers the pending ones, and an approval can be taken back", async () => {
+  test("an approval covers one post, and can be taken back", async () => {
     const t = harness();
     const s = await seed(t);
     await t.run(async (ctx) => { await ctx.db.patch("users", s.userId, { timezone: "UTC" }); });
     await t.mutation(internal.publishing.autoSchedule, { conceptId: s.conceptId });
     const me = t.withIdentity({ subject: CLERK_ID });
-    expect(await me.mutation(api.publishing.approveAllPending, {})).toEqual({ approved: 1 });
     const post = (await t.run(async (ctx) => await ctx.db.query("posts").collect()))[0];
+    await me.mutation(api.publishing.approvePost, { postId: post._id });
+    expect((await t.run(async (ctx) => await ctx.db.get("posts", post._id)))?.approvedAt).toBeTypeOf("number");
     await me.mutation(api.publishing.unapprovePost, { postId: post._id });
     expect((await t.run(async (ctx) => await ctx.db.get("posts", post._id)))?.approvedAt).toBeUndefined();
   });

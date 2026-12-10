@@ -14,6 +14,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { currentUserId } from "./users";
 import { addMonths, meter, standing } from "./allowance";
 import { stripeCall } from "./stripeApi";
+import { slideBackAfterPause, slideForPause } from "./publishing";
 import { FOUNDING, POLICY, TOPUP } from "../lib/site";
 import { CATALOG } from "../lib/billing-catalog";
 
@@ -185,7 +186,7 @@ export const pausePlan = action({
   handler: async (ctx: ActionCtx, args): Promise<null> => {
     const user = await requireUser(ctx);
     const days = Math.floor(args.days);
-    if (days < 1 || days > POLICY.pauseMaxDays) throw new ConvexError(`PLAN|pause_days|Pause for 1 to ${POLICY.pauseMaxDays} days.`);
+    if (!Number.isFinite(days) || days < 1 || days > POLICY.pauseMaxDays) throw new ConvexError(`PLAN|pause_days|Pause for 1 to ${POLICY.pauseMaxDays} days.`);
     const now = Date.now();
     if (standing(user, now) !== "paid") throw new ConvexError("PLAN|pause_needs_plan|Pausing is for paid plans.");
     if (user.pausedUntil && user.pausedUntil > now) throw new ConvexError("PLAN|already_paused|Your plan is already paused.");
@@ -218,6 +219,7 @@ export const applyPause = internalMutation({
       lastPauseStartedAt: now,
       ...(user.term === "threeYear" && user.accessEndsAt ? { accessEndsAt: user.accessEndsAt + args.days * DAY } : {}),
     });
+    await slideForPause(ctx, args.userId, now, args.days * DAY);
     return null;
   },
 });
@@ -232,27 +234,10 @@ export const resumePlan = mutation({
     const now = Date.now();
     if (!user?.pausedUntil || user.pausedUntil <= now) return null;
     await ctx.db.patch("users", userId, { pausedUntil: now });
-    await releaseHeld(ctx, userId, now);
+    await slideBackAfterPause(ctx, userId, user.lastPauseStartedAt ?? now, user.pausedUntil, now);
     return null;
   },
 });
-
-async function releaseHeld(ctx: MutationCtx, userId: Id<"users">, at: number) {
-  // Held posts came due during the pause (≤ 3 days) or are still ahead, so a
-  // 30-day window always covers them, however many posts the user has.
-  const posts = await ctx.db
-    .query("posts")
-    .withIndex("by_userId_and_publishAt", (q) => q.eq("userId", userId).gt("publishAt", at - 30 * 24 * 60 * 60 * 1000))
-    .take(500);
-  for (const post of posts) {
-    const pubs = await ctx.db.query("publications").withIndex("by_postId", (q) => q.eq("postId", post._id)).take(5);
-    for (const p of pubs) {
-      if (p.status === "queued" && (p.lastError ?? "").startsWith("PAUSED_HELD")) {
-        await ctx.db.patch("publications", p._id, { publishAt: at, lastError: undefined });
-      }
-    }
-  }
-}
 
 /** Operator check: which Stripe account and mode the Convex key belongs to, and
  *  whether the catalog is visible from it. Returns no secrets. */
@@ -376,11 +361,16 @@ export const applySubscription = internalMutation({
     status: v.string(),
     lookupKey: v.optional(v.string()),
     cancelAt: v.optional(v.number()), // ms
+    eventCreated: v.optional(v.number()), // ms; Stripe's event.created
   },
   handler: async (ctx: MutationCtx, args) => {
     if (await alreadyApplied(ctx, args.eventId, args.type)) return null;
     const user = await findUser(ctx, args.userId, args.customerId);
     if (!user) return null;
+    // Stripe can deliver an older event after a newer one (a retried delivery):
+    // a stale "active" must not undo a cancellation that came after it.
+    if (args.eventCreated !== undefined && user.stripeEventAt !== undefined && args.eventCreated < user.stripeEventAt) return null;
+    const seen = args.eventCreated !== undefined ? { stripeEventAt: Math.max(args.eventCreated, user.stripeEventAt ?? 0) } : {};
     const now = Date.now();
     const ended = args.type === "customer.subscription.deleted" || ["canceled", "unpaid", "incomplete_expired"].includes(args.status);
 
@@ -391,6 +381,7 @@ export const applySubscription = internalMutation({
         stripeSubscriptionId: undefined,
         cancelAt: undefined,
         paymentFailedAt: undefined,
+        ...seen,
         ...(founding ? {} : { plan: "canceled" as const }),
       });
       return null;
@@ -398,6 +389,25 @@ export const applySubscription = internalMutation({
     if (!["active", "trialing", "past_due"].includes(args.status)) return null; // incomplete: wait for payment
     const purchase = parseLookupKey(args.lookupKey);
     if (!purchase || purchase.kind !== "subscription") return null;
+
+    // A Founding member's plan belongs to the three years they paid for: no
+    // subscription event changes it. A live subscription here means they're
+    // being charged twice; the operator cancels and refunds it in Stripe.
+    if (user.term === "threeYear" && (user.accessEndsAt ?? 0) > now) {
+      if (seen.stripeEventAt !== undefined) await ctx.db.patch("users", user._id, seen);
+      // Written here, not scheduled, so a burst of events raises it once.
+      const recent = await ctx.db.query("alerts").order("desc").take(50);
+      if (!recent.some((a) => a.kind === "founding_double_charge" && a.refId === args.subscriptionId)) {
+        const alertId = await ctx.db.insert("alerts", {
+          kind: "founding_double_charge",
+          message: `A Founding member has a live subscription (${args.subscriptionId}, ${args.status}). Their Founding plan is unchanged. Cancel and refund the subscription in Stripe.`,
+          userEmail: user.email,
+          refId: args.subscriptionId,
+        });
+        await ctx.scheduler.runAfter(0, internal.alerts.send, { alertId });
+      }
+      return null;
+    }
 
     const continuing = user.plan === "active" && user.stripeSubscriptionId === args.subscriptionId;
     await ctx.db.patch("users", user._id, {
@@ -408,6 +418,7 @@ export const applySubscription = internalMutation({
       stripeSubscriptionId: args.subscriptionId,
       cancelAt: args.cancelAt,
       paymentFailedAt: args.status === "past_due" ? (user.paymentFailedAt ?? now) : undefined,
+      ...seen,
       // A new plan starts a fresh month; a switch (Solo → Studio) keeps this month's count.
       ...(continuing ? {} : { periodAnchorAt: now, periodStartsAt: now, videosUsedThisPeriod: 0 }),
     });

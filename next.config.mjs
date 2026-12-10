@@ -12,6 +12,12 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      {
+        // A founder's link page may be framed by our own Settings preview only.
+        // Later rules win for the same header, so this narrows DENY for /p/* alone.
+        source: "/p/:handle",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
     ];
   },
 };

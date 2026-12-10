@@ -3,6 +3,8 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
 import { currentUserId } from "./users";
+import { deleteSignups, holdHandles } from "./linkPage";
+import { rememberFreeUse } from "./freeReuse";
 
 /** Account deletion (privacy policy › Deletion; YouTube API Services
  *  data-retention rule). Two callers:
@@ -140,10 +142,29 @@ export const purgeStep = internalMutation({
 
     // 3. Brands (+ screenshots, presenter photo) and per-brand voice edits.
     const brands = await ctx.db.query("brands").withIndex("by_userId", (q) => q.eq("userId", userId)).take(5);
+    // Link-page addresses outlive the account by 90 days, unlinked from it,
+    // so nobody else catches visitors from the founder's old posts.
+    await holdHandles(ctx, userId, brands.flatMap((b) => (b.linkHandle ? [b.linkHandle] : [])));
     for (const b of brands) {
       const edits = await ctx.db.query("voiceEdits").withIndex("by_brandId", (q) => q.eq("brandId", b._id)).take(budget);
       for (const e of edits) {
         await ctx.db.delete("voiceEdits", e._id);
+        if (spend()) return await again();
+      }
+      // The link page: emails visitors left for this founder, and the page's own link + its clicks.
+      budget -= await deleteSignups(ctx, b._id, budget);
+      if (budget <= 0) return await again();
+      const pageLinks = await ctx.db.query("trackedLinks").withIndex("by_brandId", (q) => q.eq("brandId", b._id)).take(5);
+      for (const link of pageLinks) {
+        const clicks = await ctx.db
+          .query("linkClicks")
+          .withIndex("by_linkId_and_clickedAt", (q) => q.eq("linkId", link._id))
+          .take(budget);
+        for (const c of clicks) {
+          await ctx.db.delete("linkClicks", c._id);
+          if (spend()) return await again();
+        }
+        await ctx.db.delete("trackedLinks", link._id);
         if (spend()) return await again();
       }
       const files = [...b.screenshotIds, ...(b.pageShotIds ?? [])];
@@ -191,7 +212,10 @@ export const purgeStep = internalMutation({
 
     // 6. Last: the user row, then (guests) the sign-in identity.
     const user = await ctx.db.get("users", userId);
-    if (user) await ctx.db.delete("users", userId);
+    if (user) {
+      await rememberFreeUse(ctx, user);
+      await ctx.db.delete("users", userId);
+    }
     if (args.clerkId) await ctx.scheduler.runAfter(0, internal.guests.deleteIdentity, { clerkId: args.clerkId });
     return { done: true };
   },

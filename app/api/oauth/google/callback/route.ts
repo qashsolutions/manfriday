@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ConvexHttpClient } from "convex/browser";
+import { auth } from "@clerk/nextjs/server";
 import { api } from "@/convex/_generated/api";
+import { connectOutcome } from "@/lib/connect-outcome";
 
 // Google redirects here with ?code&state. Same contract as the TikTok route:
 // no secrets here — the Convex action validates the single-use state and does
@@ -24,10 +26,12 @@ export async function GET(req: NextRequest) {
 
   try {
     const client = new ConvexHttpClient(convexUrl);
+    // The connect only completes for the signed-in person who started it: the
+    // action compares this session with the one that minted the state.
+    const token = await (await auth()).getToken({ template: "convex" });
+    if (token) client.setAuth(token);
     const result = await client.action(api.oauth.exchangeGoogle, { code, state });
-    // MFA_REQUIRED: the account has neither a passkey nor 2FA (auth policy v2).
-    const outcome = result.ok ? "ok" : result.error === "MFA_REQUIRED" ? "mfa" : "failed";
-    base.searchParams.set("connect", `youtube_${outcome}`);
+    base.searchParams.set("connect", `youtube_${connectOutcome(result)}`);
   } catch {
     base.searchParams.set("connect", "youtube_failed");
   }

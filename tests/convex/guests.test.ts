@@ -67,7 +67,7 @@ describe("guest invites", () => {
     const op = await withOperator(t);
     await op.mutation(api.guests.reserve, { email: "venkat@example.com" });
     const before = Date.now();
-    const guestId = await t.withIdentity({ subject: "user_guest", email: "venkat@example.com" }).mutation(api.users.ensureCurrent, {});
+    const guestId = await t.withIdentity({ subject: "user_guest", email: "venkat@example.com", emailVerified: true }).mutation(api.users.ensureCurrent, {});
     const g = await t.run((ctx) => ctx.db.get("users", guestId));
     expect(g?.videoGrant).toBe(GUEST.videos);
     expect(g!.guestExpiresAt! - before).toBeGreaterThanOrEqual(GUEST.days * DAY);

@@ -37,6 +37,7 @@ type Env = {
   readonly EMAIL_FROM: string | undefined;
   readonly GOOGLE_CLIENT_ID: string | undefined;
   readonly GOOGLE_CLIENT_SECRET: string | undefined;
+  readonly LINK_SECRET: string | undefined;
   readonly RESEND_API_KEY: string | undefined;
   readonly STRIPE_SECRET_KEY: string | undefined;
   readonly STRIPE_WEBHOOK_SECRET: string | undefined;

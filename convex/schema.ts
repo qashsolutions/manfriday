@@ -1,6 +1,8 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+const youtubeVisibility = v.union(v.literal("public"), v.literal("unlisted"), v.literal("private"));
+
 // Friday Internals · contract 1 (+ learning-loop tables from contract 4),
 // updated for D4v4/D5v5: Free tier (no timed trial; card only at checkout),
 // two tiers × four terms, videos/month as the visible unit, Founding 200, pause. Key choices: publications are normalized away
@@ -57,6 +59,9 @@ export default defineSchema({
     deletingAt: v.optional(v.number()),
     // "Keep it and it's on your calendar" — on unless the user turns it off.
     autoSchedule: v.optional(v.boolean()),
+    // How YouTube uploads go up (Settings › Posting). Absent = public, the
+    // default since 4 Dec 2026; each post copies it and can change it before it goes out.
+    youtubeVisibility: v.optional(youtubeVisibility),
     // Product email: one welcome per account, an unsubscribe token, and the opt-out.
     welcomeEmailedAt: v.optional(v.number()),
     emailToken: v.optional(v.string()),
@@ -65,8 +70,22 @@ export default defineSchema({
     videosUsedThisPeriod: v.number(), // rendered videos this period (the visible unit); lifetime on Free
     avatarVideosUsedThisPeriod: v.optional(v.number()), // deprecated 15 Sep 2026 (sub-caps dropped); unused
     timezone: v.string(), // IANA; publish slots resolve here
+    // Stripe's created time (ms) of the newest subscription event applied. Stripe
+    // doesn't promise delivery order: an older event arriving later is ignored.
+    stripeEventAt: v.optional(v.number()),
+    // When this user last asked for a presenter-photo upload URL: setPresenter
+    // only accepts an image stored after it (not anyone else's file).
+    presenterUploadAt: v.optional(v.number()),
+    // Clerk didn't vouch for the email at sign-up (no email_verified claim):
+    // invites and grants for that address wait until it does.
+    emailUnverified: v.optional(v.boolean()),
+    // "Edit the words" redraws today (UTC day): each one jumps the shared
+    // render queue, so there's a daily ceiling (WORD_EDITS_PER_DAY in feed.ts).
+    wordEdits: v.optional(v.object({ day: v.string(), count: v.number() })),
   })
     .index("by_clerkId", ["clerkId"])
+    .index("by_email", ["email"])
+    .index("by_emailToken", ["emailToken"])
     .index("by_guestExpiresAt", ["guestExpiresAt"])
     .index("by_stripeCustomerId", ["stripeCustomerId"])
     .index("by_foundingNumber", ["foundingNumber"]),
@@ -104,7 +123,30 @@ export default defineSchema({
     voice: v.optional(v.union(v.literal("female"), v.literal("male"))),
     status: v.union(v.literal("analyzing"), v.literal("ready")),
     briefVersion: v.number(), // bumped on user edit; concepts pin it
-  }).index("by_userId", ["userId"]),
+    // The link page, manfriday.app/p/<linkHandle>: the one link viewers can tap
+    // (bio / channel links). Unique; set from Settings. linkEmails = the page
+    // shows the email sign-up box (off until the founder turns it on).
+    linkHandle: v.optional(v.string()),
+    linkEmails: v.optional(v.boolean()),
+    // What the founder says their TikTok bio links to (optional; Settings › Link page).
+    // Unset: TikTok captions end with the product's address instead of "Link in bio".
+    tiktokBio: v.optional(v.string()),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_linkHandle", ["linkHandle"]),
+
+  // Link-page addresses a founder moved away from. The old address is already
+  // in bios and video descriptions, so it stays theirs and redirects to the
+  // current one; nobody else can take it. Kept 5 per account; on account
+  // deletion every address (current one too) is held 90 days, then released.
+  retiredHandles: defineTable({
+    handle: v.string(),
+    userId: v.optional(v.id("users")), // unset once the account is deleted
+    releaseAt: v.optional(v.number()), // set once the account is deleted
+  })
+    .index("by_handle", ["handle"])
+    .index("by_userId", ["userId"])
+    .index("by_releaseAt", ["releaseAt"]),
 
   trendTemplates: defineTable({
     // the curated library
@@ -256,6 +298,10 @@ export default defineSchema({
     // a video Friday scheduled for them. (YouTube attestation: every upload is
     // user-initiated.)
     approvedAt: v.optional(v.number()),
+    // YouTube privacyStatus for this upload, copied from the user's setting when
+    // the post is made; changeable until it goes out. Absent on posts made before
+    // 4 Dec 2026, which were uploaded private.
+    youtubeVisibility: v.optional(youtubeVisibility),
   })
     .index("by_userId", ["userId"])
     .index("by_userId_and_conceptId", ["userId", "conceptId"])
@@ -277,6 +323,13 @@ export default defineSchema({
     publishAt: v.number(),
     attempts: v.number(),
     lastError: v.optional(v.string()),
+    // TikTok drafts: when the founder said they posted it from their TikTok
+    // inbox (Calendar › Posted it). TikTok doesn't tell us, and until then the
+    // video isn't public, so it stays off the link page.
+    postedAt: v.optional(v.number()),
+    // When a pause slid this upload back: the time it would otherwise have
+    // gone out. Resuming early slides it forward from here (billing.resumePlan).
+    heldFrom: v.optional(v.number()),
     idempotencyKey: v.string(), // = publication _id; adapters retry safely
   })
     .index("by_status_and_publishAt", ["status", "publishAt"]) // scheduler scan
@@ -330,6 +383,18 @@ export default defineSchema({
     .index("by_handled", ["handled"])
     .index("by_userId", ["userId"]),
 
+  // Free videos used by deleted accounts, so deleting and signing up again
+  // doesn't refill the free tier. Holds only a keyed one-way fingerprint of the
+  // normalised email (HMAC, secret FREE_REUSE_SECRET), never the address.
+  // 12 months, then deleted (crons.ts).
+  freeUsage: defineTable({
+    fp: v.string(),
+    used: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_fp", ["fp"])
+    .index("by_expiresAt", ["expiresAt"]),
+
   pendingGrants: defineTable({
     // A tester's allowance set BEFORE they sign up. admin:setVideoGrant writes
     // one of these when no users row exists yet; users:ensureCurrent consumes it
@@ -380,8 +445,11 @@ export default defineSchema({
   }).index("by_brandId", ["brandId"]),
 
   trackedLinks: defineTable({
-    // one short link per post, UTM-tagged: manfriday.app/l/<slug>
-    postId: v.id("posts"),
+    // one short link per post, UTM-tagged: manfriday.app/l/<slug>. A link with
+    // brandId and no postId is the link page's own "Not sure?" button: clicks
+    // that reached the product without picking a video.
+    postId: v.optional(v.id("posts")),
+    brandId: v.optional(v.id("brands")),
     slug: v.string(),
     targetUrl: v.string(),
     // Running click total (humans only), kept by links.click. Absent on links
@@ -389,12 +457,30 @@ export default defineSchema({
     clickCount: v.optional(v.number()),
   })
     .index("by_slug", ["slug"])
-    .index("by_postId", ["postId"]),
+    .index("by_postId", ["postId"])
+    .index("by_brandId", ["brandId"]),
 
   linkClicks: defineTable({
     // the money signal, one row per click
     linkId: v.id("trackedLinks"),
     clickedAt: v.number(),
     referrerPlatform: v.optional(v.string()),
-  }).index("by_linkId_and_clickedAt", ["linkId", "clickedAt"]),
+    // Salted hash of (day, IP, browser), made by the redirect route; the salt
+    // is server-only and the day is in it, so it can't follow anyone across
+    // days. One click per visitor per link per day.
+    visitor: v.optional(v.string()),
+  })
+    .index("by_linkId_and_clickedAt", ["linkId", "clickedAt"])
+    .index("by_linkId_and_visitor", ["linkId", "visitor"]),
+
+  linkSignups: defineTable({
+    // Emails left on a founder's link page, kept for that founder (CSV export
+    // in Settings). Deleted with the list, the brand or the account.
+    brandId: v.id("brands"),
+    email: v.string(), // lower-cased
+    referrerPlatform: v.optional(v.string()),
+    visitor: v.optional(v.string()), // same daily hash as linkClicks: the spam brake
+  })
+    .index("by_brandId_and_email", ["brandId", "email"])
+    .index("by_brandId_and_visitor", ["brandId", "visitor"]),
 });

@@ -1,0 +1,157 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap">
+  <style>
+    body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; background: #0C0B10; color: #F4F3F7; -webkit-font-smoothing: antialiased; }
+    a { color: #FF4D6D; text-decoration: none; } a:hover { color: #FF7590; }
+  </style>
+</helmet>
+<!-- Settings is one scrolling page. Shown: POSTING (new: YouTube visibility) and the new LINK PAGE section, with a live preview. -->
+<div style="width: 1440px; height: 940px; background: #0C0B10; display: flex;">
+
+  <!-- Left rail (plan meter is the only plan-aware chrome) -->
+  <div style="width: 220px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #1F1D28; padding: 24px 16px;">
+    <div style="display: flex; flex-direction: column; gap: 28px;">
+      <div style="display: flex; align-items: center; gap: 9px; padding: 0 10px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#FF4D6D"></path></svg>
+        <div style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 900; font-size: 14px; letter-spacing: 0.04em;">MAN FRIDAY</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; font-weight: 500; color: #A5A1B2;">
+        <div style="padding: 11px 12px;">Picks</div>
+        <div style="padding: 11px 12px;">Calendar</div>
+        <div style="padding: 11px 12px;">Analytics</div>
+        <div style="padding: 11px 12px; border-radius: 10px; background: #1A1922; color: #F4F3F7; font-weight: 600;">Settings</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; background: #14131A; border: 1px solid #1F1D28; border-radius: 12px; padding: 14px;">
+      <div style="font-family: 'Spline Sans Mono', monospace; font-size: 10.5px; color: #8D89A0;">STUDIO · RESETS 12 DEC</div>
+      <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 15px;">62 of 100 videos left</div>
+      <div style="height: 6px; border-radius: 999px; background: #262430;"><div style="width: 62%; height: 6px; border-radius: 999px; background: #45E0B0;"></div></div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; padding: 28px 36px;">
+    <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
+      <div style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 28px;">Settings</div>
+
+      <!-- POSTING -->
+      <div style="font-family: 'Spline Sans Mono', monospace; font-size: 11px; color: #8D89A0;">POSTING</div>
+      <div style="display: flex; flex-direction: column; gap: 14px; background: #14131A; border: 1px solid #1F1D28; border-radius: 14px; padding: 20px 22px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="font-weight: 600; font-size: 15px;">Keep it and it's on your calendar</div>
+            <div style="font-size: 13px; color: #A5A1B2;">Friday books 17:30 your time, one a day. Nothing posts until you approve it.</div>
+          </div>
+          <div style="width: 46px; height: 26px; border-radius: 999px; background: #45E0B0; display: flex; align-items: center; justify-content: flex-end; padding: 0 3px; flex-shrink: 0;"><div style="width: 20px; height: 20px; border-radius: 999px; background: #0C0B10;"></div></div>
+        </div>
+        <div style="height: 1px; background: #1F1D28;"></div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="font-weight: 600; font-size: 15px;">YouTube uploads go up as <span style="color: #45E0B0;">NEW</span></div>
+            <div style="font-size: 13px; color: #A5A1B2;">Public can earn views and clicks. Change any single post on the Calendar before it goes out.</div>
+          </div>
+          <div style="display: flex; border: 1px solid #3A3846; border-radius: 10px; overflow: hidden; flex-shrink: 0; font-size: 14px; font-weight: 500;">
+            <div style="padding: 9px 16px; background: #F4F3F7; color: #0C0B10; font-weight: 600;">Public</div>
+            <div style="padding: 9px 16px; color: #A5A1B2; border-left: 1px solid #3A3846;">Unlisted</div>
+            <div style="padding: 9px 16px; color: #A5A1B2; border-left: 1px solid #3A3846;">Private</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LINK PAGE (new) -->
+      <div style="font-family: 'Spline Sans Mono', monospace; font-size: 11px; color: #8D89A0; margin-top: 4px;">LINK PAGE <span style="color: #45E0B0;">· NEW</span></div>
+      <div style="display: flex; flex-direction: column; gap: 16px; background: #14131A; border: 1px solid #1F1D28; border-radius: 14px; padding: 20px 22px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 17px;">The one link viewers can tap</div>
+          <div style="font-size: 13.5px; line-height: 1.5; color: #A5A1B2;">Links in TikTok captions and Shorts descriptions can't be tapped. Put this page in your bio: each video on it carries its own tracked link, so Analytics still shows which video sent each visitor.</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="flex: 1; min-width: 0; font-family: 'Spline Sans Mono', monospace; font-size: 14px; background: #0C0B10; border: 1px solid #3A3846; border-radius: 10px; padding: 11px 14px;">manfriday.app/p/loopnote</div>
+          <div style="background: #FF4D6D; color: #14060B; font-weight: 600; font-size: 14px; padding: 11px 18px; border-radius: 999px;">Copy link</div>
+          <div style="border: 1px solid #3A3846; color: #F4F3F7; font-weight: 500; font-size: 14px; padding: 11px 18px; border-radius: 999px;">Open</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+          <div style="display: flex; flex-direction: column; gap: 4px; background: #0C0B10; border: 1px solid #1F1D28; border-radius: 10px; padding: 12px 14px;">
+            <div style="font-weight: 600; font-size: 14px;">TikTok</div>
+            <div style="font-size: 13px; color: #A5A1B2;">Profile → Edit profile → Website, if your account shows it</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; background: #0C0B10; border: 1px solid #1F1D28; border-radius: 10px; padding: 12px 14px;">
+            <div style="font-weight: 600; font-size: 14px;">YouTube</div>
+            <div style="font-size: 13px; color: #A5A1B2;">Studio → Customisation → Links</div>
+          </div>
+        </div>
+        <div style="height: 1px; background: #1F1D28;"></div>
+        <!-- The TikTok bio website: optional (user, 9 Dec) -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="font-weight: 600; font-size: 15px;">Website in your TikTok bio <span style="margin-left: 8px; padding: 2px 8px; border: 1px solid #3A3846; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: #A5A1B2; vertical-align: 2px;">Optional</span></div>
+            <div style="font-size: 13px; line-height: 1.5; color: #A5A1B2;">TikTok shows a website field only to some accounts. If yours has one, put your link page there and add it here. Leave it empty and Friday never writes "Link in bio".</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="flex: 1; min-width: 0; font-family: 'Spline Sans Mono', monospace; font-size: 14px; background: #0C0B10; border: 1px solid #3A3846; border-radius: 10px; padding: 11px 14px;">manfriday.app/p/loopnote</div>
+            <div style="background: #262430; color: #8D89A0; font-weight: 600; font-size: 14px; padding: 11px 18px; border-radius: 999px;">Save</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #A5A1B2;"><span style="width: 8px; height: 8px; border-radius: 999px; background: #45E0B0; flex-shrink: 0;"></span>TikTok captions end with "Link in bio". Visits count per video.</div>
+        </div>
+        <div style="height: 1px; background: #1F1D28;"></div>
+        <!-- Email capture -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="font-weight: 600; font-size: 15px;">Collect emails on the page</div>
+            <div style="font-size: 13px; color: #A5A1B2;">Friday keeps the list for you; you send the emails. Deleted with your account.</div>
+          </div>
+          <div style="width: 46px; height: 26px; border-radius: 999px; background: #45E0B0; display: flex; align-items: center; justify-content: flex-end; padding: 0 3px; flex-shrink: 0;"><div style="width: 20px; height: 20px; border-radius: 999px; background: #0C0B10;"></div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 26px; line-height: 1;">38</div>
+            <div style="font-size: 12.5px; color: #8D89A0;">sign-ups · 12 this week</div>
+          </div>
+          <div style="flex: 1;"></div>
+          <div style="border: 1px solid #3A3846; color: #F4F3F7; font-weight: 500; font-size: 14px; padding: 10px 16px; border-radius: 999px;">Download CSV</div>
+          <div style="color: #A5A1B2; font-size: 14px; padding: 10px 4px;">Delete list</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live preview of the public page -->
+    <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 64px;">
+      <div style="font-family: 'Spline Sans Mono', monospace; font-size: 11px; color: #8D89A0;">WHAT VIEWERS SEE</div>
+      <div style="width: 300px; border-radius: 30px; border: 6px solid #262430; background: #0C0B10; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(150deg, #FFB84D, #FF6A3D); display: flex; align-items: center; justify-content: center; font-family: Archivo, sans-serif; font-weight: 900; font-size: 19px; color: #1A0E06;">L</div>
+          <div style="display: flex; flex-direction: column;">
+            <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 17px;">Loopnote</div>
+            <div style="font-size: 11px; color: #A5A1B2;">Voice notes that turn into your to-do list.</div>
+          </div>
+        </div>
+        <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 12.5px;">Tap the video you just saw</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;">
+          <div style="aspect-ratio: 3 / 4; border-radius: 7px; background: linear-gradient(160deg, #3A1B2A, #1A0E16); border: 1px solid #FF4D6D; padding: 5px; display: flex; align-items: flex-end; font-family: Archivo, sans-serif; font-weight: 800; font-size: 8.5px; line-height: 1.2;">I made $0 for 6 months.</div>
+          <div style="aspect-ratio: 3 / 4; border-radius: 7px; background: linear-gradient(160deg, #1B2A3A, #0E141A); padding: 5px; display: flex; align-items: flex-end; font-family: Archivo, sans-serif; font-weight: 800; font-size: 8.5px; line-height: 1.2;">POV: notes write themselves</div>
+          <div style="aspect-ratio: 3 / 4; border-radius: 7px; background: linear-gradient(160deg, #1D3A2E, #0E1A14); padding: 5px; display: flex; align-items: flex-end; font-family: Archivo, sans-serif; font-weight: 800; font-size: 8.5px; line-height: 1.2;">3 apps I deleted</div>
+          <div style="aspect-ratio: 3 / 4; border-radius: 7px; background: linear-gradient(160deg, #3A321B, #1A160E); padding: 5px; display: flex; align-items: flex-end; font-family: Archivo, sans-serif; font-weight: 800; font-size: 8.5px; line-height: 1.2;">Stop typing your to-do list</div>
+          <div style="aspect-ratio: 3 / 4; border-radius: 7px; background: linear-gradient(160deg, #2E1B3A, #140E1A); padding: 5px; display: flex; align-items: flex-end; font-family: Archivo, sans-serif; font-weight: 800; font-size: 8.5px; line-height: 1.2;">What I wish I knew</div>
+          <div style="aspect-ratio: 3 / 4; border-radius: 7px; background: linear-gradient(160deg, #3A1B1B, #1A0E0E); padding: 5px; display: flex; align-items: flex-end; font-family: Archivo, sans-serif; font-weight: 800; font-size: 8.5px; line-height: 1.2;">Day 41: voice to tasks</div>
+        </div>
+        <div style="text-align: center; background: #F4F3F7; color: #0C0B10; font-weight: 600; font-size: 11.5px; padding: 9px; border-radius: 999px;">Not sure? Go to loopnote.app →</div>
+        <div style="display: flex; flex-direction: column; gap: 6px; background: #14131A; border: 1px solid #1F1D28; border-radius: 10px; padding: 10px;">
+          <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 11.5px;">Get Loopnote updates</div>
+          <div style="display: flex; gap: 5px;"><div style="flex: 1; border: 1px solid #3A3846; border-radius: 6px; padding: 6px; font-size: 10px; color: #6E6A80;">you@email.com</div><div style="background: #FF4D6D; color: #14060B; font-weight: 600; font-size: 10px; padding: 6px 10px; border-radius: 6px;">Join</div></div>
+        </div>
+      </div>
+      <div style="font-size: 12.5px; line-height: 1.5; color: #8D89A0; max-width: 300px;">Newest 12 published videos, from both platforms. A video leaves the page when you delete it.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

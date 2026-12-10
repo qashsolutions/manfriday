@@ -39,11 +39,11 @@ def process(job: dict) -> None:
     job_id = job["jobId"]
     fmt = (job.get("template") or {}).get("format")
     print(f"[{WORKER_ID}] claimed {job_id} kind={job['kind']} format={fmt}")
-    cvx.mutation("worker:heartbeat", {"jobId": job_id})
+    cvx.mutation("worker:heartbeat", {"jobId": job_id, "workerId": WORKER_ID})
     try:
         with tempfile.TemporaryDirectory() as tmp:
             result = render_job(job, Path(tmp))
-            args: dict = {"jobId": job_id, "costCents": result["costCents"]}
+            args: dict = {"jobId": job_id, "costCents": result["costCents"], "workerId": WORKER_ID}
             if result.get("video"):
                 args["videoId"] = upload(result["video"], "video/mp4")
             if result.get("thumb"):
@@ -52,7 +52,7 @@ def process(job: dict) -> None:
         print(f"[{WORKER_ID}] done {job_id}")
     except Exception as exc:
         print(f"[{WORKER_ID}] FAILED {job_id}: {exc}", file=sys.stderr)
-        cvx.mutation("worker:failJob", {"jobId": job_id, "error": str(exc)[:500]})
+        cvx.mutation("worker:failJob", {"jobId": job_id, "error": str(exc)[:500], "workerId": WORKER_ID})
 
 
 def process_pipeline_request(req: dict) -> None:
@@ -67,12 +67,12 @@ def process_pipeline_request(req: dict) -> None:
             result = generate_for_user(req["userId"], req["url"], request_id=rid)
         cvx.mutation(
             "worker:completePipelineRequest",
-            {"requestId": rid, "brandId": result["brandId"], "batchId": result["batchId"]},
+            {"requestId": rid, "brandId": result["brandId"], "batchId": result["batchId"], "workerId": WORKER_ID},
         )
         print(f"[{WORKER_ID}] pipeline done {rid}: {result['conceptCount']} concepts queued")
     except Exception as exc:
         print(f"[{WORKER_ID}] pipeline FAILED {rid}: {exc}", file=sys.stderr)
-        cvx.mutation("worker:failPipelineRequest", {"requestId": rid, "error": str(exc)[:500]})
+        cvx.mutation("worker:failPipelineRequest", {"requestId": rid, "error": str(exc)[:500], "workerId": WORKER_ID})
 
 
 def next_delay(idle_passes: int) -> float:

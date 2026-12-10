@@ -57,6 +57,21 @@ export function ConnectedAccounts() {
           </p>
         </div>
       )}
+      {(connectResult === "youtube_signin" || connectResult === "tiktok_signin") && (
+        <div className={styles.row}>
+          <p className={styles.rowSub} style={{ color: "var(--accent)" }}>
+            Not connected: you were signed out partway through. Sign in, then connect again.
+          </p>
+        </div>
+      )}
+      {(connectResult === "youtube_wrong_account" || connectResult === "tiktok_wrong_account") && (
+        <div className={styles.row}>
+          <p className={styles.rowSub} style={{ color: "var(--accent)" }}>
+            Not connected: that connect was started from a different Man Friday account. Start it again from
+            this one.
+          </p>
+        </div>
+      )}
       {(connectResult === "youtube_mfa" || connectResult === "tiktok_mfa") && (
         <div className={styles.row}>
           <p className={styles.rowSub} style={{ color: "var(--accent)" }}>

@@ -38,7 +38,9 @@ async function startedConnect(provider: "google" | "tiktok") {
   const s = await seed(t);
   const state = `state-${provider}`;
   await t.run((ctx) => ctx.db.insert("oauthStates", { userId: s.userId, provider, state, used: false }));
-  return { t, s, state };
+  // The callback route forwards the signed-in founder's session; the connect
+  // only completes for the person who started it.
+  return { t, s, state, me: t.withIdentity({ subject: CLERK_ID }) };
 }
 
 /** Accounts holding tokens from this test's exchange (seed() connects its own). */
@@ -64,9 +66,9 @@ describe("connecting needs a passkey or two-factor authentication", () => {
   });
 
   test("neither: YouTube is refused before any token is requested, and nothing is stored", async () => {
-    const { t, state } = await startedConnect("google");
+    const { t, me, state } = await startedConnect("google");
     const calls = stubNetwork({ two_factor_enabled: false, passkeys: [] });
-    const res = await t.action(api.oauth.exchangeGoogle, { code: "c", state });
+    const res = await me.action(api.oauth.exchangeGoogle, { code: "c", state });
     expect(res).toEqual({ ok: false, error: "MFA_REQUIRED" });
     expect(tokenExchanges(calls)).toBe(0);
     expect(await newAccounts(t)).toHaveLength(0);
@@ -75,50 +77,50 @@ describe("connecting needs a passkey or two-factor authentication", () => {
   });
 
   test("neither: TikTok is refused the same way", async () => {
-    const { t, state } = await startedConnect("tiktok");
+    const { t, me, state } = await startedConnect("tiktok");
     const calls = stubNetwork({ two_factor_enabled: false, passkeys: [] });
-    expect(await t.action(api.oauth.exchangeTikTok, { code: "c", state })).toEqual({ ok: false, error: "MFA_REQUIRED" });
+    expect(await me.action(api.oauth.exchangeTikTok, { code: "c", state })).toEqual({ ok: false, error: "MFA_REQUIRED" });
     expect(tokenExchanges(calls)).toBe(0);
     expect(await newAccounts(t)).toHaveLength(0);
   });
 
   test("a passkey alone is enough", async () => {
-    const { t, state } = await startedConnect("google");
+    const { t, me, state } = await startedConnect("google");
     stubNetwork({ two_factor_enabled: false, passkeys: [{ id: "pk_1" }] });
-    expect(await t.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: true });
+    expect(await me.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: true });
     const [acct] = await newAccounts(t);
     expect(acct.platform).toBe("youtube");
     expect(acct.handle).toBe("My channel");
   });
 
   test("two-factor alone is enough", async () => {
-    const { t, state } = await startedConnect("tiktok");
+    const { t, me, state } = await startedConnect("tiktok");
     stubNetwork({ two_factor_enabled: true, passkeys: [] });
-    expect(await t.action(api.oauth.exchangeTikTok, { code: "c", state })).toEqual({ ok: true });
+    expect(await me.action(api.oauth.exchangeTikTok, { code: "c", state })).toEqual({ ok: true });
     expect(await newAccounts(t)).toHaveLength(1);
   });
 
   test("if Clerk can't be asked, the connect is refused (fails closed)", async () => {
-    const { t, state } = await startedConnect("google");
+    const { t, me, state } = await startedConnect("google");
     const calls = stubNetwork("down");
-    expect(await t.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: false, error: "MFA_UNVERIFIED" });
+    expect(await me.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: false, error: "MFA_UNVERIFIED" });
     expect(tokenExchanges(calls)).toBe(0);
     expect(await newAccounts(t)).toHaveLength(0);
   });
 
   test("without the Clerk key configured, the connect is refused", async () => {
-    const { t, state } = await startedConnect("google");
+    const { t, me, state } = await startedConnect("google");
     delete process.env.CLERK_SECRET_KEY;
     const calls = stubNetwork({ two_factor_enabled: true });
-    expect(await t.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: false, error: "MFA_UNVERIFIED" });
+    expect(await me.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: false, error: "MFA_UNVERIFIED" });
     expect(calls).toHaveLength(0);
   });
 
   test("a refused connect burns its state: retrying the same callback doesn't get through", async () => {
-    const { t, state } = await startedConnect("google");
+    const { t, me, state } = await startedConnect("google");
     stubNetwork({ two_factor_enabled: false, passkeys: [] });
-    await t.action(api.oauth.exchangeGoogle, { code: "c", state });
+    await me.action(api.oauth.exchangeGoogle, { code: "c", state });
     stubNetwork({ two_factor_enabled: true });
-    expect(await t.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: false, error: "invalid or expired state" });
+    expect(await me.action(api.oauth.exchangeGoogle, { code: "c", state })).toEqual({ ok: false, error: "invalid or expired state" });
   });
 });

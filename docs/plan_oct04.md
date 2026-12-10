@@ -216,6 +216,62 @@ TikTok submission in review. Losing either stops publishing for every customer.
 - [ ] Counsel review of /terms and /privacy.
 - [ ] Bing Webmaster Tools.
 
+## Phase 7 — build ahead on the founder's real data (added 4 Dec 2026)
+
+Source: a review of the 4 Dec audit (`docs/launch-audit-2026-12-04.md`). The review's
+own caveat applies: these are judgments from research, not tested demand. The order
+follows dependencies. Nothing measured is worth building until a viewer can tap
+through to the product, and today no viewer can (audit B1: 0 clicks on 20 links).
+Steps 1, 2 and 5 add screens, so each gets an artboard in `design/` before it is built.
+Effort figures are rough guesses.
+
+**Step 1 — the click path** (review #3; audit H1). **Chosen as the first build, 4 Dec.** Everything below depends on it. About 3–5 days.
+**Status 4 Dec: all six items built and tested (156 Convex/lib tests, build, YouTube guard); NOT deployed.** Going live needs `LINK_SECRET` in Vercel + Convex, then Convex deploy, then push (that order — the new redirect route sends arguments the old mutation would refuse). Boxes stay open until the acceptance test passes on the live site. TikTok bio-link eligibility still unchecked.
+- [ ] **Link-in-bio page per product**: one tile per published video, newest first. Each tile carries that video's own tracked link, so a single bio link still tells us which video sent the visitor.
+- [ ] **Email capture on the page, in v1 (user, 4 Dec)**: a waitlist box for the founder, with a privacy and terms update, a CSV export for the founder, and deletion with the account.
+- [ ] Settings: copy the page's link, with where it goes (TikTok bio, YouTube channel links). TikTok's bio-link eligibility rules still need checking.
+- [ ] TikTok hand-off: the Calendar shows the caption with a Copy button. TikTok's inbox upload can't carry a caption.
+- [ ] YouTube uploads are no longer hard-coded private: **default public, changeable in Settings (user, 4 Dec)**. Google stopped forcing unverified projects to private on 2 Nov 2026.
+- [ ] Click counts that can be trusted: the public `links.click` mutation becomes server-only; one count per visitor, per link, per day; the owner's own clicks are excluded.
+      *Accept: a viewer taps the bio link, picks the video they saw and lands on the product. Analytics shows the click against that video.*
+
+**Step 1b — first day + Today, tailored to the founder's goals** (user, 9 Dec). Needs step 1 live. **Status 9 Dec: design drafted (screens artifact, page "First day + Today (goals)"), awaiting sign-off; nothing built.**
+- [ ] Goal cards on first sign-in, shown while Friday reads the site and drafts (no added wait): six cards, tap up to three in order, skippable. Decided 9 Dec: the six cards as drawn; goals steer the videos as well as the app.
+- [ ] A lookup table from goal to: pick mix (hook patterns), the video's closing line, where links land (a landing URL per goal, proposed from the site), link-page emails, and what Today leads with. Goals reach the videos through the existing slot-fill call; no third Claude call site.
+- [ ] Home = Today (replaces "Friday's week", never built): today's post with the TikTok hand-off and an "I posted it" tap, yesterday's results led by the top goal, the launch plan, fresh picks. Sign-in lands here, not on Picks.
+- [ ] "Get ready to post" after the first keep: passkey or 2FA, connect accounts, link page in the bio (ticks itself on the first bio click), emails.
+- [ ] Settings › What you want: re-rank, launch date, where viewers land.
+      *Accept: a new account ranks goals during the first render, and its next batch, its video endings, its link target and its Today screen all differ from an account that ranked differently. Measured: keep rate on goal-matched picks against the rest.*
+- Open: TikTok bio-link eligibility; privacy-policy line on goals; launch runs need booking on chosen days (auto-schedule only books the next free 17:30).
+
+**Step 2 — sign-ups and sales per video** (review #1). Needs step 1. About 3–4 days.
+- [ ] The redirect passes a click ID. A one-line snippet on the founder's site keeps it and reports sign-up and purchase events back to us.
+- [ ] Later option: a Stripe connection. Still to research: what access Stripe grants, and whether the click ID can ride in checkout metadata.
+- [ ] Terms and privacy: we would process events about the founder's visitors, and the snippet's cookie falls under the founder's own consent banner.
+      *Accept: a test purchase on a demo site shows against the video that sent it.*
+
+**Step 3 — drafts from what actually happened** (review #2). Independent of steps 1–2. About 3 days.
+- [ ] Inputs: a changelog page or RSS feed, and GitHub releases from a public repo URL. Stripe milestones wait for step 2's Stripe decision.
+- [ ] Each event becomes a dated fact on the brief. Slot-fill may claim only what the facts and events say. Still two Claude call sites, no third.
+      *Accept: a new GitHub release produces a pick that names it accurately, with no invented numbers.*
+
+**Step 4 — real product footage** (review #6). This is Phase 2's "screen-recording b-roll", moved up. About 3–5 days.
+- [ ] Extend the existing phone-width page capture (`scrape.capture_page_shots`) to record video of the site in use: scrolling, opening menus, public pages only for now.
+      *Accept: a hook video whose middle is the product moving.*
+
+**Step 5 — picks inside ChatGPT and Claude** (review #5). About 5+ days.
+- [ ] An MCP server: today's picks, keep, skip, status. Approving an upload stays a human tap (YouTube rule 2): the assistant can't approve, it hands back a one-tap approval link.
+      *Accept: a user keeps a pick from Claude and approves it from the link.*
+
+**Step 6 — close the loop** (review #4, #7, #8). Needs real click and sign-up data from steps 1–2.
+- [ ] Winner variants: three new takes on the best performer, each with a new hook. Never a repost.
+- [ ] Per-market results: clicks and sign-ups by language for the same pick (needs native-speaker checks, audit D5).
+- [ ] Weekly "what Friday learned", added to the Monday digest. Daily nudge by email now. Phone push needs the site to be an installable app, and today there is no manifest or service worker.
+      *Accept: after 10+ posts, Friday names the winning pattern and the next batch shifts toward it.*
+
+**Not in this phase:** the audit's other launch fixes stay open in the audit file: YouTube quota code (H1/A5), AI labels (H5), fact and originality checks (H2/H3), and site wording (H6).
+**After the features:** reprice the Founding plan to at least 50% margin at full use (user, 4 Dec). Start from measured cost per video: FAL and Sarvam bills are needed (audit F1/F3).
+
 ## Waiting on others
 
 - TikTok app review (icon fix done; resubmission pending).

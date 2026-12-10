@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap">
+  <style>
+    body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; background: #0C0B10; color: #F4F3F7; -webkit-font-smoothing: antialiased; }
+    a { color: #FF4D6D; text-decoration: none; } a:hover { color: #FF7590; }
+  </style>
+</helmet>
+<!-- The founder's public link page: manfriday.app/p/loopnote. Viewers arrive from the TikTok bio or the YouTube channel links.
+     Every tile is one published video and carries THAT video's tracked link, so one bio link still attributes the click to a video. -->
+<div style="width: 390px; height: 844px; background: #0C0B10; display: flex; flex-direction: column; position: relative; overflow: hidden;">
+
+  <!-- Address bar hint (in-app browser from TikTok) -->
+  <div style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 20px 8px; font-family: 'Spline Sans Mono', monospace; font-size: 11px; color: #8D89A0; border-bottom: 1px solid #1F1D28;">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#8D89A0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+    manfriday.app/p/loopnote
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 18px; padding: 20px 20px 0;">
+
+    <!-- The founder's product, not Man Friday, leads the page -->
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <div style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(150deg, #FFB84D, #FF6A3D); display: flex; align-items: center; justify-content: center; font-family: Archivo, sans-serif; font-stretch: 112%; font-weight: 900; font-size: 26px; color: #1A0E06; flex-shrink: 0;">L</div>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <div style="font-family: Archivo, sans-serif; font-stretch: 112%; font-weight: 800; font-size: 24px; line-height: 1.1;">Loopnote</div>
+        <div style="font-size: 14px; line-height: 1.4; color: #A5A1B2;">Voice notes that turn into your to-do list.</div>
+      </div>
+    </div>
+
+    <!-- Per-video tiles: newest first, TikTok-profile-like grid so it feels familiar -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; align-items: baseline; justify-content: space-between;">
+        <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 16px;">Tap the video you just saw</div>
+        <div style="font-family: 'Spline Sans Mono', monospace; font-size: 10.5px; color: #8D89A0;">NEWEST FIRST</div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
+        <div style="position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #3A1B2A, #1A0E16); border: 1.5px solid #FF4D6D; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px;">
+          <div style="position: absolute; top: 7px; left: 7px; font-family: 'Spline Sans Mono', monospace; font-size: 9px; color: #F4F3F7; background: rgba(12,11,16,0.7); border-radius: 4px; padding: 2px 5px;">TODAY</div>
+          <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 12px; line-height: 1.2;">I made $0 for 6 months. Then one change.</div>
+        </div>
+        <div style="position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #1B2A3A, #0E141A); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px;">
+          <div style="position: absolute; top: 7px; left: 7px; font-family: 'Spline Sans Mono', monospace; font-size: 9px; color: #F4F3F7; background: rgba(12,11,16,0.7); border-radius: 4px; padding: 2px 5px;">TUE</div>
+          <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 12px; line-height: 1.2;">POV: your meeting notes write themselves</div>
+        </div>
+        <div style="position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #1D3A2E, #0E1A14); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px;">
+          <div style="position: absolute; top: 7px; left: 7px; font-family: 'Spline Sans Mono', monospace; font-size: 9px; color: #F4F3F7; background: rgba(12,11,16,0.7); border-radius: 4px; padding: 2px 5px;">MON</div>
+          <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 12px; line-height: 1.2;">3 apps I deleted after building this</div>
+        </div>
+        <div style="position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #3A321B, #1A160E); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px;">
+          <div style="position: absolute; top: 7px; left: 7px; font-family: 'Spline Sans Mono', monospace; font-size: 9px; color: #F4F3F7; background: rgba(12,11,16,0.7); border-radius: 4px; padding: 2px 5px;">SUN</div>
+          <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 12px; line-height: 1.2;">Stop typing your to-do list</div>
+        </div>
+        <div style="position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #2E1B3A, #140E1A); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px;">
+          <div style="position: absolute; top: 7px; left: 7px; font-family: 'Spline Sans Mono', monospace; font-size: 9px; color: #F4F3F7; background: rgba(12,11,16,0.7); border-radius: 4px; padding: 2px 5px;">SAT</div>
+          <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 12px; line-height: 1.2;">What I wish I knew before shipping v1</div>
+        </div>
+        <div style="position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #3A1B1B, #1A0E0E); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px;">
+          <div style="position: absolute; top: 7px; left: 7px; font-family: 'Spline Sans Mono', monospace; font-size: 9px; color: #F4F3F7; background: rgba(12,11,16,0.7); border-radius: 4px; padding: 2px 5px;">FRI</div>
+          <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 12px; line-height: 1.2;">Day 41: voice to tasks in 2 seconds</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fallback: a page-level link, attributed to the page, not to a video -->
+    <div style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #F4F3F7; color: #0C0B10; font-weight: 600; font-size: 15.5px; padding: 14px; border-radius: 999px;">
+      Not sure? Go to loopnote.app
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0C0B10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+    </div>
+
+    <!-- Email capture for the founder (decided 4 Dec: in v1) -->
+    <div style="display: flex; flex-direction: column; gap: 10px; background: #14131A; border: 1px solid #1F1D28; border-radius: 16px; padding: 16px;">
+      <div style="font-family: Archivo, sans-serif; font-weight: 700; font-size: 16px;">Get Loopnote updates</div>
+      <div style="display: flex; gap: 8px;">
+        <div style="flex: 1; min-width: 0; background: #0C0B10; border: 1px solid #3A3846; border-radius: 10px; padding: 12px 12px; font-size: 16px; color: #6E6A80;">you@email.com</div>
+        <div style="background: #FF4D6D; color: #14060B; font-weight: 600; font-size: 15px; padding: 12px 18px; border-radius: 10px;">Join</div>
+      </div>
+      <div style="font-size: 12px; line-height: 1.45; color: #8D89A0;">Loopnote may email you about the product. Unsubscribe any time. Collected by Man Friday for Loopnote &middot; <span style="color: #A5A1B2; text-decoration: underline;">Privacy</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top: auto; padding: 12px 20px 18px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #6E6A80;">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#6E6A80"></path></svg>
+    Made with Man Friday
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

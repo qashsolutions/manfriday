@@ -80,17 +80,26 @@ export const startGoogle = mutation({
   },
 });
 
+/** Spend a connect's single-use state. It must be for this provider, and the
+ *  person finishing the connect (the Clerk identity the callback route
+ *  forwards) must be the one who started it. Without that check, anyone could
+ *  send a victim their own consent link: the victim clicks Allow and the
+ *  victim's channel lands on the sender's account. A state that fails the
+ *  identity check is spent anyway, so the link can't be tried again. */
 export const consumeState = internalMutation({
-  args: { state: v.string() },
-  handler: async (ctx: MutationCtx, args) => {
+  args: { state: v.string(), provider: v.union(v.literal("google"), v.literal("tiktok")), clerkId: v.union(v.string(), v.null()) },
+  handler: async (ctx: MutationCtx, args): Promise<{ ok: true; userId: Id<"users"> } | { ok: false; error: string }> => {
     const row = await ctx.db
       .query("oauthStates")
       .withIndex("by_state", (q) => q.eq("state", args.state))
       .unique();
-    if (!row || row.used) return null;
-    if (Date.now() - row._creationTime > 15 * 60 * 1000) return null; // stale
+    if (!row || row.used || row.provider !== args.provider) return { ok: false, error: "invalid or expired state" };
+    if (Date.now() - row._creationTime > 15 * 60 * 1000) return { ok: false, error: "invalid or expired state" };
     await ctx.db.patch("oauthStates", row._id, { used: true });
-    return { userId: row.userId, provider: row.provider };
+    if (!args.clerkId) return { ok: false, error: "SIGNED_OUT" };
+    const owner = await ctx.db.get("users", row.userId);
+    if (!owner || owner.clerkId !== args.clerkId) return { ok: false, error: "WRONG_ACCOUNT" };
+    return { ok: true, userId: row.userId };
   },
 });
 
@@ -172,16 +181,18 @@ const GATE_ERROR: Record<Exclude<SecondFactor, "ok">, string> = {
   unverified: "MFA_UNVERIFIED",
 };
 
-/** Called by the Next.js callback route with TikTok's code+state. Public action,
- *  but useless without a valid single-use state row. */
+/** Called by the Next.js callback route with TikTok's code+state and the
+ *  signed-in user's Clerk token. Public action, but useless without a valid
+ *  single-use state row minted by that same signed-in user. */
 export const exchangeTikTok = action({
   args: { code: v.string(), state: v.string() },
   handler: async (ctx: ActionCtx, args): Promise<{ ok: boolean; error?: string }> => {
-    const stateRow: { userId: string; provider: string } | null = await ctx.runMutation(
+    const identity = await ctx.auth.getUserIdentity();
+    const stateRow: { ok: true; userId: Id<"users"> } | { ok: false; error: string } = await ctx.runMutation(
       internal.oauth.consumeState,
-      { state: args.state },
+      { state: args.state, provider: "tiktok", clerkId: identity?.subject ?? null },
     );
-    if (!stateRow) return { ok: false, error: "invalid or expired state" };
+    if (!stateRow.ok) return { ok: false, error: stateRow.error };
     const gate = await secondFactor(ctx, stateRow.userId);
     if (gate !== "ok") return { ok: false, error: GATE_ERROR[gate] };
 
@@ -242,15 +253,17 @@ export const exchangeTikTok = action({
 });
 
 /** Called by the Next.js callback route with Google's code+state. Same shape
- *  as exchangeTikTok: public action, inert without a valid single-use state. */
+ *  as exchangeTikTok: inert without a valid single-use state minted by the
+ *  same signed-in user. */
 export const exchangeGoogle = action({
   args: { code: v.string(), state: v.string() },
   handler: async (ctx: ActionCtx, args): Promise<{ ok: boolean; error?: string }> => {
-    const stateRow: { userId: string; provider: string } | null = await ctx.runMutation(
+    const identity = await ctx.auth.getUserIdentity();
+    const stateRow: { ok: true; userId: Id<"users"> } | { ok: false; error: string } = await ctx.runMutation(
       internal.oauth.consumeState,
-      { state: args.state },
+      { state: args.state, provider: "google", clerkId: identity?.subject ?? null },
     );
-    if (!stateRow || stateRow.provider !== "google") return { ok: false, error: "invalid or expired state" };
+    if (!stateRow.ok) return { ok: false, error: stateRow.error };
     const gate = await secondFactor(ctx, stateRow.userId);
     if (gate !== "ok") return { ok: false, error: GATE_ERROR[gate] };
 

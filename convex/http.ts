@@ -44,6 +44,7 @@ export async function handleStripeWebhook(ctx: ActionCtx, req: Request): Promise
           // Don't wait for the subscription event: activate from the source of truth now.
           const sub = await stripeCall(env.STRIPE_SECRET_KEY, "GET", `/subscriptions/${idOf(obj.subscription)}`);
           await ctx.runMutation(internal.billing.applySubscription, {
+            eventCreated: typeof event.created === "number" ? event.created * 1000 : undefined,
             eventId: event.id, type: event.type, userId, customerId, subscriptionId: sub.id, status: sub.status,
             lookupKey: sub.items?.data?.[0]?.price?.lookup_key ?? lookupKey,
             cancelAt: sub.cancel_at ? sub.cancel_at * 1000 : undefined,
@@ -58,6 +59,7 @@ export async function handleStripeWebhook(ctx: ActionCtx, req: Request): Promise
         const customerId = idOf(obj.customer);
         if (!customerId) break;
         await ctx.runMutation(internal.billing.applySubscription, {
+            eventCreated: typeof event.created === "number" ? event.created * 1000 : undefined,
           eventId: event.id, type: event.type, userId: obj.metadata?.userId, customerId, subscriptionId: obj.id, status: obj.status,
           lookupKey: obj.items?.data?.[0]?.price?.lookup_key ?? undefined,
           cancelAt: obj.cancel_at ? obj.cancel_at * 1000 : undefined,

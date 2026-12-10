@@ -3,7 +3,7 @@ import { api } from "../../convex/_generated/api";
 import { CLERK_ID, OTHER_CLERK_ID, harness, seed } from "./setup";
 
 describe("schedulePost", () => {
-  test("creates the post, one publication per connected account, and a tracked link in both captions", async () => {
+  test("creates the post, one publication per connected account, and a tracked link; TikTok keeps the words only", async () => {
     const t = harness();
     const s = await seed(t);
     const asUser = t.withIdentity({ subject: CLERK_ID });
@@ -21,7 +21,11 @@ describe("schedulePost", () => {
     expect(links[0].targetUrl).toContain("utm_source=manfriday");
     const caps = posts[0].captionByPlatform as Record<string, string>;
     expect(caps.youtube).toContain(`https://manfriday.app/l/${links[0].slug}`);
-    expect(caps.tiktok).toContain(`manfriday.app/l/${links[0].slug}`);
+    // No one can tap a link in a TikTok caption. Its last line depends on the
+    // founder's bio setting, so it is added when the caption is handed over.
+    expect(caps.tiktok).toBe("Nobody told me #buildinpublic #solofounder");
+    // New posts go up public unless the user chose otherwise.
+    expect(posts[0].youtubeVisibility).toBe("public");
     expect(caps.youtube.startsWith("Nobody told me")).toBe(true);
   });
 

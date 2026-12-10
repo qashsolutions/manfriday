@@ -8,6 +8,8 @@ from pathlib import Path
 import requests
 import trafilatura
 
+from pipeline.netguard import guard_browser, safe_get, url_is_public
+
 UA = {"User-Agent": "Mozilla/5.0 (compatible; ManFridayBot/0.1; +https://manfriday.app)"}
 
 
@@ -34,7 +36,7 @@ def _meta(html: str, prop: str) -> str | None:
 
 
 def scrape(url: str, outdir: Path) -> ScrapeResult:
-    resp = requests.get(url, headers=UA, timeout=30)
+    resp = safe_get(url, headers=UA, timeout=30)
     resp.raise_for_status()
     html = resp.text
 
@@ -47,7 +49,7 @@ def scrape(url: str, outdir: Path) -> ScrapeResult:
     if og_image:
         try:
             img_url = requests.compat.urljoin(url, og_image)
-            r = requests.get(img_url, headers=UA, timeout=30)
+            r = safe_get(img_url, headers=UA, timeout=30)
             r.raise_for_status()
             p = outdir / "og_image.png"
             p.write_bytes(r.content)
@@ -102,11 +104,15 @@ def capture_page_shots(url: str, outdir: Path) -> list[Path]:
     from PIL import Image
 
     full = outdir / "page_full.png"
+    if not url_is_public(url):
+        print(f"page capture skipped for {url}: not a public address")
+        return []
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(args=["--disable-dev-shm-usage"])
             try:
-                page = browser.new_page(
+                context = browser.new_context(
+                    service_workers="block",
                     viewport=PHONE_VIEWPORT,
                     device_scale_factor=SHOT_W / PHONE_VIEWPORT["width"],
                     is_mobile=True,
@@ -116,6 +122,8 @@ def capture_page_shots(url: str, outdir: Path) -> list[Path]:
                         "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 ManFridayBot/0.1"
                     ),
                 )
+                guard_browser(context)  # the page, its iframes and scripts: public addresses only
+                page = context.new_page()
                 page.goto(url, wait_until="load", timeout=30_000)
                 page.wait_for_timeout(1500)  # late fonts, hero animations
                 # Cap the height before capturing: some pages are endless.

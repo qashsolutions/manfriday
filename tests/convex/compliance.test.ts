@@ -81,18 +81,20 @@ describe("YouTube compliance promises", () => {
 
 describe("tracked links", () => {
   test("click logs humans with the platform, skips crawlers, and unknown slugs return null", async () => {
+    process.env.LINK_SECRET = "ls_test";
     const t = harness();
     const s = await seed(t);
     await t.withIdentity({ subject: CLERK_ID }).mutation(api.publishing.schedulePost, { conceptId: s.conceptId, publishAt: Date.now() + 60_000 });
     const link = await t.run(async (ctx) => (await ctx.db.query("trackedLinks").first())!);
-    const human = await t.mutation(api.links.click, { slug: link.slug, referrerPlatform: "youtube", count: true });
+    const human = await t.mutation(api.links.click, { slug: link.slug, referrerPlatform: "youtube", count: true, secret: "ls_test" });
     expect(human?.targetUrl).toContain("example.com/app");
-    const bot = await t.mutation(api.links.click, { slug: link.slug, referrerPlatform: "direct", count: false });
+    const bot = await t.mutation(api.links.click, { slug: link.slug, referrerPlatform: "direct", count: false, secret: "ls_test" });
     expect(bot?.targetUrl).toBe(human?.targetUrl);
     expect(await t.mutation(api.links.click, { slug: "nope000", count: true })).toBeNull();
     const clicks = await t.run((ctx) => ctx.db.query("linkClicks").collect());
     expect(clicks).toHaveLength(1);
     expect(clicks[0].referrerPlatform).toBe("youtube");
+    delete process.env.LINK_SECRET;
   });
 });
 

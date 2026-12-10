@@ -7,6 +7,7 @@ import { currentUserId } from "./users";
 import { ensureGoogleAccessToken } from "./google";
 import { createTrackedLink, withUtm } from "./links";
 import { localDayKey, nextSlot } from "../lib/schedule";
+import { DEFAULT_YOUTUBE_VISIBILITY, LEGACY_YOUTUBE_VISIBILITY, tiktokCaption } from "../lib/link-page";
 import { UPLOAD_UNITS, dailyLimit, nextQuotaDayStart, quotaDay, quotaDayBounds, quotaKey, shiftDays } from "./youtubeQuota";
 
 // Contract 3 spine: posts → publications; a minute-cron scans by_due and runs
@@ -14,12 +15,13 @@ import { UPLOAD_UNITS, dailyLimit, nextQuotaDayStart, quotaDay, quotaDayBounds, 
 // pre-audit path; direct post + YouTube land as the approvals clear.
 
 const MAX_ATTEMPTS = 3;
+const youtubeVisibility = v.union(v.literal("public"), v.literal("unlisted"), v.literal("private"));
 const MAX_QUOTA_DEFERRALS = 5;
 
 /** Can one more YouTube upload fit in the quota day containing `ts`?
  *  used = units already spent that day (uploads + the daily stats refresh);
  *  reserved = uploads already queued for that day, across ALL users. */
-async function youtubeCapacity(ctx: QueryCtx | MutationCtx, ts: number) {
+async function youtubeCapacity(ctx: QueryCtx | MutationCtx, ts: number, exclude?: Id<"publications">) {
   const row = await ctx.db.query("quotaCounters").withIndex("by_key", (q) => q.eq("key", quotaKey(ts))).first();
   const limit = row?.limit ?? dailyLimit(env.YOUTUBE_DAILY_QUOTA);
   const { start, end } = quotaDayBounds(ts);
@@ -29,7 +31,7 @@ async function youtubeCapacity(ctx: QueryCtx | MutationCtx, ts: number) {
       .query("publications")
       .withIndex("by_status_and_publishAt", (q) => q.eq("status", status).gte("publishAt", start).lt("publishAt", end))
       .take(500);
-    reserved += pubs.filter((p) => p.platform === "youtube").length * UPLOAD_UNITS;
+    reserved += pubs.filter((p) => p.platform === "youtube" && p._id !== exclude).length * UPLOAD_UNITS;
   }
   return { ok: (row?.used ?? 0) + reserved + UPLOAD_UNITS <= limit, day: quotaDay(ts) };
 }
@@ -42,6 +44,80 @@ async function nextOpenYoutubeSlot(ctx: QueryCtx | MutationCtx, ts: number): Pro
   }
   return null;
 }
+
+/** Where an already-approved YouTube upload that has to move (a pause ending,
+ *  a quota deferral) should land: `ts` if that quota day has room, else the
+ *  first later day that does. Never onto a full day; if a fortnight is full,
+ *  `ts` stands and the publish-time quota deferral takes over. */
+export async function youtubeTimeWithRoom(ctx: MutationCtx, ts: number, exclude: Id<"publications">): Promise<number> {
+  if ((await youtubeCapacity(ctx, ts, exclude)).ok) return ts;
+  for (let d = 1; d <= 14; d++) {
+    const candidate = shiftDays(ts, d);
+    if ((await youtubeCapacity(ctx, candidate, exclude)).ok) return candidate;
+  }
+  return ts;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The queued uploads and their posts, from `from` on, in time order. */
+async function queuedFrom(ctx: MutationCtx, userId: Id<"users">, from: number) {
+  const posts = await ctx.db
+    .query("posts")
+    .withIndex("by_userId_and_publishAt", (q) => q.eq("userId", userId).gte("publishAt", from))
+    .take(300);
+  const out: Array<{ post: Doc<"posts">; pubs: Doc<"publications">[] }> = [];
+  for (const post of posts) {
+    const pubs = (await ctx.db.query("publications").withIndex("by_postId", (q) => q.eq("postId", post._id)).take(5)).filter(
+      (p) => p.status === "queued",
+    );
+    if (pubs.length > 0) out.push({ post, pubs });
+  }
+  return out;
+}
+
+/** A pause slides the founder's whole upcoming calendar back by its length, so
+ *  posts keep their one-a-day spacing instead of all going out the moment it
+ *  ends ("the paused days are added to your term"). YouTube uploads still only
+ *  land on a quota day with room. */
+export async function slideForPause(ctx: MutationCtx, userId: Id<"users">, now: number, lengthMs: number) {
+  for (const { post, pubs } of await queuedFrom(ctx, userId, now - DAY_MS)) {
+    for (const p of pubs) {
+      const base = Math.max(p.publishAt, now); // an overdue one would have gone out now
+      const to = base + lengthMs;
+      await ctx.db.patch("publications", p._id, {
+        publishAt: p.platform === "youtube" ? await youtubeTimeWithRoom(ctx, to, p._id) : to,
+        heldFrom: base,
+        lastError: "PAUSED_HELD",
+      });
+    }
+    await ctx.db.patch("posts", post._id, { publishAt: Math.max(post.publishAt, now) + lengthMs });
+  }
+}
+
+/** Resuming early: everything the pause slid back comes forward by the days
+ *  not used. A post the safety net held at the pause end (one scheduled into
+ *  the pause by hand) goes out now. */
+export async function slideBackAfterPause(ctx: MutationCtx, userId: Id<"users">, pauseStart: number, pausedUntil: number, at: number) {
+  const unused = Math.max(0, pausedUntil - at);
+  for (const { post, pubs } of await queuedFrom(ctx, userId, pauseStart - DAY_MS)) {
+    let moved = false;
+    for (const p of pubs) {
+      if (!(p.lastError ?? "").startsWith("PAUSED_HELD")) continue;
+      const to = p.heldFrom !== undefined ? Math.max(p.heldFrom + (at - pauseStart), at) : at;
+      await ctx.db.patch("publications", p._id, {
+        publishAt: p.platform === "youtube" ? await youtubeTimeWithRoom(ctx, to, p._id) : to,
+        heldFrom: undefined,
+        lastError: undefined,
+      });
+      moved = true;
+    }
+    if (moved) await ctx.db.patch("posts", post._id, { publishAt: Math.max(post.publishAt - unused, at) });
+  }
+}
+
+/** How far ahead a post can be booked. */
+const MAX_AHEAD_MS = 366 * 24 * 60 * 60 * 1000;
 
 /** For the Calendar: is there room on YouTube at `publishAt`? If not, when is the next open slot? */
 export const youtubeSlot = query({
@@ -57,7 +133,12 @@ export const youtubeSlot = query({
 
 /** Create the post + one publication per eligible account. Shared by the user's
  *  own "Schedule" button and by the automatic scheduling of a kept video. */
-async function createPost(ctx: MutationCtx, userId: Id<"users">, conceptId: Id<"concepts">, publishAt: number, approved: boolean) {
+async function createPost(ctx: MutationCtx, userId: Id<"users">, conceptId: Id<"concepts">, requestedAt: number, approved: boolean) {
+    if (!Number.isFinite(requestedAt)) throw new ConvexError("Pick a date and time to post.");
+    if (requestedAt > Date.now() + MAX_AHEAD_MS) throw new ConvexError("Pick a time within the next year.");
+    // A time already gone means "as soon as possible": it is due now, so it
+    // counts against today's YouTube quota, not some past day's.
+    const publishAt = Math.max(requestedAt, Date.now());
     const concept = await ctx.db.get("concepts", conceptId);
     if (!concept || concept.userId !== userId) throw new ConvexError("not your concept");
     if (concept.status !== "rendered" || !concept.videoId) {
@@ -92,22 +173,28 @@ async function createPost(ctx: MutationCtx, userId: Id<"users">, conceptId: Id<"
     }
 
     const caption: string = (concept.slots as Record<string, string>).caption ?? "";
+    const owner = await ctx.db.get("users", userId);
     const postId = await ctx.db.insert("posts", {
       userId,
       conceptId: conceptId,
       publishAt: publishAt,
       captionByPlatform: { tiktok: caption, youtube: caption },
+      youtubeVisibility: owner?.youtubeVisibility ?? DEFAULT_YOUTUBE_VISIBILITY,
       ...(approved ? { approvedAt: Date.now() } : {}),
     });
-    // North star: every post carries a tracked link to the user's product.
-    // TikTok shows caption URLs as plain text (only the bio link is clickable);
-    // YouTube descriptions link it. Either way the click lands on /l/<slug>.
+    // North star: every post carries a tracked link to the user's product. No
+    // platform lets a viewer tap a link in a TikTok caption or a Shorts
+    // description, so the tap happens on the link page (bio / channel links),
+    // where this video's tile carries this same link. The YouTube description
+    // keeps the URL, readable and copyable. TikTok keeps the words only: its
+    // last line ("Link in bio", or the product's address when the founder has
+    // no bio website) is added when the caption is handed over (tiktokCaption).
     const brand = await ctx.db.get("brands", concept.brandId);
     if (brand?.url) {
       const short = await createTrackedLink(ctx, postId, withUtm(brand.url));
       await ctx.db.patch("posts", postId, {
         captionByPlatform: {
-          tiktok: `${caption}\n\n${short.replace("https://", "")}`,
+          tiktok: caption,
           youtube: `${caption}\n\n${short}`,
         },
       });
@@ -165,11 +252,20 @@ export const autoSchedule = internalMutation({
       .take(500);
     const timezone = user.timezone || "UTC";
     const taken = upcoming.map((p) => localDayKey(timezone, p.publishAt));
-    let at = nextSlot(timezone, Date.now(), taken);
+    // Paused: book from the day the pause ends, so kept videos post after it.
+    let at = nextSlot(timezone, Math.max(Date.now(), user.pausedUntil ?? 0), taken);
 
-    // Respect the shared YouTube ceiling: move to the first day with room.
+    // Respect the shared YouTube ceiling: move to the first day with room. Only
+    // when this video goes to YouTube at all: a TikTok-only founder, or a
+    // slideshow (D1), isn't held back by everyone else's uploads.
     const template = await ctx.db.get("trendTemplates", concept.templateId);
-    if (template?.format !== "slideshow" && !(await youtubeCapacity(ctx, at)).ok) {
+    const hasYoutube = (
+      await ctx.db
+        .query("socialAccounts")
+        .withIndex("by_userId", (q) => q.eq("userId", concept.userId))
+        .take(10)
+    ).some((a) => a.platform === "youtube" && a.status === "connected");
+    if (hasYoutube && template?.format !== "slideshow" && !(await youtubeCapacity(ctx, at)).ok) {
       const open = await nextOpenYoutubeSlot(ctx, at);
       if (!open) return null; // nothing free for a fortnight; leave it for the user
       at = open;
@@ -191,18 +287,31 @@ export const myQueue = query({
   handler: async (ctx: QueryCtx) => {
     const userId = await currentUserId(ctx);
     if (!userId) return [];
-    const posts = await ctx.db
+    const pausedNow = ((await ctx.db.get("users", userId))?.pausedUntil ?? 0) > Date.now();
+    const recent = await ctx.db
       .query("posts")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
       .order("desc")
       .take(50);
+    // Every post still waiting for approval must be on screen, however long
+    // ago it was booked: its own Approve button is the only way to confirm it
+    // (rule 2: no bulk approval).
+    const upcoming = await ctx.db
+      .query("posts")
+      .withIndex("by_userId_and_publishAt", (q) => q.eq("userId", userId).gt("publishAt", Date.now() - 24 * 60 * 60 * 1000))
+      .take(200);
+    const listed = new Set(recent.map((p) => p._id));
+    const posts = [...recent, ...upcoming.filter((p) => !p.approvedAt && !listed.has(p._id))].sort((a, b) => b._creationTime - a._creationTime);
     const out = [];
+    const brands = new Map<Id<"brands">, Doc<"brands"> | null>();
     for (const post of posts) {
       const pubs = await ctx.db
         .query("publications")
         .withIndex("by_postId", (q) => q.eq("postId", post._id))
         .take(5);
       const concept = await ctx.db.get("concepts", post.conceptId);
+      if (concept && !brands.has(concept.brandId)) brands.set(concept.brandId, await ctx.db.get("brands", concept.brandId));
+      const brand = concept ? (brands.get(concept.brandId) ?? null) : null;
       const link = await ctx.db
         .query("trackedLinks")
         .withIndex("by_postId", (q) => q.eq("postId", post._id))
@@ -212,6 +321,18 @@ export const myQueue = query({
         publishAt: post.publishAt,
         approved: !!post.approvedAt,
         link: link ? `manfriday.app/l/${link.slug}` : null,
+        clicks: link?.clickCount ?? 0,
+        // TikTok's draft upload can't carry a caption: the Calendar hands it over,
+        // ending as the founder's bio setting says today. The words come from the
+        // concept (fixed once kept); older posts stored a tracked URL after them.
+        tiktokCaption:
+          tiktokCaption(
+            ((concept?.slots as Record<string, string>) ?? {}).caption ??
+              ((post.captionByPlatform as Record<string, string>) ?? {}).tiktok ??
+              "",
+            { language: concept?.language ?? "en", bio: brand?.tiktokBio, siteUrl: brand?.url },
+          ) || null,
+        youtubeVisibility: post.youtubeVisibility ?? LEGACY_YOUTUBE_VISIBILITY,
         hook:
           ((concept?.slots as Record<string, string>) ?? {}).hook ??
           ((concept?.slots as Record<string, string>) ?? {}).hook_text ??
@@ -231,7 +352,9 @@ export const myQueue = query({
               publishAt: p.publishAt,
               // Pushed to the next quota day after YouTube said the daily limit was hit.
               deferred: p.status === "queued" && (p.lastError ?? "").startsWith("QUOTA_DEFERRED"),
-              held: p.status === "queued" && (p.lastError ?? "").startsWith("PAUSED_HELD"),
+              // Slid back by a pause that is still on (once it ends, it's just scheduled).
+              held: pausedNow && p.status === "queued" && (p.lastError ?? "").startsWith("PAUSED_HELD"),
+              posted: p.postedAt !== undefined,
               error: p.lastError ?? null,
               views: latest?.views ?? null,
             };
@@ -240,6 +363,25 @@ export const myQueue = query({
       });
     }
     return out;
+  },
+});
+
+/** Public, unlisted or private on YouTube — changeable until the upload starts. */
+export const setPostVisibility = mutation({
+  args: { postId: v.id("posts"), visibility: youtubeVisibility },
+  handler: async (ctx: MutationCtx, args) => {
+    const userId = await currentUserId(ctx);
+    if (!userId) throw new ConvexError("not signed in");
+    const post = await ctx.db.get("posts", args.postId);
+    if (!post || post.userId !== userId) throw new ConvexError("not your post");
+    const pubs = await ctx.db.query("publications").withIndex("by_postId", (q) => q.eq("postId", args.postId)).take(5);
+    const youtube = pubs.filter((p) => p.platform === "youtube");
+    if (youtube.length === 0) throw new ConvexError("this post doesn't go to YouTube");
+    if (youtube.some((p) => p.status !== "queued")) {
+      throw new ConvexError("That one is already on YouTube. Change it in YouTube Studio.");
+    }
+    await ctx.db.patch("posts", args.postId, { youtubeVisibility: args.visibility });
+    return null;
   },
 });
 
@@ -257,23 +399,20 @@ export const approvePost = mutation({
   },
 });
 
-export const approveAllPending = mutation({
-  args: {},
-  handler: async (ctx: MutationCtx) => {
+/** Calendar › Posted it: the founder posted their TikTok draft (TikTok doesn't
+ *  tell us). From then on it shows on their link page. `posted: false` undoes
+ *  a mistaken tap. */
+export const markTiktokPosted = mutation({
+  args: { publicationId: v.id("publications"), posted: v.boolean() },
+  handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
     if (!userId) throw new ConvexError("not signed in");
-    // Everything still waiting, newest included: from yesterday on.
-    const posts = await ctx.db
-      .query("posts")
-      .withIndex("by_userId_and_publishAt", (q) => q.eq("userId", userId).gt("publishAt", Date.now() - 24 * 60 * 60 * 1000))
-      .take(500);
-    let approved = 0;
-    for (const post of posts) {
-      if (post.approvedAt) continue;
-      await ctx.db.patch("posts", post._id, { approvedAt: Date.now() });
-      approved++;
-    }
-    return { approved };
+    const pub = await ctx.db.get("publications", args.publicationId);
+    const post = pub ? await ctx.db.get("posts", pub.postId) : null;
+    if (!pub || !post || post.userId !== userId) throw new ConvexError("not your post");
+    if (pub.platform !== "tiktok" || pub.status !== "draft_fallback") throw new ConvexError("Only a TikTok draft can be marked as posted.");
+    await ctx.db.patch("publications", pub._id, { postedAt: args.posted ? (pub.postedAt ?? Date.now()) : undefined });
+    return null;
   },
 });
 
@@ -322,7 +461,8 @@ export const markPublishing = internalMutation({
     if (!heldPost?.approvedAt) return null;
     const owner = heldPost ? await ctx.db.get("users", heldPost.userId) : null;
     if (owner?.pausedUntil && owner.pausedUntil > Date.now()) {
-      await ctx.db.patch("publications", args.publicationId, { publishAt: owner.pausedUntil, lastError: "PAUSED_HELD" });
+      const resumeAt = pub.platform === "youtube" ? await youtubeTimeWithRoom(ctx, owner.pausedUntil, pub._id) : owner.pausedUntil;
+      await ctx.db.patch("publications", args.publicationId, { publishAt: resumeAt, lastError: "PAUSED_HELD" });
       return null;
     }
     await ctx.db.patch("publications", args.publicationId, {
@@ -333,13 +473,20 @@ export const markPublishing = internalMutation({
     const concept = post ? await ctx.db.get("concepts", post.conceptId) : null;
     const videoUrl = concept?.videoId ? await ctx.storage.getUrl(concept.videoId) : null;
     const slots = (concept?.slots as Record<string, string>) ?? {};
+    const brand = concept ? await ctx.db.get("brands", concept.brandId) : null;
     return {
       accountId: pub.accountId,
       platform: pub.platform,
       attempts: pub.attempts + 1,
 
-      caption: post ? ((post.captionByPlatform as Record<string, string>)[pub.platform] ?? "") : "",
+      caption:
+        pub.platform === "tiktok" && concept
+          ? tiktokCaption(slots.caption ?? "", { language: concept.language, bio: brand?.tiktokBio, siteUrl: brand?.url })
+          : post
+            ? ((post.captionByPlatform as Record<string, string>)[pub.platform] ?? "")
+            : "",
       title: slots.hook ?? slots.hook_text ?? "",
+      privacy: post?.youtubeVisibility ?? LEGACY_YOUTUBE_VISIBILITY,
       videoUrl,
       idempotencyKey: pub.idempotencyKey,
     };
@@ -369,10 +516,11 @@ export const finishPublish = internalMutation({
         draft: args.outcome === "draft_fallback",
       });
     } else if (args.outcome === "deferred" && args.retryAt !== undefined && pub.attempts <= MAX_QUOTA_DEFERRALS) {
-      // YouTube's daily quota is spent; the same approved upload waits for the next quota day.
+      // YouTube's daily quota is spent; the same approved upload waits for the
+      // next quota day that still has room (not one already spoken for).
       await ctx.db.patch("publications", args.publicationId, {
         status: "queued",
-        publishAt: args.retryAt,
+        publishAt: await youtubeTimeWithRoom(ctx, args.retryAt, pub._id),
         lastError: `QUOTA_DEFERRED: ${args.error ?? ""}`.slice(0, 400),
       });
     } else if (args.outcome === "retryable" && pub.attempts < MAX_ATTEMPTS) {
@@ -443,7 +591,8 @@ export const publishOne = internalAction({
         const accessToken = fresh.token;
 
         // Resumable upload. ≤3min vertical video lands as a Short automatically.
-        // Unverified-OAuth apps get uploads locked to private — expected pre-launch.
+        // Visibility is the user's choice for this post (Settings default, public
+        // unless changed); posts made before the setting existed stay private.
         const title = (job.title || job.caption || "Man Friday post").slice(0, 95);
         const initResp = await fetch(
           "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
@@ -457,7 +606,7 @@ export const publishOne = internalAction({
             },
             body: JSON.stringify({
               snippet: { title, description: job.caption, categoryId: "22" },
-              status: { privacyStatus: "private", selfDeclaredMadeForKids: false },
+              status: { privacyStatus: job.privacy, selfDeclaredMadeForKids: false },
             }),
           },
         );

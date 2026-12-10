@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { env } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { adoptPage } from "./linkPage";
 
 // Generation-pipeline API for the worker/CLI (token-guarded like worker.ts).
 // M1 runs the pipeline headless from the worker; M2 moves brief creation into
@@ -34,6 +35,12 @@ export const ensureDevUser = mutation({
   },
 });
 
+/** Still an account to write into: not deleted, and not mid-deletion. */
+async function accountLive(ctx: MutationCtx, userId: Id<"users">): Promise<boolean> {
+  const user = await ctx.db.get("users", userId);
+  return !!user && !user.deletingAt;
+}
+
 export const upsertBrand = mutation({
   args: {
     token: v.string(),
@@ -52,6 +59,12 @@ export const upsertBrand = mutation({
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
+    // The account was deleted (or is being deleted) while the brief ran: keep
+    // nothing. The screenshots were already uploaded, so delete them too.
+    if (!(await accountLive(ctx, args.userId))) {
+      for (const sid of [...args.screenshotIds, ...(args.pageShotIds ?? [])]) await ctx.storage.delete(sid);
+      throw new Error("account gone");
+    }
     const existing = await ctx.db
       .query("brands")
       .withIndex("by_userId", (q) => q.eq("userId", args.userId))
@@ -86,6 +99,8 @@ export const upsertBrand = mutation({
       ...fields,
       briefVersion: 1,
     });
+    // A new product URL is now the founder's product: the link page follows it.
+    await adoptPage(ctx, (await ctx.db.get("brands", brandId))!);
     return { brandId, briefVersion: 1 };
   },
 });
@@ -238,6 +253,7 @@ export const createConcepts = mutation({
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
+    if (!(await accountLive(ctx, args.userId))) throw new Error("account gone");
     const created: Array<{ conceptId: Id<"concepts">; jobId: Id<"renderJobs"> }> = [];
     for (const c of args.concepts) {
       const conceptId = await ctx.db.insert("concepts", {

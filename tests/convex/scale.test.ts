@@ -24,15 +24,16 @@ async function oldPosts(t: ReturnType<typeof harness>, s: Awaited<ReturnType<typ
 }
 
 describe("past 200 posts", () => {
-  test("Approve all reaches the newest post", async () => {
+  test("a post waiting for approval stays on the Calendar, however many were booked after it", async () => {
     const t = harness();
     const s = await seed(t);
-    await oldPosts(t, s, 250);
-    const me = t.withIdentity({ subject: CLERK_ID });
-    await t.run(async (ctx) => {
-      await ctx.db.insert("posts", { userId: s.userId, conceptId: s.conceptId, publishAt: Date.now() + DAY, captionByPlatform: {} });
-    });
-    expect(await me.mutation(api.publishing.approveAllPending, {})).toEqual({ approved: 1 });
+    const waiting = await t.run((ctx) =>
+      ctx.db.insert("posts", { userId: s.userId, conceptId: s.conceptId, publishAt: Date.now() + 20 * DAY, captionByPlatform: {} }),
+    );
+    await oldPosts(t, s, 250); // all booked after it
+    const queue = await t.withIdentity({ subject: CLERK_ID }).query(api.publishing.myQueue, {});
+    const row = queue.find((p) => p.id === waiting);
+    expect(row?.approved).toBe(false);
   });
 
   test("a scheduled video never shows as ready again, and can't be deleted", async () => {
@@ -81,7 +82,9 @@ describe("clicks", () => {
     let rows = (await me.query(api.stats.myAnalytics, {}))!.rows;
     expect(rows[0].clicks).toBe(1200);
     // …then one more: the counter picks up the history and keeps going.
-    await t.mutation(api.links.click, { slug: link.slug, referrerPlatform: "tiktok", count: true });
+    process.env.LINK_SECRET = "ls_test";
+    await t.mutation(api.links.click, { slug: link.slug, referrerPlatform: "tiktok", count: true, secret: "ls_test" });
+    delete process.env.LINK_SECRET;
     rows = (await me.query(api.stats.myAnalytics, {}))!.rows;
     expect(rows[0].clicks).toBe(1201);
     expect((await t.run((ctx) => ctx.db.get("trackedLinks", link._id)))?.clickCount).toBe(1201);

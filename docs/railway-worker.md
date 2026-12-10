@@ -41,6 +41,12 @@ Convex storage. It is stateless: N replicas are safe (each claims jobs under its
 Every push to `main` that touches `worker/**` redeploys automatically (Railway watches the root directory).
 Convex functions deploy separately (`npx convex dev --once` / `npx convex deploy`), Next.js via Vercel.
 
+**Worker identity (9 Dec 2026).** The worker sends its `workerId` (hostname + random suffix, `WORKER_ID` in
+`worker/main.py`) with heartbeat, completeJob, failJob and the pipeline-request calls. Convex ignores a call
+from a worker that no longer holds the job (it was reaped and handed to another worker, e.g. across a redeploy)
+and deletes that worker's orphan upload. Deploy Convex first (the argument is optional, so the old worker keeps
+working), then the worker; once only new workers run, the argument can be made required.
+
 ## Local build check (needs Docker Desktop)
 
 ```

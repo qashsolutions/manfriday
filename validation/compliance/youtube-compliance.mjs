@@ -134,10 +134,44 @@ else if (!/post\?\.approvedAt/.test(pub) || !/if \(!heldPost\?\.approvedAt\) ret
   fail("publishing.ts: approval is no longer checked both when selecting due posts and at publish time");
 else ok("approval gate: nothing publishes until the user confirms that post");
 
+function matchClose(src, open, o, c) {
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    if (src[i] === o) depth++;
+    else if (src[i] === c && --depth === 0) return i;
+  }
+  return src.length - 1;
+}
+
+// 5a'. Rule 2, "no bulk": one confirmation is one post. No function may set
+// approvedAt inside a loop, and no bulk-approve function may exist (removed
+// 9 Dec 2026 after the hostile pass; "Approve all" was one tap for many posts).
+{
+  let bulk = false;
+  for (const f of readdirSync("convex").filter((n) => n.endsWith(".ts"))) {
+    const src = readFileSync(`convex/${f}`, "utf8");
+    if (/approve(All|Many|Bulk)|bulkApprove/i.test(src)) { fail(`convex/${f}: a bulk-approve function is back (rule 2: no bulk)`); bulk = true; }
+    for (const m of src.matchAll(/\b(for|while)\s*\(|\.(forEach|map)\(/g)) {
+      const paren = m.index + m[0].length - 1;
+      const close = matchClose(src, paren, "(", ")");
+      let body;
+      if (m[2]) body = src.slice(paren, close + 1); // the callback
+      else {
+        const brace = /^\s*\{/.exec(src.slice(close + 1));
+        body = brace
+          ? src.slice(close + 1, matchClose(src, close + brace[0].length, "{", "}") + 1)
+          : src.slice(close + 1, src.indexOf(";", close + 1) + 1); // single statement
+      }
+      if (/approvedAt:\s*(?!undefined)[^,}\s]/.test(body)) { fail(`convex/${f}: approvedAt is set inside a loop (rule 2: one confirmation per post)`); bulk = true; }
+    }
+  }
+  if (!bulk) ok("no bulk approval: each confirmation covers exactly one post");
+}
+
 // 5b. Rule 7: the daily quota is scheduled around, never overrun. schedulePost
 // must check capacity before creating a YouTube publication, uploads must count
 // their units, and a quota 403 must defer rather than burn retries.
-if (!/youtubeCapacity\(ctx, args\.publishAt\)/.test(pub)) fail("publishing.ts: schedulePost no longer checks YouTube quota capacity");
+if (!/const cap = await youtubeCapacity\(ctx, publishAt\)/.test(pub)) fail("publishing.ts: scheduling (createPost) no longer checks YouTube quota capacity");
 else if (!/countUnits/.test(pub)) fail("publishing.ts: uploads no longer count their quota units");
 else if (!/outcome: "deferred"/.test(pub)) fail("publishing.ts: quota-exhausted uploads no longer defer to the next quota day");
 else ok("quota discipline: capacity checked before scheduling, units counted, 403 defers");

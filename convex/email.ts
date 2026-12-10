@@ -101,9 +101,8 @@ export const send = internalAction({
 export const unsubscribe = mutation({
   args: { token: v.string() },
   handler: async (ctx: MutationCtx, args) => {
-    if (args.token.length < 8) return false;
-    const users = await ctx.db.query("users").take(1000);
-    const user = users.find((u) => u.emailToken === args.token);
+    if (args.token.length < 8 || args.token.length > 200) return false;
+    const user = await ctx.db.query("users").withIndex("by_emailToken", (q) => q.eq("emailToken", args.token)).first();
     if (!user) return false;
     await ctx.db.patch("users", user._id, { emailOptOut: true });
     return true;

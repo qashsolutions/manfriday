@@ -16,6 +16,7 @@ import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { requireSuperUser } from "./admin";
 import { startPurge } from "./account";
 import { standing } from "./allowance";
+import { usersWithEmail } from "./users";
 import { GUEST } from "../lib/site";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -49,8 +50,7 @@ export const reserve = mutation({
     await requireOperator(ctx);
     const email = normalize(args.email);
     const now = Date.now();
-    const users = await ctx.db.query("users").take(1000);
-    if (users.some((u) => u.email.toLowerCase() === email)) {
+    if ((await usersWithEmail(ctx, email)).length > 0) {
       throw new ConvexError("GUEST|has_account|That email already has an account.");
     }
     const { live, pending } = await slotsInUse(ctx, now);
@@ -87,10 +87,9 @@ export const extend = mutation({
   handler: async (ctx: MutationCtx, args) => {
     await requireOperator(ctx);
     const days = Math.floor(args.days);
-    if (days < 1 || days > 14) throw new ConvexError("GUEST|bad_days|Extend by 1 to 14 days at a time.");
+    if (!Number.isFinite(days) || days < 1 || days > 14) throw new ConvexError("GUEST|bad_days|Extend by 1 to 14 days at a time.");
     const email = normalize(args.email);
-    const users = await ctx.db.query("users").take(1000);
-    const u = users.find((x) => x.email.toLowerCase() === email);
+    const u = (await usersWithEmail(ctx, email)).find((x) => x.guestExpiresAt);
     if (!u || !u.guestExpiresAt) throw new ConvexError("GUEST|not_guest|No live guest account with that email.");
     const endsAt = u.guestExpiresAt + days * DAY;
     await ctx.db.patch("users", u._id, { guestExpiresAt: endsAt });

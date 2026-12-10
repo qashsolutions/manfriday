@@ -30,8 +30,13 @@ export default clerkMiddleware(async (auth, req) => {
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and static assets
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Skip Next.js internals and static assets, founders' public link pages
+    // (/p/<handle>) and tracked links (/l/<slug>). Viewers are never signed in,
+    // and Clerk's development-instance handshake would bounce every first-time
+    // viewer through clerk.accounts.dev: an extra hop before the founder's site,
+    // and the TikTok/YouTube referrer lost. /l recognises the founder's own taps
+    // from the session cookie itself (app/l/[slug]/route.ts).
+    "/((?!_next|p/|l/|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     "/(api|trpc)(.*)",
     "/__clerk/:path*",
   ],

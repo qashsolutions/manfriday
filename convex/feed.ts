@@ -119,6 +119,10 @@ function wordsOf(template: Doc<"trendTemplates">, slots: Record<string, string>)
 
 /** Edit a pick's words before keeping it. The preview is redrawn (free) so the
  *  card shows the new headline; the full video is rendered from these words. */
+/** Redraws per account per day from "Edit the words". A redraw is a still
+ *  frame (no voice), so this is about queue fairness, not cost. */
+export const WORD_EDITS_PER_DAY = 60;
+
 export const editWords = mutation({
   args: { conceptId: v.id("concepts"), slots: v.record(v.string(), v.string()) },
   handler: async (ctx: MutationCtx, args) => {
@@ -144,15 +148,30 @@ export const editWords = mutation({
       }
     }
     if (!changed) return null;
+    const me = await ctx.db.get("users", userId);
+    const day = new Date().toISOString().slice(0, 10);
+    const today = me?.wordEdits?.day === day ? me.wordEdits.count : 0;
+    if (today >= WORD_EDITS_PER_DAY) {
+      throw new Error(`That's ${WORD_EDITS_PER_DAY} edits today. Keep or skip this pick as it is, or edit again tomorrow.`);
+    }
+    await ctx.db.patch("users", userId, { wordEdits: { day, count: today + 1 } });
     await ctx.db.patch("concepts", concept._id, { slots: next, previewThumbId: undefined });
     if (concept.previewThumbId) await ctx.storage.delete(concept.previewThumbId);
-    await ctx.db.insert("renderJobs", {
-      conceptId: concept._id,
-      kind: "preview",
-      status: "pending",
-      priority: 15, // the user is looking at it right now
-      attempts: 0,
-    });
+    // One queued redraw per pick: if one is still waiting, it will draw these
+    // words when it runs (the worker reads the words when it claims the job).
+    const queued = await ctx.db
+      .query("renderJobs")
+      .withIndex("by_conceptId", (q) => q.eq("conceptId", concept._id))
+      .take(20);
+    if (!queued.some((j) => j.kind === "preview" && j.status === "pending")) {
+      await ctx.db.insert("renderJobs", {
+        conceptId: concept._id,
+        kind: "preview",
+        status: "pending",
+        priority: 15, // the user is looking at it right now
+        attempts: 0,
+      });
+    }
     return null;
   },
 });
@@ -242,6 +261,25 @@ export const requestVariant = mutation({
     if (!["render_queued", "kept", "rendered"].includes(concept.status)) throw new Error("keep the pick first");
     if (!LANGUAGE_CODES.includes(args.language)) throw new Error("unsupported language");
     if (args.language === concept.language) throw new Error("already in that language");
+    // A double-tap or a retry after a slow response must not pay for the same
+    // translation twice: refuse while one is on its way or already made.
+    const recent = await ctx.db
+      .query("pipelineRequests")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(100);
+    const asked = recent.some(
+      (r) => r.kind === "variant" && r.conceptId === args.conceptId && r.language === args.language && r.status !== "failed" && r.status !== "done",
+    );
+    const made = asked
+      ? true
+      : (
+          await ctx.db
+            .query("concepts")
+            .withIndex("by_userId_and_status", (q) => q.eq("userId", userId))
+            .take(500)
+        ).some((c) => c.variantOf === args.conceptId && c.language === args.language && c.status !== "failed" && c.status !== "skipped");
+    if (made) throw new Error("already on its way in that language");
     const brand = await ctx.db.get("brands", concept.brandId);
     const billed = await chargeVideo(ctx, userId);
     await ctx.db.insert("pipelineRequests", {

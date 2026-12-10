@@ -1,162 +1,283 @@
 {
-  "pages": [
-    {
-      "id": "page-1",
-      "name": "v1 screens"
-    },
-    {
-      "id": "page-2",
-      "name": "Landing v2 + home"
-    }
-  ],
-  "artboards": [
-    {
-      "file": "Main.dc.html",
-      "x": 0,
-      "y": 0,
-      "w": 1440,
-      "h": 3400,
-      "title": "Landing"
-    },
-    {
-      "file": "Signup.dc.html",
-      "x": 0,
-      "y": 3540,
-      "w": 1440,
-      "h": 900,
-      "title": "Signup · hire Friday"
-    },
-    {
-      "file": "Onboarding.dc.html",
-      "x": 1560,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "title": "Onboarding · brand brief"
-    },
-    {
-      "file": "Picks.dc.html",
-      "x": 3120,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Picks · mobile"
-    },
-    {
-      "file": "Calendar.dc.html",
-      "x": 1560,
-      "y": 1040,
-      "w": 1440,
-      "h": 900,
-      "title": "Calendar"
-    },
-    {
-      "file": "Analytics.dc.html",
-      "x": 1560,
-      "y": 2080,
-      "w": 1440,
-      "h": 900,
-      "title": "Analytics"
-    },
-    {
-      "file": "Settings.dc.html",
-      "x": 3120,
-      "y": 1040,
-      "w": 1440,
-      "h": 900,
-      "title": "Settings · security"
-    },
-    {
-      "file": "Editor.dc.html",
-      "x": 3120,
-      "y": 2080,
-      "w": 1440,
-      "h": 900,
-      "title": "Light editor"
-    },
-    {
-      "file": "Prototype.dc.html",
-      "x": 3630,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "title": "Prototype · tap through",
-      "is_interactive": true
-    },
-    {
-      "file": "LandingV2.dc.html",
-      "x": 0,
-      "y": 0,
-      "w": 1440,
-      "h": 4160,
-      "title": "Landing v2 · desktop",
-      "page": "page-2"
-    },
-    {
-      "file": "LandingV2Mobile.dc.html",
-      "x": 1560,
-      "y": 0,
-      "w": 390,
-      "h": 2360,
-      "title": "Landing v2 · phone",
-      "page": "page-2"
-    },
-    {
-      "file": "LanguagePick.dc.html",
-      "x": 2070,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "title": "Brief · language chip, how-it-sounds, combobox",
-      "page": "page-2"
-    },
-    {
-      "file": "HomeFirstRun.dc.html",
-      "x": 2070,
-      "y": 1040,
-      "w": 1440,
-      "h": 900,
-      "title": "Home · day one (no brand yet)",
-      "page": "page-2"
-    },
-    {
-      "file": "HomeWeek.dc.html",
-      "x": 2070,
-      "y": 2080,
-      "w": 1440,
-      "h": 900,
-      "title": "Home · Friday's week (active, Studio plan)",
-      "page": "page-2"
-    },
-    {
-      "file": "PicksAlsoIn.dc.html",
-      "x": 1560,
-      "y": 2480,
-      "w": 390,
-      "h": 844,
-      "title": "Picks · kept → also in another market",
-      "page": "page-2"
-    }
-  ],
-  "annotations": [
-    {
-      "id": "broadcast-brief",
-      "x": 0,
-      "y": -220,
-      "w": 460,
-      "text": "BROADCAST direction — locked 3 Sep.\nGraphite #0C0B10 · panels #14131A · accent #FF4D6D · live #45E0B0 · queued amber #F5C044 · chart muted #B23A52 · Archivo Expanded display, Instrument Sans body, Spline Sans Mono labels.\nStatic mockups: sample product is 'Loopnote' (fictional). Product: Man Friday · manfriday.app. Pricing locked at 0.7× the market leader — beta plan $34/mo after 30-day trial; remaining bracketed values ([NNN] spots, proof-band stats) await launch data. Picks (the swipe screen — renamed from 'Blitz' 4 Sep to avoid the competitor's term) is mobile-first; desktop screens share the left-rail shell. The PROTOTYPE artboard is clickable — tap through Friday's full loop: URL → brief → swipe → schedule → posted. Light editor rule: swap the hook, the voice, or a slide — never a timeline."
-    },
-    {
-      "id": "landing-v2-brief",
-      "x": 0,
-      "y": -260,
-      "w": 520,
-      "page": "page-2",
-      "text": "LANDING V2 — drafted 10 Sep, for review before any code.\nWhat changed vs v1: (1) the URL input IS the hero call to action — a real brief in ~30s is the free tier's first step anyway; (2) a live Picks demo replaces the grey placeholder strip — reference video beside Friday's concept; (3) click attribution gets its own section (the north-star differentiator, absent from v1); (4) how-it-works tiles show the product instead of describing it; (5) the 14 languages appear in their own scripts; (6) the founding offer stands alone (book-a-call card removed 10 Sep).\nLanguage (revised 10 Sep after review): (a) setup — Friday infers the language, shows it as a chip; the chip is a command-menu combobox (type-ahead in any script, keyboard-first), no modal, no dropdown; a 'how it sounds' control answers the Hinglish question — Hinglish / शुद्ध हिन्दी / Roman script (Sarvam Mayura code-mixed + Bulbul TTS handle all three). (b) point of use — every pick carries its language; after a keep, a bottom sheet offers 'also in' the brand's other markets, one tap = one more video (counts against the allowance). The landing band now demos this: one pick, three markets.\nHome: two states of Picks-as-home — day one (no brand) and an active week (clicks first, views last; plan meter in the rail is the only plan-aware chrome). Marketing pages stay static; signed-in users land in the app, never on marketing.\nNumbers (113 clicks, 41, 48.2K) are illustrative sample data."
-    }
-  ],
-  "launch": {
-    "view": "canvas",
-    "page": "page-2"
+ "pages": [
+  {
+   "id": "page-1",
+   "name": "v1 screens"
+  },
+  {
+   "id": "page-2",
+   "name": "Landing v2 + home"
+  },
+  {
+   "id": "page-3",
+   "name": "Click path (Phase 7 · step 1)"
+  },
+  {
+   "id": "page-4",
+   "name": "First day + Today (goals)"
   }
+ ],
+ "artboards": [
+  {
+   "file": "Main.dc.html",
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3400,
+   "title": "Landing"
+  },
+  {
+   "file": "Signup.dc.html",
+   "x": 0,
+   "y": 3540,
+   "w": 1440,
+   "h": 900,
+   "title": "Signup · hire Friday"
+  },
+  {
+   "file": "Onboarding.dc.html",
+   "x": 1560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Onboarding · brand brief"
+  },
+  {
+   "file": "Picks.dc.html",
+   "x": 3120,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Picks · mobile"
+  },
+  {
+   "file": "Calendar.dc.html",
+   "x": 1560,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Calendar"
+  },
+  {
+   "file": "Analytics.dc.html",
+   "x": 1560,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Analytics"
+  },
+  {
+   "file": "Settings.dc.html",
+   "x": 3120,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Settings · security"
+  },
+  {
+   "file": "Editor.dc.html",
+   "x": 3120,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Light editor"
+  },
+  {
+   "file": "Prototype.dc.html",
+   "x": 3630,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Prototype · tap through",
+   "is_interactive": true
+  },
+  {
+   "file": "LandingV2.dc.html",
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4160,
+   "title": "Landing v2 · desktop",
+   "page": "page-2"
+  },
+  {
+   "file": "LandingV2Mobile.dc.html",
+   "x": 1560,
+   "y": 0,
+   "w": 390,
+   "h": 2360,
+   "title": "Landing v2 · phone",
+   "page": "page-2"
+  },
+  {
+   "file": "LanguagePick.dc.html",
+   "x": 2070,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Brief · language chip, how-it-sounds, combobox",
+   "page": "page-2"
+  },
+  {
+   "file": "HomeFirstRun.dc.html",
+   "x": 2070,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Home · day one (no brand yet)",
+   "page": "page-2"
+  },
+  {
+   "file": "HomeWeek.dc.html",
+   "x": 2070,
+   "y": 2080,
+   "w": 1440,
+   "h": 900,
+   "title": "Home · Friday's week (active, Studio plan)",
+   "page": "page-2"
+  },
+  {
+   "file": "PicksAlsoIn.dc.html",
+   "x": 1560,
+   "y": 2480,
+   "w": 390,
+   "h": 844,
+   "title": "Picks · kept → also in another market",
+   "page": "page-2"
+  },
+  {
+   "file": "LinkPage.dc.html",
+   "page": "page-3",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Link page · what a viewer sees (public)"
+  },
+  {
+   "file": "SettingsLinkPage.dc.html",
+   "page": "page-3",
+   "x": 510,
+   "y": 0,
+   "w": 1440,
+   "h": 940,
+   "title": "Settings · link page, email sign-ups, YouTube visibility"
+  },
+  {
+   "file": "CalendarHandoff.dc.html",
+   "page": "page-3",
+   "x": 510,
+   "y": 1040,
+   "w": 1440,
+   "h": 900,
+   "title": "Calendar · TikTok caption hand-off, visibility, clicks per video"
+  },
+  {
+   "file": "GoalsPhone.dc.html",
+   "page": "page-4",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1160,
+   "title": "First sign-in · what should Friday get you? (phone, mid-pick)"
+  },
+  {
+   "file": "GoalsDesktop.dc.html",
+   "page": "page-4",
+   "x": 510,
+   "y": 0,
+   "w": 1440,
+   "h": 700,
+   "title": "First sign-in · three picked → what Friday will do differently"
+  },
+  {
+   "file": "GetReadyPhone.dc.html",
+   "page": "page-4",
+   "x": 2070,
+   "y": 0,
+   "w": 390,
+   "h": 1000,
+   "title": "After the first keep · get ready to post"
+  },
+  {
+   "file": "HomeToday.dc.html",
+   "page": "page-4",
+   "x": 510,
+   "y": 840,
+   "w": 1440,
+   "h": 760,
+   "title": "Home = Today · hand-off, yesterday's results by goal, launch plan"
+  },
+  {
+   "file": "HomeTodayPhone.dc.html",
+   "page": "page-4",
+   "x": 2070,
+   "y": 1120,
+   "w": 390,
+   "h": 1355,
+   "title": "Home = Today · phone (the hand-off is the first screen)"
+  },
+  {
+   "file": "SettingsGoals.dc.html",
+   "page": "page-4",
+   "x": 510,
+   "y": 1740,
+   "w": 1440,
+   "h": 660,
+   "title": "Settings · what you want (re-rank, launch date, where viewers land)"
+  }
+ ],
+ "annotations": [
+  {
+   "id": "broadcast-brief",
+   "x": 0,
+   "y": -220,
+   "w": 460,
+   "text": "BROADCAST direction — locked 3 Sep.\nGraphite #0C0B10 · panels #14131A · accent #FF4D6D · live #45E0B0 · queued amber #F5C044 · chart muted #B23A52 · Archivo Expanded display, Instrument Sans body, Spline Sans Mono labels.\nStatic mockups: sample product is 'Loopnote' (fictional). Product: Man Friday · manfriday.app. Pricing locked at 0.7× the market leader — beta plan $34/mo after 30-day trial; remaining bracketed values ([NNN] spots, proof-band stats) await launch data. Picks (the swipe screen — renamed from 'Blitz' 4 Sep to avoid the competitor's term) is mobile-first; desktop screens share the left-rail shell. The PROTOTYPE artboard is clickable — tap through Friday's full loop: URL → brief → swipe → schedule → posted. Light editor rule: swap the hook, the voice, or a slide — never a timeline."
+  },
+  {
+   "id": "landing-v2-brief",
+   "x": 0,
+   "y": -260,
+   "w": 520,
+   "page": "page-2",
+   "text": "LANDING V2 — drafted 10 Sep, for review before any code.\nWhat changed vs v1: (1) the URL input IS the hero call to action — a real brief in ~30s is the free tier's first step anyway; (2) a live Picks demo replaces the grey placeholder strip — reference video beside Friday's concept; (3) click attribution gets its own section (the north-star differentiator, absent from v1); (4) how-it-works tiles show the product instead of describing it; (5) the 14 languages appear in their own scripts; (6) the founding offer stands alone (book-a-call card removed 10 Sep).\nLanguage (revised 10 Sep after review): (a) setup — Friday infers the language, shows it as a chip; the chip is a command-menu combobox (type-ahead in any script, keyboard-first), no modal, no dropdown; a 'how it sounds' control answers the Hinglish question — Hinglish / शुद्ध हिन्दी / Roman script (Sarvam Mayura code-mixed + Bulbul TTS handle all three). (b) point of use — every pick carries its language; after a keep, a bottom sheet offers 'also in' the brand's other markets, one tap = one more video (counts against the allowance). The landing band now demos this: one pick, three markets.\nHome: two states of Picks-as-home — day one (no brand) and an active week (clicks first, views last; plan meter in the rail is the only plan-aware chrome). Marketing pages stay static; signed-in users land in the app, never on marketing.\nNumbers (113 clicks, 41, 48.2K) are illustrative sample data."
+  },
+  {
+   "id": "click-path-brief",
+   "page": "page-3",
+   "x": 0,
+   "y": -300,
+   "w": 560,
+   "text": "CLICK PATH — drafted 4 Dec 2026 for sign-off before any code (plan Phase 7, step 1).\nWhy: links in TikTok captions and Shorts descriptions can't be tapped, and TikTok's inbox upload can't carry a caption at all, so 20 tracked links have earned 0 clicks. The one tappable place is the bio / channel links.\nHow attribution survives one bio link: the link page shows the newest 12 published videos; each tile is that video's own tracked link (manfriday.app/l/<slug>). A 'Not sure?' button is counted for the page, not a video.\nDecided 4 Dec: email sign-ups on the page in v1 (Friday stores them for the founder, CSV export, deleted with the account; privacy policy + terms updated before it ships). YouTube uploads default Public, changeable in Settings and per post.\nAlso in this step: captions say 'Link in bio' instead of a URL nobody can tap, but only when the founder has filled the optional TikTok bio field (added 9 Dec); empty, they end with the product's address; clicks counted once per visitor per video per day, the owner's own excluded, and counting moves server-side.\nOpen: (1) which accounts may add a TikTok bio website: answered 9 Dec by making the field optional; (2) page address manfriday.app/p/<name> — name chosen by the founder, unique; (3) consent wording for EU visitors — counsel; (4) the founder's brand colours wait for the brand-kit item (Phase 3); until then the page uses Broadcast graphite."
+  },
+  {
+   "id": "goals-brief",
+   "page": "page-4",
+   "x": 0,
+   "y": -600,
+   "w": 600,
+   "text": "FIRST DAY + TODAY — drafted 9 Dec 2026 for sign-off before any code.\nWhy: Friday can't post for people yet (TikTok takes drafts without captions; links in captions can't be tapped), so for now the product is 'Friday makes the post and hands you everything to finish it in a minute'. These screens design for that, and let the founder tell Friday what they want.\nDecided 9 Dec (user): the six goal cards as drawn; goals steer the videos as well as the app.\nFlow: landing URL → sign up → goal cards while Friday reads the site and drafts (1–5 minutes that are dead time today; skippable) → Picks → first keep → Get ready to post (passkey or 2FA, connect, the optional TikTok bio website, emails) → Home = Today from then on.\nRanking: tap up to three, most important first; Settings re-ranks with up/down buttons, not drag. 'Launch' asks one thing, when, as chips: no date picker, no dropdown (D6).\nHome = Today replaces 'Friday's week' (Sep, never built). Sign-in lands on Today instead of Picks; Today becomes the first rail item."
+  },
+  {
+   "id": "goals-map",
+   "page": "page-4",
+   "x": 660,
+   "y": -600,
+   "w": 620,
+   "text": "WHAT EACH GOAL CHANGES — a lookup table; no new Claude call.\nFirst users → picks: tool-demo, before-after, pov · videos end on 'Try <product> free' · links land on the sign-up page · link-page emails on · Today leads with sign-up page visits.\nCustomers → picks: bold-claim-receipts (numbers only from the brief's facts), before-after, tool-demo · links land on the pricing page · Today leads with pricing visits. Sales per video wait for Phase 7 step 2.\nLaunch → a teaser / reveal / demo run booked around the date; each still needs its own approval (YouTube rule 2).\nBuild in public → picks: day-n-buildlog, confession-turn, wish-i-knew; presenter format when there's a photo · Today leads with views and clicks.\nOther markets → the also-in sheet pre-ticks the brief's markets; some picks are drafted in those languages; results split by language.\nEvery day → auto-schedule on at the chosen time; each post's own Approve sits on Today (no 'Approve all': one confirmation = one post).\nThe top goal alone decides where links land and what Today leads with; #2 and #3 add blocks and shift the pick mix.\nGoals reach the videos through the existing slot-fill call (goal + landing URL as inputs; honesty rules unchanged). The first ten, drafted before the cards are done, are sorted by goal; the next batch is written for them.\nNew data: ranked goals and launch date on the brand; a landing URL per goal (Friday proposes one from the site, the founder confirms); an 'I posted it' time per TikTok publication."
+  },
+  {
+   "id": "goals-open",
+   "page": "page-4",
+   "x": 1340,
+   "y": -600,
+   "w": 560,
+   "text": "OPEN before build.\n(1) Settled 9 Dec (user): the TikTok bio website is an optional field, here and in Settings › Link page. Captions say 'Link in bio' only when it's filled; empty, they end with the product's address.\n(2) Nothing can read the bio for us (TikTok has no API for it; our approved YouTube use can't read channel links), so the field is the founder telling Friday.\n(3) Privacy policy: say goals are used to tailor the product and, in aggregate, to improve it.\n(4) A launch run books chosen days; today auto-schedule only books the next free 17:30, one a day.\n(5) Success check: keep rate on goal-matched picks against the rest. If it doesn't rise, the tailoring isn't earning its place.\nSample product 'Loopnote' and every number are illustrative."
+  }
+ ],
+ "launch": {
+  "view": "canvas",
+  "page": "page-4"
+ }
 }

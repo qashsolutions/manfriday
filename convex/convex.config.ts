@@ -30,6 +30,10 @@ const app = defineApp({
     // Guest accounts (guests.ts): deleting an expired guest's sign-in needs the
     // Clerk Backend API. Same instance as the site's CLERK_SECRET_KEY.
     CLERK_SECRET_KEY: v.optional(v.string()),
+    // Shared with the website's server (Vercel env LINK_SECRET, same value):
+    // only manfriday.app's own redirect and link-page routes can count a click
+    // or add a sign-up. Unset = links still redirect, nothing is counted.
+    LINK_SECRET: v.optional(v.string()),
   },
 });
 

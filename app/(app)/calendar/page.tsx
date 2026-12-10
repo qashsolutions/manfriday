@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import styles from "../app.module.css";
-import { STATUS_LABEL, TIKTOK_INBOX_NOTE, destination } from "@/lib/queue-copy";
+import { TIKTOK_INBOX_NOTE, destination, statusLabel } from "@/lib/queue-copy";
+import { YOUTUBE_VISIBILITIES, type YoutubeVisibility } from "@/lib/link-page";
 
 const STATUS_COLOR: Record<string, string> = {
   queued: "var(--amber)",
@@ -42,6 +43,58 @@ function fridaySuggests(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The caption Friday wrote, ready to paste into the TikTok draft. */
+function CaptionHandoff({ caption, compact, onPosted }: { caption: string | null; compact: boolean; onPosted: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!caption) return;
+    try {
+      await navigator.clipboard.writeText(caption);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+  // TikTok doesn't tell us when the draft is posted, so the founder does: only
+  // then does the video show on their link page.
+  const posted = (
+    <button type="button" className={styles.postedBtn} onClick={onPosted}>
+      Posted it
+    </button>
+  );
+  const button = caption ? (
+    <button type="button" className={styles.copyBtn} onClick={() => void copy()}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="12" height="12" rx="2" />
+        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+      </svg>
+      {copied ? "Copied ✓" : compact ? "Copy TikTok caption" : "Copy caption"}
+    </button>
+  ) : null;
+  if (compact || !caption)
+    return (
+      <div className={styles.handoffBtns}>
+        {button}
+        {posted}
+      </div>
+    );
+  return (
+    <div className={styles.captionBox}>
+      <div>
+        <p className={styles.captionHint}>Paste this when you post the draft in TikTok. TikTok doesn&apos;t let apps send a caption with a draft.</p>
+        <p className={styles.captionText}>{caption}</p>
+      </div>
+      <div className={styles.handoffBtns}>
+        {button}
+        {posted}
+      </div>
+    </div>
+  );
+}
+
 export default function CalendarPage() {
   const queue = useQuery(api.publishing.myQueue);
   const rendered = useQuery(api.feed.myRendered);
@@ -49,7 +102,10 @@ export default function CalendarPage() {
   const schedule = useMutation(api.publishing.schedulePost);
   const discard = useMutation(api.feed.discard);
   const approvePost = useMutation(api.publishing.approvePost);
-  const approveAll = useMutation(api.publishing.approveAllPending);
+  const markPosted = useMutation(api.publishing.markTiktokPosted);
+  const setVisibility = useMutation(api.publishing.setPostVisibility);
+  const linkPage = useQuery(api.linkPage.mine);
+  const [now] = useState(() => Date.now());
   const [confirmDiscard, setConfirmDiscard] = useState<string | null>(null);
   const [when, setWhen] = useState(fridaySuggests());
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +149,21 @@ export default function CalendarPage() {
     <div className={styles.wrap}>
       <p className="eyebrow">Friday&apos;s queue</p>
       <h1 className={`display ${styles.title}`}>Calendar</h1>
+      {linkPage?.handle ? (
+        <p className={styles.linkPill}>
+          <span className={styles.liveDot} aria-hidden="true" />
+          <span>
+            Link page live ·{" "}
+            <a href={`/p/${linkPage.handle}`} target="_blank" rel="noopener noreferrer">
+              manfriday.app/p/{linkPage.handle}
+            </a>
+          </span>
+        </p>
+      ) : linkPage ? (
+        <p className={styles.linkPill}>
+          Viewers can&apos;t tap links in captions. <Link href="/settings#s-linkpage">Set up your link page →</Link>
+        </p>
+      ) : null}
 
       {accounts !== undefined && !anyConnected && (
         <p className={styles.sub}>
@@ -202,9 +273,6 @@ export default function CalendarPage() {
               then approve it, change the time, or discard it.
             </p>
           </div>
-          <button type="button" className="btn btn--accent" style={{ whiteSpace: "nowrap" }} onClick={() => void approveAll({})}>
-            Approve all
-          </button>
         </div>
       )}
 
@@ -231,13 +299,13 @@ export default function CalendarPage() {
               style={{ display: "flex", flexDirection: "column", gap: 8, padding: "14px 20px" }}
             >
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ minWidth: 0, flex: "1 1 260px" }}>
                   <p style={{ margin: 0, fontSize: 14.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {post.hook || "(untitled concept)"}
                   </p>
                   <p className="mono" style={{ margin: "3px 0 0", fontSize: 11, color: "var(--faint)" }}>
                     {new Date(post.publishAt).toLocaleString()}
-                    {post.link && <span title="Tracked link in this post's caption — clicks show in Analytics"> · {post.link}</span>}
+                    {post.link && <span title="This video's tracked link: on your link page and in the YouTube description. Clicks show in Analytics."> · {post.link}</span>}
                   </p>
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -267,20 +335,77 @@ export default function CalendarPage() {
                       }}
                     >
                       {p.platform.toUpperCase()} ·{" "}
-                      {p.status === "queued" && !post.approved ? STATUS_LABEL.awaiting : (STATUS_LABEL[p.status] ?? p.status)}
+                      {statusLabel({ ...p, approved: post.approved, visibility: p.platform === "youtube" ? post.youtubeVisibility : undefined })}
                       {p.views !== null && p.status === "live" ? ` · ${p.views.toLocaleString()} VIEWS` : ""}
                     </span>
                   ))}
                 </div>
               </div>
               {post.publications.map((p) => {
-                const d = destination(p);
+                const d = destination({ ...p, approved: post.approved, visibility: p.platform === "youtube" ? post.youtubeVisibility : undefined });
                 return d ? (
                   <p key={`${p.id}-dest`} className={styles.destination}>
                     {d}
                   </p>
                 ) : null;
               })}
+              {post.publications
+                .filter((p) => p.platform === "tiktok" && p.status === "draft_fallback")
+                .map((p) =>
+                  p.posted ? (
+                    <button key={`${p.id}-undo`} type="button" className={styles.undoBtn} onClick={() => void markPosted({ publicationId: p.id, posted: false })}>
+                      Not posted yet? Undo
+                    </button>
+                  ) : (
+                    <CaptionHandoff
+                      key={`${p.id}-handoff`}
+                      caption={post.tiktokCaption}
+                      compact={now - post.publishAt > 3 * DAY_MS}
+                      onPosted={() => void markPosted({ publicationId: p.id, posted: true })}
+                    />
+                  ),
+                )}
+              {(() => {
+                const youtube = post.publications.filter((p) => p.platform === "youtube");
+                const canChange = youtube.length > 0 && youtube.every((p) => p.status === "queued");
+                const out = post.publications.some((p) => p.status === "live" || p.status === "draft_fallback");
+                if (!canChange && !out) return null;
+                return (
+                  <div className={styles.rowFoot}>
+                    {out ? (
+                      <p className={styles.clicks}>
+                        <strong>{post.clicks.toLocaleString()}</strong>
+                        {post.clicks === 1 ? "click" : "clicks"} to your site
+                      </p>
+                    ) : (
+                      <span />
+                    )}
+                    {canChange && (
+                      <div className={styles.visToggle}>
+                        YouTube:
+                        <div className={styles.visGroup} role="radiogroup" aria-label="YouTube visibility for this post">
+                          {YOUTUBE_VISIBILITIES.map((value: YoutubeVisibility) => (
+                            <button
+                              key={value}
+                              type="button"
+                              role="radio"
+                              aria-checked={post.youtubeVisibility === value}
+                              className={`${styles.visBtn} ${post.youtubeVisibility === value ? styles.visOn : ""}`}
+                              onClick={() =>
+                                void setVisibility({ postId: post.id, visibility: value }).catch((err) =>
+                                  setError(err instanceof Error ? err.message.replace(/^[\s\S]*ConvexError: /, "").replace(/\n[\s\S]*$/, "") : "Couldn't change it"),
+                                )
+                              }
+                            >
+                              {value.charAt(0).toUpperCase() + value.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {post.publications
                 .filter((p) => p.status === "failed")
                 .map((p) => (
@@ -291,6 +416,9 @@ export default function CalendarPage() {
                 ))}
             </div>
           ))}
+          <p className={styles.destination} style={{ textAlign: "center" }}>
+            Clicks count once per visitor, per video, per day. Your own clicks don&apos;t count.
+          </p>
         </div>
       )}
     </div>

@@ -153,6 +153,7 @@ export const presenterUploadUrl = mutation({
   handler: async (ctx: MutationCtx) => {
     const userId = await currentUserId(ctx);
     if (!userId) throw new Error("not signed in");
+    await ctx.db.patch("users", userId, { presenterUploadAt: Date.now() });
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -167,6 +168,23 @@ export const setPresenter = mutation({
     if (!userId) throw new Error("not signed in");
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand || brand.userId !== userId) throw new Error("not your brand");
+    // The file must be the photo this founder just uploaded: stored after their
+    // own upload URL was issued and within the hour, and an image (the browser
+    // upload records its type). Any other storage id (someone's rendered video,
+    // an old screenshot) is refused, so it can't be read back through
+    // presenterUrl or deleted by "Remove photo".
+    const me = await ctx.db.get("users", userId);
+    const file = await ctx.db.system.get("_storage", args.storageId);
+    const issuedAt = me?.presenterUploadAt ?? Infinity;
+    if (
+      !file ||
+      (file.contentType !== undefined && !file.contentType.startsWith("image/")) ||
+      file.size > 10 * 1024 * 1024 ||
+      file._creationTime < issuedAt ||
+      file._creationTime > issuedAt + 60 * 60 * 1000
+    ) {
+      throw new Error("Upload the photo again.");
+    }
     if (brand.presenterImageId && brand.presenterImageId !== args.storageId) {
       await ctx.storage.delete(brand.presenterImageId);
     }

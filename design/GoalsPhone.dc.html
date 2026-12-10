@@ -1,0 +1,116 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap">
+  <style>
+    body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; background: #0C0B10; color: #F4F3F7; -webkit-font-smoothing: antialiased; }
+  </style>
+</helmet>
+<!-- First sign-in, phone. Shown while Friday reads the site and drafts the first ten videos (1–5 minutes that are dead time today),
+     so ranking goals adds no wait. Tap up to three, most important first; tap again to remove. Skippable; changeable in Settings. -->
+<div style="width: 390px; height: 1160px; background: #0C0B10; display: flex; flex-direction: column;">
+
+  <!-- Friday's work keeps going above the question -->
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 14px; border-bottom: 1px solid #1F1D28;">
+    <div style="display: flex; align-items: center; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#FF4D6D"></path></svg>
+        <div style="font-size: 13.5px; color: #A5A1B2;">Writing your ten videos · about a minute</div>
+      </div>
+      <div style="font-family: 'Spline Sans Mono', monospace; font-size: 11px; color: #8D89A0;">2 / 3</div>
+    </div>
+    <div style="height: 4px; border-radius: 999px; background: #262430;"><div style="width: 48%; height: 4px; border-radius: 999px; background: #45E0B0;"></div></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; padding: 22px 20px 14px;">
+    <div style="font-family: Archivo, 'Arial Black', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 25px; line-height: 1.1;">What should Friday get you?</div>
+    <div style="font-size: 14.5px; color: #A5A1B2; line-height: 1.45;">Tap up to three, most important first. Friday shapes your videos and your home around them.</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 16px;">
+
+    <!-- Picked #1 -->
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; background: #1A1218; border: 1.5px solid #FF4D6D; border-radius: 14px; padding: 14px 14px 14px 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+        <div style="font-weight: 600; font-size: 16px;">Get my first users</div>
+        <div style="font-size: 13.5px; color: #C9C6D3; line-height: 1.4;">Demo and before/after videos, each ending on "try it free". Your link page collects emails.</div>
+        <div style="font-size: 13px; color: #45E0B0;">You get: sign-up page visits, counted per video.</div>
+      </div>
+      <div style="width: 30px; height: 30px; border-radius: 999px; background: #FF4D6D; color: #14060B; font-family: Archivo, sans-serif; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center;">1</div>
+    </div>
+
+    <!-- Picked #2, with its one extra question -->
+    <div style="display: flex; flex-direction: column; gap: 12px; background: #1A1218; border: 1.5px solid #FF4D6D; border-radius: 14px; padding: 14px 14px 14px 16px;">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+          <div style="font-weight: 600; font-size: 16px;">Launch something new</div>
+          <div style="font-size: 13.5px; color: #C9C6D3; line-height: 1.4;">Videos planned around your launch date: teaser, reveal, demo.</div>
+          <div style="font-size: 13px; color: #45E0B0;">You get: your launch week, scheduled in one go.</div>
+        </div>
+        <div style="width: 30px; height: 30px; border-radius: 999px; background: #FF4D6D; color: #14060B; font-family: Archivo, sans-serif; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center;">2</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 13px; color: #A5A1B2;">When?</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px;">
+          <div style="border: 1px solid #3A3846; border-radius: 999px; padding: 6px 11px; color: #A5A1B2;">Already out</div>
+          <div style="border: 1px solid #3A3846; border-radius: 999px; padding: 6px 11px; color: #A5A1B2;">In a week</div>
+          <div style="border: 1px solid #F4F3F7; background: #F4F3F7; color: #0C0B10; border-radius: 999px; padding: 6px 11px; font-weight: 600;">In 2 weeks</div>
+          <div style="border: 1px solid #3A3846; border-radius: 999px; padding: 6px 11px; color: #A5A1B2;">In a month</div>
+          <div style="border: 1px solid #3A3846; border-radius: 999px; padding: 6px 11px; color: #A5A1B2;">Not sure</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Not picked -->
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; background: #14131A; border: 1px solid #262430; border-radius: 14px; padding: 14px 14px 14px 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+        <div style="font-weight: 600; font-size: 16px;">Reach other markets</div>
+        <div style="font-size: 13.5px; color: #A5A1B2; line-height: 1.4;">Every keep offers your other languages; some picks arrive already in them.</div>
+        <div style="font-size: 13px; color: #8D89A0;">You get: one idea in every market, clicks per language.</div>
+      </div>
+      <div style="width: 30px; height: 30px; border-radius: 999px; border: 1.5px solid #3A3846;"></div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; background: #14131A; border: 1px solid #262430; border-radius: 14px; padding: 14px 14px 14px 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+        <div style="font-weight: 600; font-size: 16px;">Turn visitors into customers</div>
+        <div style="font-size: 13.5px; color: #A5A1B2; line-height: 1.4;">Leads with proof from your own facts. Links open your pricing page.</div>
+        <div style="font-size: 13px; color: #8D89A0;">You get: pricing visits per video. Sales per video come later.</div>
+      </div>
+      <div style="width: 30px; height: 30px; border-radius: 999px; border: 1.5px solid #3A3846;"></div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; background: #14131A; border: 1px solid #262430; border-radius: 14px; padding: 14px 14px 14px 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+        <div style="font-weight: 600; font-size: 16px;">Build in public</div>
+        <div style="font-size: 13.5px; color: #A5A1B2; line-height: 1.4;">Build logs, lessons and honest stumbles, with your photo if you add one.</div>
+        <div style="font-size: 13px; color: #8D89A0;">You get: a steady presence, measured in views and clicks.</div>
+      </div>
+      <div style="width: 30px; height: 30px; border-radius: 999px; border: 1.5px solid #3A3846;"></div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; background: #14131A; border: 1px solid #262430; border-radius: 14px; padding: 14px 14px 14px 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+        <div style="font-weight: 600; font-size: 16px;">Post every day without filming</div>
+        <div style="font-size: 13.5px; color: #A5A1B2; line-height: 1.4;">One video booked a day at your time. Approving it is your daily minute.</div>
+        <div style="font-size: 13px; color: #8D89A0;">You get: a post a day, for about a minute's work.</div>
+      </div>
+      <div style="width: 30px; height: 30px; border-radius: 999px; border: 1.5px solid #3A3846;"></div>
+    </div>
+  </div>
+
+  <!-- Sticky footer -->
+  <div style="margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 22px; border-top: 1px solid #1F1D28; background: #0C0B10;">
+    <div style="font-size: 14px; color: #A5A1B2;">Skip for now</div>
+    <div style="background: #FF4D6D; color: #14060B; font-weight: 600; font-size: 15px; padding: 12px 22px; border-radius: 999px;">See what changes →</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
