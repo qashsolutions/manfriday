@@ -264,7 +264,10 @@ describe("what the worker is told", () => {
     const t = harness();
     const s = await seed(t);
     const g = await t.query(api.pipeline.goalContext, { token: WT, brandId: s.brandId });
-    expect(g).toMatchObject({ goals: [], patternWeights: {}, launchRoles: [], markets: [], promptLines: [] });
+    expect(g).toMatchObject({ answered: false, goals: [], patternWeights: {}, launchRoles: [], markets: [], promptLines: [] });
+    // Skipping the cards is an answer: the worker stops waiting for one.
+    await me(t).mutation(api.goals.setGoals, { goals: [] });
+    expect((await t.query(api.pipeline.goalContext, { token: WT, brandId: s.brandId }))?.answered).toBe(true);
   });
 
   test("a pick drafted in another market keeps its own language and launch role", async () => {

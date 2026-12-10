@@ -141,3 +141,27 @@ def test_batch_wiring_launch_roles_and_market_languages(monkeypatch):
     assert by_lang["en"][1] == 9 and by_lang["en"][2][:2] == ["This is the REVEAL"] * 2
     assert by_lang["hi"][3] == "code-mixed"
     assert all(c[4] == ["Goals: first users"] for c in calls)
+
+
+def test_a_new_brands_first_batch_waits_for_the_goal_cards(monkeypatch):
+    """The cards show while Friday reads the site; the goals can only be saved
+    once the brand exists, so a new brand's first batch waits for the answer
+    (bounded), and a brand drafted again never waits."""
+    clock = {"now": 0.0}
+    monkeypatch.setattr(gen.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(gen.time, "sleep", lambda s: clock.__setitem__("now", clock["now"] + s))
+    replies: list[dict] = []
+    monkeypatch.setattr(gen.cvx, "query", lambda name, args=None: replies.pop(0) if len(replies) > 1 else replies[0])
+
+    replies[:] = [{"answered": False}, {"answered": False}, {"answered": True, "patternWeights": {"tool-demo": 3}}]
+    assert gen._goal_context("b1", wait=True)["patternWeights"] == {"tool-demo": 3}
+    assert clock["now"] == 2 * gen.GOAL_POLL_SECONDS
+
+    clock["now"] = 0.0
+    replies[:] = [{"answered": False}]
+    assert gen._goal_context("b1", wait=False) == {"answered": False}  # drafted again: no wait
+    assert clock["now"] == 0.0
+
+    replies[:] = [{"answered": False}]  # never answered (tab closed): drafts without goals
+    assert gen._goal_context("b1", wait=True) == {"answered": False}
+    assert gen.GOAL_WAIT_SECONDS <= clock["now"] <= gen.GOAL_WAIT_SECONDS + gen.GOAL_POLL_SECONDS

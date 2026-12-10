@@ -4,7 +4,9 @@ Used by the M1 CLI (run.py) and the M2 onboarding flow (pipelineRequests).
 """
 from __future__ import annotations
 
+import os
 import tempfile
+import time
 import uuid
 from pathlib import Path
 
@@ -15,6 +17,21 @@ from pipeline.brief import Brief, synthesize_brief
 from pipeline.match import plan_batch, plan_launch
 from pipeline.scrape import capture_page_shots, scrape, site_links
 from pipeline.slots import fill_batch
+
+# A new brand's first batch waits this long for the founder's goal cards (they
+# show while Friday reads the site; a founder still choosing when the brief is
+# done holds the drafting back, not the other way round). Then it drafts anyway.
+GOAL_WAIT_SECONDS = float(os.environ.get("GOAL_WAIT_SECONDS", "90"))
+GOAL_POLL_SECONDS = 2.0
+
+
+def _goal_context(brand_id: str, wait: bool) -> dict:
+    goal = cvx.query("pipeline:goalContext", {"brandId": brand_id}) or {}
+    deadline = time.monotonic() + GOAL_WAIT_SECONDS
+    while wait and goal and not goal.get("answered", True) and time.monotonic() < deadline:
+        time.sleep(GOAL_POLL_SECONDS)
+        goal = cvx.query("pipeline:goalContext", {"brandId": brand_id}) or {}
+    return goal
 
 
 def _upload_image(path: Path) -> str:
@@ -91,7 +108,7 @@ def generate_for_user(
     # The founder's goals (plan Phase 7 step 1b), as Convex reads its lookup
     # table: pattern weights, launch-run roles still open, other markets, and
     # the lines slot-fill is given. No goals yet: an empty context, same batch as before.
-    goal = cvx.query("pipeline:goalContext", {"brandId": brand_id}) or {}
+    goal = _goal_context(brand_id, wait=not cached)
     launch = plan_launch(
         templates,
         goal.get("launchRoles") or [],

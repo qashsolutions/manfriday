@@ -222,6 +222,9 @@ export const goalContext = query({
           .map((language) => ({ language, languageStyle: INDIC.has(language) ? "code-mixed" : null }))
       : [];
     return {
+      // Has the founder answered the goal cards (picked, or skipped)? The worker
+      // waits for this on a brand's first batch: the cards show while it drafts.
+      answered: brand.goalsAt !== undefined,
       goals,
       patternWeights: patternWeights(goals),
       preferAvatar: goals.includes("buildInPublic") && !!brand.presenterImageId,
