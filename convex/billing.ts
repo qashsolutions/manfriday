@@ -16,7 +16,7 @@ import { SIGNED_OUT, currentUserId } from "./users";
 import { addMonths, meter, standing } from "./allowance";
 import { stripeCall } from "./stripeApi";
 import { slideBackAfterPause, slideForPause } from "./publishing";
-import { FOUNDING, FOUNDING_TIERS, POLICY, TOPUP } from "../lib/site";
+import { FOUNDING, FOUNDING_TIERS, POLICY, TIERS, TOPUP } from "../lib/site";
 import { CATALOG } from "../lib/billing-catalog";
 import { allocateRefund, leaveQuote, pausedWithin, tierAt, unusedCents, type LeaveQuote, type Step, type TierId } from "./leave";
 
@@ -215,7 +215,11 @@ async function moveOptions(user: Doc<"users">, now: number, cached?: TermMoney):
   if (!user.stripeSubscriptionId || !user.termStartsAt || FOUNDING_TIERS.length === 0) return [];
   const money = cached ?? (await termMoney(user.stripeSubscriptionId, user.termStartsAt));
   const unused = unusedCents({ paidCents: money.paidCents, start: user.termStartsAt, end: money.end, now });
-  return FOUNDING_TIERS.map((t) => {
+  // Same tier or bigger only: moving to a smaller tier waits for the period end
+  // (the portal's rule, and the terms'), so Studio isn't credited into Solo.
+  const rank = (id: string) => TIERS.findIndex((t) => t.id === id);
+  const eligible = FOUNDING_TIERS.filter((t) => rank(t.id) >= rank(user.tier ?? "solo"));
+  return eligible.map((t) => {
     const priceCents = Math.round(t.threeYear * 100);
     const creditCents = Math.min(unused, priceCents - 50);
     return {

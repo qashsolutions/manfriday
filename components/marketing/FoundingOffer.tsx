@@ -12,12 +12,13 @@ function Check() {
   );
 }
 
-/** The landing page's founding offer. Follows lib/site.ts: Studio only, $500
- *  for 3 years since 10 Dec 2026; lists each tier if more carry one. */
+/** The landing page's founding offer. Follows lib/site.ts: leads with the
+ *  highlighted tier (Studio $500) and names the others (Solo $300, 11 Dec 2026). */
 export function FoundingOffer() {
   if (FOUNDING_TIERS.length === 0) return null;
   const [solo] = TIERS;
-  const [first] = FOUNDING_TIERS;
+  const first = FOUNDING_TIERS.find((t) => t.highlight) ?? FOUNDING_TIERS[0];
+  const others = FOUNDING_TIERS.filter((t) => t !== first);
   const f = foundingView(first);
   return (
     <section className={styles.section} id="founding">
@@ -32,7 +33,8 @@ export function FoundingOffer() {
             <span className={styles.priceNote}>
               once — <strong>3 full years</strong> of {first.name}
               {f.yearsPaid === 2 ? ": pay for 2, the 3rd is free" : ""}
-              {FOUNDING_TIERS.slice(1).map((t) => ` · ${t.name} ${money(t.threeYear)}`).join("")}
+              {others.length > 0 ? "." : ""}
+              {others.map((t) => ` Or ${t.name}, ${t.videos} videos a month, for ${money(t.threeYear)}.`).join("")}
             </span>
           </div>
           <p className={`mono ${styles.fine}`}>

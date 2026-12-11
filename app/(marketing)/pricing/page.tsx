@@ -40,8 +40,9 @@ const GOOD_TO_KNOW = [
 
 export default function PricingPage() {
   const multiFounding = FOUNDING_TIERS.length > 1;
-  // "Pay for 2" only while it's literally true: one founding tier priced at two yearly plans.
-  const twoForThree = !multiFounding && FOUNDING_TIERS.length === 1 && foundingView(FOUNDING_TIERS[0]).yearsPaid === 2;
+  // "Pay for 2" only while it's literally true: every founding plan costs two yearly plans.
+  const twoForThree = FOUNDING_TIERS.length > 0 && FOUNDING_TIERS.every((t) => foundingView(t).yearsPaid === 2);
+  const one = FOUNDING_TIERS[0];
   return (
     <div className="wrap">
       <header className={styles.head}>
@@ -65,13 +66,14 @@ export default function PricingPage() {
               <FoundingSpots className={`mono ${styles.spots}`} />
             </div>
             <h2 id="founding-title" className={`display ${styles.foundingTitle}`}>
-              {multiFounding ? "3 years of Friday." : `3 years of ${FOUNDING_TIERS[0].name}.`}{" "}
-              {twoForThree ? "Pay for 2." : "Pay once."}
+              {multiFounding ? "3 years." : `3 years of ${one.name}.`} {twoForThree ? "Pay for 2." : "Pay once."}
             </h2>
             <p className={styles.foundingLead}>
               {twoForThree
-                ? `${money(FOUNDING_TIERS[0].threeYear)} is two yearly plans. The third year is free: ${FOUNDING_TIERS[0].videos} videos every month for ${FOUNDING.months} months.`
-                : "Lock in founding pricing for 36 months. No renewals, no price rises."}
+                ? multiFounding
+                  ? `Each founding plan costs the same as two yearly plans, and the third year is free. Every feature, ${FOUNDING.months} months, no renewals.`
+                  : `${money(one.threeYear)} is two yearly plans. The third year is free: ${one.videos} videos every month for ${FOUNDING.months} months.`
+                : `Lock in founding pricing for ${FOUNDING.months} months. No renewals, no price rises.`}
             </p>
             <p className={`mono ${styles.foundingFine}`}>
               Paid today · leave early and the unused part comes back · first {FOUNDING.cap} customers
@@ -82,8 +84,13 @@ export default function PricingPage() {
             {FOUNDING_TIERS.map((t) => {
               const f = foundingView(t);
               return (
-                <div key={t.id} className={styles.deal}>
-                  {multiFounding && <p className={`mono ${styles.dealName}`}>{t.name.toUpperCase()} · {t.videos} A MONTH</p>}
+                <div key={t.id} className={styles.deal} data-hi={(multiFounding && t.highlight) || undefined}>
+                  {multiFounding && (
+                    <p className={`mono ${styles.dealName}`}>
+                      {t.name.toUpperCase()} · {t.videos} VIDEOS A MONTH
+                      {f.yearsPaid === 2 && <span> · 2 × {money(t.annual)} YEARLY</span>}
+                    </p>
+                  )}
                   <p className={styles.dealPrice}>
                     <span className="display">{money(f.price)}</span>
                     <span className={styles.unit}>once</span>
@@ -107,7 +114,9 @@ export default function PricingPage() {
               Claim a founding spot →
             </Link>
             <p className={styles.dealVs}>
-              Same as two yearly {FOUNDING_TIERS[0].name} plans ({money(FOUNDING_TIERS[0].annual)} each), a year sooner.
+              {multiFounding
+                ? `One plan per customer. Already subscribed? The unused part of your plan comes off.`
+                : `Same as two yearly ${one.name} plans (${money(one.annual)} each), a year sooner.`}
             </p>
           </div>
         </section>

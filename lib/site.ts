@@ -37,7 +37,7 @@ export type Tier = {
   quarterly: number;
   annual: number;
   /** Founding only: three years paid today (leaving early: convex/leave.ts). null = this tier has no
-   *  founding plan (10 Dec 2026, user: Studio only, $500 for 3 years). */
+   *  founding plan (Studio $500 since 10 Dec 2026; Solo $300 added 11 Dec). */
   threeYear: number | null;
   videos: number; // rendered videos per month, any format mix
   highlight: boolean;
@@ -50,7 +50,7 @@ export const TIERS: readonly Tier[] = [
     monthly: 20,
     quarterly: 50,
     annual: 150,
-    threeYear: null,
+    threeYear: 300, // 11 Dec 2026 (user): Solo Founding, $300 = two yearly Solo plans
     videos: 20,
     highlight: false,
   },

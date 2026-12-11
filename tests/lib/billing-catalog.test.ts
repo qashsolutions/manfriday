@@ -22,11 +22,10 @@ describe("Stripe catalog mirrors the public pricing", () => {
     }
   });
 
-  test("Founding (10 Dec 2026): Studio only, $500 for 3 years; no Solo founding key", () => {
-    const keys = CATALOG.flatMap((c) => c.prices.map((p) => p.lookupKey));
-    expect(keys).toContain("studio_founding_3y");
-    expect(keys).not.toContain("solo_founding_3y");
-    expect(CATALOG.find((c) => c.key === "studio")!.prices.find((p) => p.term === "three_year")!.amountCents).toBe(50000);
+  test("Founding: Studio $500 (10 Dec 2026) and Solo $300 (11 Dec 2026) for 3 years", () => {
+    const three = (key: string) => CATALOG.find((c) => c.key === key)!.prices.find((p) => p.term === "three_year")!;
+    expect(three("studio")).toMatchObject({ lookupKey: "studio_founding_3y", amountCents: 50000 });
+    expect(three("solo")).toMatchObject({ lookupKey: "solo_founding_3y", amountCents: 30000 });
   });
 
   test("the top-up is a one-time price at the site's amount", () => {

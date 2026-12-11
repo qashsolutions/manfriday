@@ -74,6 +74,14 @@ describe("leaving a prepaid plan early (user, 10 Dec 2026)", () => {
   });
 });
 
+describe("Solo Founding ($300, 11 Dec 2026)", () => {
+  test("each month at Solo's $20: something back through month 14, nothing from month 15", () => {
+    const steps = [{ at: start, tier: "solo" as const }];
+    expect(leaveQuote({ paidCents: 30_000, start, now: addMonths(start, 13) + DAY, steps }).backCents).toBe(2_000);
+    expect(leaveQuote({ paidCents: 30_000, start, now: addMonths(start, 14) + DAY, steps }).backCents).toBe(0);
+  });
+});
+
 describe("moving up: credit for the unused part, at the price paid", () => {
   test("pro-rata by time, never negative, never more than paid", () => {
     const end = addMonths(start, 12);

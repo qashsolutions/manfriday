@@ -229,6 +229,24 @@ describe("moving up to Founding with credit", () => {
     expect(scheduled.some((f) => f.name.includes("cancelSubscriptionNow"))).toBe(false);
   });
 
+  test("a Solo subscriber can move to either Founding plan; a Studio subscriber only to Studio's", async () => {
+    const t = harness();
+    const y = await yearlyStudio(t);
+    fakeStripe({ periodEnd: y.periodEnd, invoices: y.invoices });
+    const me = t.withIdentity({ subject: CLERK_ID });
+    expect((await me.action(api.billing.planOptions, {})).move.map((m) => m.lookupKey)).toEqual(["studio_founding_3y"]);
+    // Studio → Solo Founding would be a move down now; it waits for the period end.
+    await expect(me.action(api.billing.startCheckout, { lookupKey: "solo_founding_3y" })).rejects.toThrow(/move_unavailable/);
+
+    await t.run((ctx) => ctx.db.patch("users", y.userId, { tier: "solo", planLog: [{ at: y.termStartsAt, tier: "solo" }] }));
+    fakeStripe({ periodEnd: y.periodEnd, invoices: [{ id: "in_s", cents: 15_000, at: y.termStartsAt, pi: "pi_solo" }] });
+    const move = (await me.action(api.billing.planOptions, {})).move;
+    expect(move.map((m) => [m.lookupKey, m.priceCents])).toEqual([["solo_founding_3y", 30_000], ["studio_founding_3y", 50_000]]);
+    // The same credit comes off either: the unused part of $150.
+    const credit = Math.floor(15_000 * (295 / 365));
+    for (const m of move) expect(Math.abs(m.creditCents - credit)).toBeLessThanOrEqual(1);
+  });
+
   test("a Founding member can't buy Founding again", async () => {
     const t = harness();
     const s = await seed(t);

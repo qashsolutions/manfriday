@@ -55,7 +55,7 @@ Never paste keys into chat or commit them.
 
 ## Leaving early and moving up (10 Dec 2026)
 
-The rule (user): a 3-month, yearly or Founding plan can be left any time from Settings › Plan. Every month had (a begun month counts; paused days don't) is charged at the monthly price of the tier in force when it began; the rest of what was paid goes back to the card, never below $0. Monthly plans stop at the end of the paid month (portal), no refund. Founding is $500 = two yearly Studio plans, so the third year is free; the first 100 customers only.
+The rule (user): a 3-month, yearly or Founding plan can be left any time from Settings › Plan. Every month had (a begun month counts; paused days don't) is charged at the monthly price of the tier in force when it began; the rest of what was paid goes back to the card, never below $0. Monthly plans stop at the end of the paid month (portal), no refund. Founding is Solo $300 or Studio $500, each two yearly plans, so the third year is free; the first 100 customers across both (Solo added 11 Dec 2026, test price `price_1UlVezA8a2u3LccgyiLIcc2Y`; no cooling-off period, user's call). A subscriber is offered Founding only at their own tier or bigger.
 
 - Math: `convex/leave.ts` (pure, `tests/lib/leave.test.ts`). Flows: `billing.planOptions` (what Settings shows), `billing.leavePlan`, the move path in `billing.startCheckout` (`tests/convex/leave-move.test.ts`).
 - What was paid = this term's paid invoices on the subscription since `users.termStartsAt`, and the PaymentIntents behind them (`GET /v1/invoice_payments?invoice=`). Refunds go newest payment first, each with an idempotency key.
