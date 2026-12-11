@@ -80,7 +80,7 @@
 .effectDetail { font-size: 13.5px; color: var(--dim); line-height: 1.4; }
 
 /* Settings › What you want: the same six tiles as day one, plainer. */
-.gs { display: flex; flex-direction: column; gap: 20px; padding: 22px; }
+.gs { display: flex; flex-direction: column; gap: 20px; padding: 22px; container-type: inline-size; }
 @media (max-width: 520px) { .gs { padding: 16px; } }
 .gsHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .gsTitle { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 21px; line-height: 1.2; margin: 0; }
@@ -88,7 +88,8 @@
 .saved { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--mint); white-space: nowrap; min-height: 18px; }
 
 .tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-@media (min-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+/* Two columns only when the panel itself is wide; Settings is one column of six. */
+@container (min-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 .tile {
   display: flex; flex-direction: column; min-width: 0;
   background: var(--panel); border: 1.5px solid var(--edge-2); border-radius: 16px;
