@@ -87,7 +87,7 @@ export function MarketPicker({
         <div className={styles.suggestRow}>
           <span className={styles.suggestLabel}>{proposed.some((c) => suggested.includes(c)) ? "Your buyers may speak" : "Popular"}</span>
           {suggested.map((c) => (
-            <button key={c} type="button" className={styles.chip} onClick={() => add(c)}>
+            <button key={c} type="button" className={styles.chip} onClick={() => add(c)} aria-label={`Add ${languageMeta(c).name}`}>
               + <span lang={c}>{languageMeta(c).native}</span>
             </button>
           ))}

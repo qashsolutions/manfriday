@@ -35,7 +35,9 @@ export function LaunchPicker({
 }) {
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
-  const parsed = parseLaunchDay(text, todayKey);
+  // All-number dates: day first, except where the browser's region writes month first.
+  const dayFirst = typeof navigator === "undefined" || !/^en-US$/i.test(navigator.language);
+  const parsed = parseLaunchDay(text, todayKey, dayFirst);
   const problem = parsed ? launchDayProblem(parsed, todayKey) : null;
   const ownDay = value?.when === "date" && value.day ? value.day : null;
 
@@ -49,7 +51,7 @@ export function LaunchPicker({
   };
 
   const hint = !text.trim()
-    ? "Write it any way: 24 Dec, Jan 15, next Friday."
+    ? "Write it any way: 24 Dec, Jan 15, 24/12, next Friday."
     : !parsed
       ? "Friday can’t read that yet. Try “24 Dec”."
       : problem

@@ -342,6 +342,16 @@ describe("Pick a date (setLaunch with the founder's own day)", () => {
     await expect(me(t).mutation(api.goals.setLaunch, { when: "date", day: addDays(today, 400) })).rejects.toThrow(/year/);
     await expect(me(t).mutation(api.goals.setLaunch, { when: "date" })).rejects.toThrow(/launch day/);
     await expect(me(t).mutation(api.goals.setLaunch, { when: "date", day: "2026-02-31" })).rejects.toThrow(/read/);
+    // Setting the same day again keeps the run's drafts (setAt unchanged).
+    await t.run(async (ctx) => {
+      const b = (await ctx.db.query("brands").first())!;
+      await ctx.db.patch("brands", b._id, { launch: { ...b.launch!, setAt: 1 } });
+    });
+    await me(t).mutation(api.goals.setLaunch, { when: "date", day });
+    expect(await t.run(async (ctx) => (await ctx.db.query("brands").first())!.launch!.setAt)).toBe(1);
+    await me(t).mutation(api.goals.setLaunch, { when: "date", day: addDays(today, 21) });
+    expect(await t.run(async (ctx) => (await ctx.db.query("brands").first())!.launch!.setAt)).toBeGreaterThan(1);
+    await me(t).mutation(api.goals.setLaunch, { when: "date", day });
     // A chip after a typed day replaces it; a day sent with a chip is ignored.
     const week = await me(t).mutation(api.goals.setLaunch, { when: "week", day: addDays(today, 90) });
     expect(week.day).toBe(addDays(today, 7));

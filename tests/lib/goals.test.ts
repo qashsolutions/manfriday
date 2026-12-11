@@ -213,7 +213,16 @@ describe("Pick a date: the launch day in the founder's own words", () => {
     expect(parseLaunchDay("tomorrow", today)).toBe("2026-12-11");
     expect(parseLaunchDay("monday", today)).toBe("2026-12-14");
     expect(parseLaunchDay("thursday", today)).toBe("2026-12-17");
-    for (const bad of ["31 feb", "march", "hello", "24/12", ""]) expect(parseLaunchDay(bad, today)).toBeNull();
+    expect(parseLaunchDay("friday", today)).toBe("2026-12-11");
+    expect(parseLaunchDay("next friday", today)).toBe("2026-12-18");
+    // All-number dates: a part over 12 settles it; otherwise day first, or month first (US).
+    expect(parseLaunchDay("24/12", today)).toBe("2026-12-24");
+    expect(parseLaunchDay("12/24", today)).toBe("2026-12-24");
+    expect(parseLaunchDay("5/1", today)).toBe("2027-01-05");
+    expect(parseLaunchDay("5/1", today, false)).toBe("2027-05-01");
+    expect(parseLaunchDay("24.12.2026", today)).toBe("2026-12-24");
+    expect(parseLaunchDay("24-12-27", today)).toBe("2027-12-24");
+    for (const bad of ["31 feb", "march", "hello", "13/13", "31/2", ""]) expect(parseLaunchDay(bad, today)).toBeNull();
   });
 
   test("only days from today to a year ahead", async () => {

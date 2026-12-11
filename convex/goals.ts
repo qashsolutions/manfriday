@@ -127,7 +127,9 @@ export const setLaunch = mutation({
       if (problem) throw new ConvexError(problem);
       day = args.day;
     }
-    await ctx.db.patch("brands", brand._id, { launch: { when: args.when, ...(day ? { day } : {}), setAt: Date.now() } });
+    // The same day again keeps setAt, so the launch drafts already made still count.
+    const setAt = brand.launch && brand.launch.day === day && day ? brand.launch.setAt : Date.now();
+    await ctx.db.patch("brands", brand._id, { launch: { when: args.when, ...(day ? { day } : {}), setAt } });
     return { day: day ?? null };
   },
 });

@@ -209,10 +209,12 @@ function dayKeyOf(y: number, m: number, d: number): string | null {
   return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null;
 }
 
-/** "24 Dec", "dec 24", "December 24th, 2027", "2027-01-15", "tomorrow",
- *  "next friday" → a day key; without a year, the next time that date comes
- *  round. Null when it can't be read. */
-export function parseLaunchDay(text: string, todayKey: string): string | null {
+/** "24 Dec", "dec 24", "December 24th, 2027", "2027-01-15", "24/12",
+ *  "tomorrow", "friday", "next friday" (the one after) → a day key; without a
+ *  year, the next time that date comes round. All-number dates read day first
+ *  unless `dayFirst` is false (US); a part over 12 settles it either way. The
+ *  screen reads the day back before it is set. Null when it can't be read. */
+export function parseLaunchDay(text: string, todayKey: string, dayFirst = true): string | null {
   const t = text.trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[,.]/g, " ").replace(/\s+/g, " ").trim();
   if (!t) return null;
   if (t === "today") return todayKey;
@@ -224,17 +226,25 @@ export function parseLaunchDay(text: string, todayKey: string): string | null {
   };
   let g = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (g) return dayKeyOf(+g[1], +g[2], +g[3]);
+  g = t.match(/^(\d{1,2})[/\- ](\d{1,2})(?:[/\- ](\d{2}|\d{4}))?$/);
+  if (g) {
+    const [a, b] = [+g[1], +g[2]];
+    const [d, m] = a > 12 ? [a, b] : b > 12 ? [b, a] : dayFirst ? [a, b] : [b, a];
+    const y = g[3] ? (g[3].length === 2 ? 2000 + +g[3] : +g[3]) : null;
+    return y ? dayKeyOf(y, m, d) : nextOf(m, d);
+  }
   g = t.match(/^(\d{1,2}) ([a-z]+)(?: (\d{4}))?$/);
   if (g) return g[3] ? dayKeyOf(+g[3], monthOf(g[2]), +g[1]) : nextOf(monthOf(g[2]), +g[1]);
   g = t.match(/^([a-z]+) (\d{1,2})(?: (\d{4}))?$/);
   if (g) return g[3] ? dayKeyOf(+g[3], monthOf(g[1]), +g[2]) : nextOf(monthOf(g[1]), +g[2]);
-  g = t.match(/^(?:next |this |on )?([a-z]{3,})$/);
+  g = t.match(/^(next |this |on )?([a-z]{3,})$/);
   if (g) {
-    const want = WEEKDAY_NAMES.findIndex((w) => w.startsWith(g![1]));
+    const want = WEEKDAY_NAMES.findIndex((w) => w.startsWith(g![2]));
     if (want < 0) return null;
     const [y, m, d] = todayKey.split("-").map(Number);
     const now = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    return addDays(todayKey, ((want - now + 7) % 7) || 7);
+    const coming = ((want - now + 7) % 7) || 7;
+    return addDays(todayKey, g[1] === "next " ? coming + 7 : coming);
   }
   return null;
 }
