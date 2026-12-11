@@ -4,12 +4,12 @@ import { Suspense } from "react";
 import { SignUp, Waitlist } from "@clerk/nextjs";
 import { RememberUrl } from "@/components/marketing/RememberUrl";
 import { FoundingSpots } from "@/components/marketing/FoundingSpots";
-import { TIERS, FREE, FOUNDING } from "@/lib/site";
+import { TIERS, FREE, FOUNDING, foundingLine } from "@/lib/site";
 import styles from "../auth.module.css";
 
 export const metadata: Metadata = {
   title: "Hire Friday",
-  description: `Create your Man Friday account free — no card, ${FREE.videosTotal} videos on us. ${FOUNDING.label}: 3 years from $${TIERS[0].threeYear}.`,
+  description: `Create your Man Friday account free — no card, ${FREE.videosTotal} videos on us. ${FOUNDING.label}: ${foundingLine()}.`,
 };
 
 const PITCH = [
@@ -64,7 +64,7 @@ export default async function SignupPage({
         </div>
         <p className={`mono ${styles.founding}`}>
           <span className={styles.dot} />
-          {FOUNDING.label.toUpperCase()} · 3 YEARS FROM ${solo.threeYear} <FoundingSpots separator />
+          {FOUNDING.label.toUpperCase()} · {foundingLine().toUpperCase()} <FoundingSpots separator />
         </p>
       </section>
 
@@ -98,7 +98,7 @@ export default async function SignupPage({
             <span>3 FIRST VIDEOS FREE</span>
           </div>
           <p className={styles.cardFine}>
-            No card until you subscribe. 3-year founding plans are pay-today, no
+            No card until you subscribe. The 3-year {FOUNDING.label} plan is pay-today, no
             cancellation — first {FOUNDING.cap} customers only.
           </p>
         </div>

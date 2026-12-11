@@ -304,3 +304,9 @@
 .priceBtn[data-strong="true"] { font-weight: 700; }
 .priceBtn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .priceBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* A tier with no founding plan (Solo, since 10 Dec 2026). */
+.planNone {
+  color: var(--faint);
+  text-align: center;
+}

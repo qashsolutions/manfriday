@@ -77,9 +77,19 @@
 
 .features li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   font-size: 15.5px;
+  line-height: 1.45;
+}
+
+.features li svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.features li strong {
+  font-weight: 600;
 }
 
 .fine {

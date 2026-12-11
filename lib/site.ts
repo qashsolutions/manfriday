@@ -36,7 +36,9 @@ export type Tier = {
   monthly: number;
   quarterly: number;
   annual: number;
-  threeYear: number; // Founding 200 only — pay today, no cancellation
+  /** Founding 200 only: pay today, no cancellation. null = this tier has no
+   *  founding plan (10 Dec 2026, user: Studio only, $500 for 3 years). */
+  threeYear: number | null;
   videos: number; // rendered videos per month, any format mix
   highlight: boolean;
 };
@@ -48,7 +50,7 @@ export const TIERS: readonly Tier[] = [
     monthly: 20,
     quarterly: 50,
     annual: 150,
-    threeYear: 200,
+    threeYear: null,
     videos: 20,
     highlight: false,
   },
@@ -58,7 +60,7 @@ export const TIERS: readonly Tier[] = [
     monthly: 40,
     quarterly: 100,
     annual: 250,
-    threeYear: 300,
+    threeYear: 500,
     videos: 100,
     highlight: true,
   },
@@ -67,34 +69,45 @@ export const TIERS: readonly Tier[] = [
 export const TOPUP = { videos: 10, price: 5 } as const;
 
 /** The 3-year deal is scoped to the first N customers, pay-today, non-cancellable. */
-export const FOUNDING = { cap: 200, label: "Founding 200" } as const;
+export const FOUNDING = { cap: 200, label: "Founding 200", months: 36 } as const;
+
+/** The tiers that carry a founding plan, in TIERS order. */
+export const FOUNDING_TIERS = TIERS.filter((t): t is Tier & { threeYear: number } => t.threeYear !== null);
+
+/** One short line for the founding offer that stays true whichever tiers carry
+ *  it: "3 years of Studio · $500" for one tier, "3 years from $300" for several. */
+export function foundingLine(): string {
+  if (FOUNDING_TIERS.length === 1) return `3 years of ${FOUNDING_TIERS[0].name} · $${FOUNDING_TIERS[0].threeYear}`;
+  return `3 years from $${Math.min(...FOUNDING_TIERS.map((t) => t.threeYear))}`;
+}
 
 /** Every line here must describe something that works today (21 Nov 2026 audit:
  *  "2 workspaces", "hands-free", "direct publish to TikTok" and "more like this"
  *  were advertised but never built, and confused testers). */
 export const SHARED_FEATURES = [
-  "Slideshows, faceless videos, and presenter videos that open on your photo",
-  "YouTube Shorts: Friday posts at the time you approve",
-  "TikTok: Friday sends the video to your TikTok inbox — you tap post",
-  "Tracked links — see which post sent people to you",
-  "Trend library curated for your niche",
-  "Any content language — all 14, Hinglish included",
-  "Link clicks for every post, plus YouTube view counts",
+  { key: "formats", title: "Three video formats", line: "Slideshows, faceless videos, and presenter videos that open on your photo" },
+  { key: "youtube", title: "YouTube Shorts", line: "Friday posts at the time you approve" },
+  { key: "tiktok", title: "TikTok", line: "Friday sends the video to your TikTok inbox. You tap post" },
+  { key: "links", title: "Tracked links", line: "See which post sent people to your product" },
+  { key: "trends", title: "Trends for your niche", line: "A library curated from posts that did well in your niche" },
+  { key: "stats", title: "Plain stats", line: "Link clicks for every post, plus YouTube view counts" },
+  { key: "languages", title: "All 14 languages", line: "Any content language, Hinglish included" },
 ] as const;
+export type FeatureKey = (typeof SHARED_FEATURES)[number]["key"];
 
 /** What uses up a video, and what doesn't. Mirrors convex/allowance.ts + convex/feed.ts. */
 export const VIDEO_RULES = {
   picksPerBatch: 10, // worker/pipeline/generate.py default count
   counts: [
-    "Swiping right on a pick: Friday renders it in full quality",
-    "Each extra language of a kept video (“also in”)",
+    { key: "keep", title: "Keeping a pick", line: "Friday renders it in full quality" },
+    { key: "language", title: "Each extra language", line: "of a video you kept (“also in”)" },
   ],
   free: [
-    "Previews, browsing and skipping",
-    "Posting one video to both TikTok and YouTube Shorts — it counts once",
-    "A render that fails — the video is given back automatically",
+    { key: "preview", title: "Previews and skips", line: "Browse every pick as long as you like" },
+    { key: "both", title: "Posting to both platforms", line: "One video on TikTok and YouTube counts once" },
+    { key: "retry", title: "A render that fails", line: "The video is given back automatically" },
   ],
-  note: "Deleting a video you kept doesn't give it back — skip in Picks instead.",
+  note: "Deleting a video you kept doesn't give it back. Skip in Picks instead.",
 } as const;
 
 /** D6 v2 (5 Sep 2026): launch content languages. */

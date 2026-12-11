@@ -147,6 +147,7 @@ export function BillingSection() {
                   {TIERS.map((t) => {
                     const key = `${t.id}_founding_3y`;
                     const full = spots !== undefined && spots.left === 0;
+                    if (t.threeYear === null) return <td key={t.id} className={styles.planNone} aria-label={`No founding plan on ${t.name}`}>—</td>;
                     return (
                       <td key={t.id}>
                         <button type="button" className={styles.priceBtn} data-strong="true" disabled={busy !== null || full} onClick={() => checkout(key)}>

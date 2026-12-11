@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TIERS, FREE, TOPUP, POLICY, FOUNDING } from "@/lib/site";
+import { TIERS, FREE, TOPUP, POLICY, FOUNDING, FOUNDING_TIERS } from "@/lib/site";
 import styles from "../legal.module.css";
 
 export const metadata: Metadata = { title: "Terms of Service", robots: { index: false } };
@@ -24,7 +24,8 @@ export default function TermsPage() {
       </p>
       <p>
         <strong>Plans and billing.</strong> Two tiers ({TIERS[0].name} and {TIERS[1].name}),
-        billed monthly, quarterly, annually, or as a 3-year prepaid term. Monthly plans cancel
+        billed monthly, quarterly or annually; {FOUNDING_TIERS.map((t) => t.name).join(" and ")} can
+        also be bought as a 3-year prepaid term. Monthly plans cancel
         anytime, effective at period end. Quarterly and annual prepaid terms are refundable
         within the first 14 days, then non-refundable. The <strong>{FOUNDING.label} 3-year
         plan is pay-today, non-cancellable, and non-refundable</strong> — it is limited to the

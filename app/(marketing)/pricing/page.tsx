@@ -6,155 +6,208 @@ import {
   TOPUP,
   POLICY,
   FOUNDING,
+  FOUNDING_TIERS,
   SHARED_FEATURES,
   LANGUAGES,
   VIDEO_RULES,
+  foundingLine,
 } from "@/lib/site";
+import { foundingView, money } from "@/lib/pricing";
+import { PlanCards } from "@/components/marketing/PlanCards";
+import { PricingIcon } from "@/components/marketing/PricingIcons";
+import { FoundingSpots } from "@/components/marketing/FoundingSpots";
 import styles from "./pricing.module.css";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: `Start free — no card. Solo $${TIERS[0].monthly}/mo for ${TIERS[0].videos} videos, Studio $${TIERS[1].monthly}/mo for ${TIERS[1].videos}. ${FOUNDING.label}: 3 years for $${TIERS[0].threeYear}.`,
+  description: `Start free — no card. ${TIERS[0].name} $${TIERS[0].monthly}/mo for ${TIERS[0].videos} videos, ${TIERS[1].name} $${TIERS[1].monthly}/mo for ${TIERS[1].videos}. ${FOUNDING.label}: ${foundingLine()}.`,
 };
 
-function perMonth(n: number, months: number) {
-  const v = n / months;
-  return v % 1 === 0 ? `$${v}` : `$${v.toFixed(2)}`;
-}
+/** The short facts that used to be one long paragraph. Each must stay true:
+ *  convex/allowance.ts (refill, top-ups), convex/billing.ts (pause). */
+const GOOD_TO_KNOW = [
+  { icon: "card", lead: "No card to start.", rest: "A card only appears when you subscribe." },
+  { icon: "refill", lead: "Videos refill every month", rest: "on the day you subscribed, however you pay. Unused ones don't roll over." },
+  { icon: "topup", lead: `Top-ups: +${TOPUP.videos} videos for $${TOPUP.price}.`, rest: "Used after your monthly videos, kept while your plan is active." },
+  { icon: "pause", lead: `Pause up to ${POLICY.pauseMaxDays} days,`, rest: "once every 30 days. Friday holds your posts and adds the days to your term." },
+  { icon: "product", lead: "One product per account.", rest: "Add a new one any time; Friday works on the newest." },
+  { icon: "slideshow", lead: "Slideshows post to TikTok only.", rest: "Every other format goes to both." },
+  { icon: "trash", lead: "Deleting a kept video doesn't give it back.", rest: "Skip in Picks instead." },
+] as const;
 
 export default function PricingPage() {
+  const multiFounding = FOUNDING_TIERS.length > 1;
   return (
     <div className="wrap">
       <header className={styles.head}>
         <p className="eyebrow">Pricing</p>
         <h1 className={`display ${styles.title}`}>Videos per month. That&apos;s the whole unit.</h1>
         <p className={styles.sub}>
-          Every plan gets every feature — all formats, both platforms, all {LANGUAGES.length}{" "}
-          languages. You&apos;re only choosing how many videos Friday makes for you.
+          Every plan has every feature. You only choose how many videos Friday makes for you.
         </p>
       </header>
 
-      <div className={styles.grid}>
-        {/* Free */}
-        <article className={styles.card}>
-          <h2 className={`display ${styles.tierName}`}>{FREE.name}</h2>
-          <p className={styles.priceRow}>
-            <span className={`display ${styles.price}`}>$0</span>
-          </p>
-          <ul className={styles.entitlements}>
-            <li>
-              <strong>{FREE.videosTotal}</strong> videos, once — they don&apos;t refill
-            </li>
-            <li>Unlimited previews in Picks</li>
-            <li>No card required</li>
-          </ul>
-          <div className={styles.spacer} />
-          <Link href="/signup" className="btn btn--ghost" style={{ width: "100%", fontSize: 15 }}>
-            Start free →
-          </Link>
-        </article>
+      <PlanCards />
 
-        {TIERS.map((t) => (
-          <article key={t.id} className={`${styles.card} ${t.highlight ? styles.flagship : ""}`}>
-            {t.highlight && <span className={`mono ${styles.badge}`}>MOST FRIDAY</span>}
-            <h2 className={`display ${styles.tierName}`}>{t.name}</h2>
-            <p className={styles.priceRow}>
-              <span className={`display ${styles.price}`}>${t.monthly}</span>
-              <span className={styles.unit}>/month</span>
-            </p>
-            <ul className={styles.entitlements}>
-              <li>
-                <strong>{t.videos}</strong> videos every month, any format
-              </li>
-              <li>Unlimited previews in Picks</li>
-              <li>
-                Top-ups: <strong>+{TOPUP.videos}</strong> videos for ${TOPUP.price}
-              </li>
-            </ul>
-            <p className={styles.termNote}>
-              Same {t.videos} videos a month whichever way you pay.
-            </p>
-            <div className={styles.terms}>
-              <div className={styles.termRow}>
-                <span>Quarterly</span>
-                <span className={`mono ${styles.termMath}`}>{perMonth(t.quarterly, 3)}/mo</span>
-                <span className={styles.termPrice}>${t.quarterly}</span>
-              </div>
-              <div className={styles.termRow}>
-                <span>Annual</span>
-                <span className={`mono ${styles.termMath}`}>{perMonth(t.annual, 12)}/mo</span>
-                <span className={styles.termPrice}>${t.annual}</span>
-              </div>
-              <div className={`${styles.termRow} ${styles.termFounding}`}>
-                <span>
-                  3 years <span className={`mono ${styles.foundingTag}`}>{FOUNDING.label.toUpperCase()}</span>
-                </span>
-                <span className={`mono ${styles.termMath}`}>{perMonth(t.threeYear, 36)}/mo</span>
-                <span className={styles.termPrice}>${t.threeYear} once</span>
-              </div>
+      {FOUNDING_TIERS.length > 0 && (
+        <section className={styles.founding} aria-labelledby="founding-title">
+          <div className={styles.foundingStory}>
+            <div className={styles.foundingTop}>
+              <span className={`mono ${styles.foundingPill}`}>
+                <PricingIcon name="spark" size={13} />
+                {FOUNDING.label.toUpperCase()}
+              </span>
+              <FoundingSpots className={`mono ${styles.spots}`} />
             </div>
-            <Link
-              href="/signup"
-              className={`btn ${t.highlight ? "btn--accent" : "btn--ghost"}`}
-              style={{ width: "100%", fontSize: 15 }}
-            >
-              Start {t.name} →
-            </Link>
-          </article>
-        ))}
-      </div>
-
-      <section className={`panel ${styles.included}`} aria-labelledby="what-counts">
-        <h2 id="what-counts" className={`mono ${styles.includedTitle}`}>WHAT COUNTS AS A VIDEO</h2>
-        <p className={styles.countsLead}>
-          Every time you give Friday your product&apos;s URL, it drafts{" "}
-          <strong>{VIDEO_RULES.picksPerBatch} picks</strong> as free previews. You only use a video
-          when you keep one.
-        </p>
-        <div className={styles.counts}>
-          <div>
-            <h3 className={`mono ${styles.countsHead}`}>USES 1 VIDEO</h3>
-            <ul className={styles.countsList} data-kind="uses">
-              {VIDEO_RULES.counts.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
+            <h2 id="founding-title" className={`display ${styles.foundingTitle}`}>
+              {multiFounding ? "3 years of Friday." : `3 years of ${FOUNDING_TIERS[0].name}.`} Pay once.
+            </h2>
+            <p className={styles.foundingLead}>
+              {multiFounding
+                ? "Lock in founding pricing for 36 months. No renewals, no price rises."
+                : `${FOUNDING_TIERS[0].videos} videos every month for ${FOUNDING.months} months: ${foundingView(FOUNDING_TIERS[0]).totalVideos.toLocaleString("en-US")} videos, every feature, no renewals.`}
+            </p>
+            <p className={`mono ${styles.foundingFine}`}>
+              Pay today · no cancellation · first {FOUNDING.cap} customers only
+            </p>
           </div>
-          <div>
-            <h3 className={`mono ${styles.countsHead}`}>FREE</h3>
-            <ul className={styles.countsList} data-kind="free">
-              {VIDEO_RULES.free.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
+
+          <div className={styles.foundingDeals}>
+            {FOUNDING_TIERS.map((t) => {
+              const f = foundingView(t);
+              return (
+                <div key={t.id} className={styles.deal}>
+                  {multiFounding && <p className={`mono ${styles.dealName}`}>{t.name.toUpperCase()} · {t.videos} A MONTH</p>}
+                  <p className={styles.dealPrice}>
+                    <span className="display">{money(f.price)}</span>
+                    <span className={styles.unit}>once</span>
+                  </p>
+                  <div className={styles.dealStats}>
+                    <span>
+                      <strong>{money(f.perMonth)}</strong>a month
+                    </span>
+                    <span>
+                      <strong>{f.perVideo}</strong>a video
+                    </span>
+                    <span>
+                      <strong>{money(f.save)}</strong>saved
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <Link href="/signup" className={`btn btn--accent ${styles.cta}`}>
+              Claim a founding spot →
+            </Link>
+            <p className={styles.dealVs}>
+              Saved against paying {money(FOUNDING_TIERS[0].monthly)} a month for {FOUNDING.months} months.
+            </p>
+          </div>
+        </section>
+      )}
+
+      <section className={styles.section} aria-labelledby="what-counts">
+        <div className={styles.sectionHead}>
+          <h2 id="what-counts" className={`display ${styles.sectionTitle}`}>
+            You only pay for the videos you keep.
+          </h2>
+          <p className={styles.sectionSub}>
+            Each time, Friday drafts {VIDEO_RULES.picksPerBatch} picks for you to preview. Free.
+          </p>
+        </div>
+        <div className={styles.rules}>
+          <div className={styles.ruleCol} data-kind="uses">
+            <p className={`mono ${styles.ruleHead}`}>
+              <span className={styles.ruleCoin}>1</span>USES ONE VIDEO
+            </p>
+            {VIDEO_RULES.counts.map((r) => (
+              <div key={r.key} className={styles.rule}>
+                <span className={styles.ruleIcon}>
+                  <PricingIcon name={r.key} />
+                </span>
+                <span>
+                  <strong>{r.title}</strong>
+                  <span className={styles.ruleLine}>{r.line}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className={styles.ruleCol} data-kind="free">
+            <p className={`mono ${styles.ruleHead}`}>
+              <span className={styles.ruleCoin}>0</span>FREE
+            </p>
+            {VIDEO_RULES.free.map((r) => (
+              <div key={r.key} className={styles.rule}>
+                <span className={styles.ruleIcon}>
+                  <PricingIcon name={r.key} />
+                </span>
+                <span>
+                  <strong>{r.title}</strong>
+                  <span className={styles.ruleLine}>{r.line}</span>
+                </span>
+              </div>
+            ))}
           </div>
         </div>
-        <p className={styles.fine}>
-          Example: on {TIERS[0].name} you keep {TIERS[0].videos - 4} picks in English and add 2 of
-          them in Spanish and 2 in Hindi — that&apos;s {TIERS[0].videos} videos, your whole month.{" "}
-          {VIDEO_RULES.note}
-        </p>
       </section>
 
-      <section className={`panel ${styles.included}`}>
-        <h2 className={`mono ${styles.includedTitle}`}>EVERY PLAN INCLUDES</h2>
-        <ul className={styles.features}>
+      <section className={styles.section} aria-labelledby="included">
+        <div className={styles.sectionHead}>
+          <h2 id="included" className={`display ${styles.sectionTitle}`}>
+            Every plan gets everything.
+          </h2>
+          <p className={styles.sectionSub}>Free included. No feature sits behind a bigger plan.</p>
+        </div>
+        <div className={styles.tiles}>
           {SHARED_FEATURES.map((f) => (
-            <li key={f}>{f}</li>
+            <div key={f.key} className={styles.tile} data-wide={f.key === "languages" || undefined}>
+              <span className={styles.tileIcon}>
+                <PricingIcon name={f.key} />
+              </span>
+              <p className={styles.tileTitle}>{f.title}</p>
+              <p className={styles.tileLine}>{f.line}</p>
+              {f.key === "languages" && (
+                <div className={styles.langs} aria-label={`${LANGUAGES.length} languages`}>
+                  {LANGUAGES.map((l) => (
+                    <span key={l.code} className={styles.lang} lang={l.code} title={l.name}>
+                      {l.native}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={styles.section} aria-labelledby="good-to-know">
+        <div className={styles.sectionHead}>
+          <h2 id="good-to-know" className={`display ${styles.sectionTitle}`}>
+            Good to know
+          </h2>
+        </div>
+        <ul className={styles.facts}>
+          {GOOD_TO_KNOW.map((g) => (
+            <li key={g.icon} className={styles.fact}>
+              <span className={styles.factIcon}>
+                <PricingIcon name={g.icon} size={19} />
+              </span>
+              <span>
+                <strong>{g.lead}</strong> {g.rest}
+              </span>
+            </li>
           ))}
         </ul>
-        <p className={styles.langs}>{LANGUAGES.map((l) => l.name).join(" · ")}</p>
-        <p className={styles.fine}>
-          <strong>Start free, no card</strong> — a card only appears when you subscribe. Paid
-          plans refill every month on the day you subscribed, whether you pay monthly, quarterly,
-          annually or for 3 years; unused videos don&apos;t roll over. Need more, add{" "}
-          <strong>+{TOPUP.videos} videos for ${TOPUP.price}</strong> on any paid plan — top-ups are
-          used after your monthly videos and don&apos;t expire while your plan is active. One
-          product per account. Slideshows post to TikTok only. The 3-year {FOUNDING.label} plan is
-          pay-today, no cancellation, first {FOUNDING.cap} customers only. Pause any paid plan
-          for up to {POLICY.pauseMaxDays} days, once every 30 days — Friday holds your posts and
-          the paused days are added to your term.
+      </section>
+
+      <section className={styles.closer}>
+        <p className={`display ${styles.closerTitle}`}>Try Friday on your product.</p>
+        <p className={styles.sectionSub}>
+          {FREE.videosTotal} videos free. No card.
         </p>
+        <Link href="/signup" className="btn btn--accent">
+          Start free →
+        </Link>
       </section>
     </div>
   );

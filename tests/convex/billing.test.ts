@@ -215,7 +215,9 @@ describe("checkout guards", () => {
       }
     });
     vi.stubGlobal("fetch", vi.fn());
-    await expect(t.withIdentity({ subject: CLERK_ID }).action(api.billing.startCheckout, { lookupKey: "solo_founding_3y" })).rejects.toThrow(/founding_full/);
+    await expect(t.withIdentity({ subject: CLERK_ID }).action(api.billing.startCheckout, { lookupKey: "studio_founding_3y" })).rejects.toThrow(/founding_full/);
+    // Solo has no founding plan since 10 Dec 2026: its old key is unknown.
+    await expect(t.withIdentity({ subject: CLERK_ID }).action(api.billing.startCheckout, { lookupKey: "solo_founding_3y" })).rejects.toThrow(/unknown/);
     expect(await t.query(api.billing.foundingSpotsLeft, {})).toEqual({ cap: 200, left: 0 });
   });
 

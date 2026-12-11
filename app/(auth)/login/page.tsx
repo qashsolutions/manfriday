@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SignIn } from "@clerk/nextjs";
 import { AuthVisual } from "@/components/marketing/AuthVisual";
 import { FoundingSpots } from "@/components/marketing/FoundingSpots";
-import { FREE, FOUNDING, LANGUAGES, TIERS } from "@/lib/site";
+import { FREE, FOUNDING, LANGUAGES, foundingLine } from "@/lib/site";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import styles from "../auth.module.css";
 
@@ -21,7 +21,6 @@ const PROOF = [
 ] as const;
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [solo] = TIERS;
   // Came here from a protected page? Go back to it, not to the default.
   const wanted = safeRedirectPath((await searchParams).redirect_url);
   return (
@@ -45,7 +44,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
         <p className={`mono ${styles.founding}`}>
           <span className={styles.dot} />
-          {FOUNDING.label.toUpperCase()} · 3 YEARS FROM ${solo.threeYear}{" "}
+          {FOUNDING.label.toUpperCase()} · {foundingLine().toUpperCase()}{" "}
           <FoundingSpots separator />
         </p>
       </section>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { TIERS, FOUNDING, SHARED_FEATURES } from "@/lib/site";
+import { TIERS, FOUNDING, FOUNDING_TIERS, SHARED_FEATURES } from "@/lib/site";
+import { foundingView, money } from "@/lib/pricing";
 import styles from "./FoundingOffer.module.css";
 import { FoundingSpots } from "./FoundingSpots";
 
@@ -11,8 +12,13 @@ function Check() {
   );
 }
 
+/** The landing page's founding offer. Follows lib/site.ts: Studio only, $500
+ *  for 3 years since 10 Dec 2026; lists each tier if more carry one. */
 export function FoundingOffer() {
-  const [solo, studio] = TIERS;
+  if (FOUNDING_TIERS.length === 0) return null;
+  const [solo] = TIERS;
+  const [first] = FOUNDING_TIERS;
+  const f = foundingView(first);
   return (
     <section className={styles.section} id="founding">
       <div className={`wrap ${styles.inner}`}>
@@ -22,20 +28,23 @@ export function FoundingOffer() {
             <FoundingSpots className={`mono ${styles.spots}`} />
           </div>
           <div className={styles.priceRow}>
-            <span className={`display ${styles.price}`}>${solo.threeYear}</span>
+            <span className={`display ${styles.price}`}>{money(first.threeYear)}</span>
             <span className={styles.priceNote}>
-              once — <strong>3 full years</strong> of Friday · Studio tier ${studio.threeYear}
+              once — <strong>3 full years</strong> of {first.name}
+              {FOUNDING_TIERS.slice(1).map((t) => ` · ${t.name} ${money(t.threeYear)}`).join("")}
             </span>
           </div>
           <p className={`mono ${styles.fine}`}>
-            {solo.name}: {solo.videos} videos every month for 36 months · {studio.name}:{" "}
-            {studio.videos} a month
+            {first.videos} videos every month for {FOUNDING.months} months · {money(f.perMonth)} a month ·{" "}
+            {f.perVideo} a video
           </p>
           <ul className={styles.features}>
-            {SHARED_FEATURES.map((f) => (
-              <li key={f}>
+            {SHARED_FEATURES.map((x) => (
+              <li key={x.key}>
                 <Check />
-                {f}
+                <span>
+                  <strong>{x.title}.</strong> {x.line}
+                </span>
               </li>
             ))}
           </ul>
