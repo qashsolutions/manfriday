@@ -65,12 +65,12 @@ export default function PicksPage() {
       setFirstKeep(first);
       setAlsoIn({ id: c.id, language: c.language, languageStyle: c.languageStyle, hook: hookOf(c.slots) });
     } else if (first) {
-      router.push("/ready");
+      router.push("/ready?from=keep");
     }
   };
   const closeAlsoIn = () => {
     setAlsoIn(null);
-    if (firstKeep) router.push("/ready");
+    if (firstKeep) router.push("/ready?from=keep");
   };
 
   useEffect(() => {

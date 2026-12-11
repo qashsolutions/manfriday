@@ -94,6 +94,7 @@ export default function OnboardingPage() {
             of: 3,
             fraction,
           }}
+          productUrl={request!.url}
           onDone={closeGoals}
         />
       </div>

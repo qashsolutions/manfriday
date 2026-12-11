@@ -6,6 +6,7 @@ deterministic.
 """
 from __future__ import annotations
 
+import re
 from typing import List, Optional
 
 import anthropic
@@ -50,7 +51,9 @@ def synthesize_brief(scraped: ScrapeResult, library_niches: list[str] | None = N
             "content and produce a precise, unhyped brief. The niche must be a "
             "short-form content niche where this product's buyers actually scroll. "
             "Choose the language the product's PRIMARY audience consumes content in. "
-            "Facts must be stated on the site; never invent numbers."
+            "Facts must be stated on the site; never invent numbers. The one-liner "
+            "and audience use only what the site says: never add platforms, "
+            "channels, integrations or customers the text doesn't name."
         ),
         messages=[
             {
@@ -73,4 +76,45 @@ def synthesize_brief(scraped: ScrapeResult, library_niches: list[str] | None = N
     if brief.trend_niche not in (library_niches or []):
         brief.trend_niche = "none"
     brief.facts = [f.strip()[:160] for f in brief.facts if f.strip()][:12]
+    source = " ".join([scraped.title or "", scraped.description or "", scraped.text or ""])
+    brief.one_liner = drop_unstated_platforms(brief.one_liner, source)
     return brief, max(cost_cents, 1)
+
+
+# Platforms a one-liner may name only when the site does (10 Dec 2026: the brief
+# for a TikTok + Shorts product said "TikTok and Reels"; slot-fill then repeats
+# it in videos). Longest names first; each with the words that count as stated.
+_PLATFORMS: list[tuple[str, tuple[str, ...]]] = [
+    ("Instagram Reels", ("instagram", "reels")),
+    ("YouTube Shorts", ("youtube", "shorts")),
+    ("Reels", ("reels", "instagram")),
+    ("Instagram", ("instagram",)),
+    ("Shorts", ("shorts", "youtube")),
+    ("YouTube", ("youtube",)),
+    ("TikTok", ("tiktok", "tik tok")),
+    ("LinkedIn", ("linkedin",)),
+    ("Facebook", ("facebook",)),
+    ("Snapchat", ("snapchat",)),
+    ("Pinterest", ("pinterest",)),
+    ("Twitter", ("twitter",)),
+]
+
+
+def drop_unstated_platforms(line: str, source: str) -> str:
+    """Remove platform names the site never mentions from a one-liner.
+    "TikTok and Reels" → "TikTok"; a platform standing alone becomes
+    "social media". Deterministic; the founder can still edit the brief."""
+    stated = source.lower()
+    out = line
+    for name, words in _PLATFORMS:
+        if any(w in stated for w in words) or not re.search(rf"\b{re.escape(name)}\b", out):
+            continue
+        n = re.escape(name)
+        # In a list: take it out with its joining word.
+        new = re.sub(rf",?\s+(?:and|or|&)\s+{n}\b|,\s*{n}\b", "", out, count=1)
+        if new == out:
+            new = re.sub(rf"\b{n}\s*(?:,|and|or|&)\s+", "", out, count=1)
+        if new == out:
+            new = re.sub(rf"\b{n}\b", "social media", out, count=1)
+        out = new
+    return re.sub(r"\s{2,}", " ", out).strip()

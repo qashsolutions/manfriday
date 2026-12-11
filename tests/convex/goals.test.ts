@@ -330,6 +330,51 @@ describe("what the worker is told", () => {
 });
 
 describe("Today", () => {
+  test("yesterday's numbers and the picks count are about the current product, not earlier ones", async () => {
+    const t = harness();
+    const s = await seed(t); // "Demo": the earlier product
+    const now = Date.now();
+    const yesterdayNoon = now - 24 * 60 * 60 * 1000;
+    // A product's posted video: a YouTube upload with views, and one click yesterday.
+    const posted = async (brandId: Id<"brands">, views: number) =>
+      t.run(async (ctx) => {
+        const conceptId = await ctx.db.insert("concepts", {
+          userId: s.userId, brandId, templateId: s.templateId, briefVersion: 1, specVersion: 1, language: "en",
+          status: "rendered", slots: { hook: `${views}` }, batchId: `b-${views}`, costCents: 6,
+        });
+        const postId = await ctx.db.insert("posts", { userId: s.userId, conceptId, publishAt: now - 3 * 24 * 60 * 60 * 1000, captionByPlatform: {}, approvedAt: now - 4 * 24 * 60 * 60 * 1000 });
+        const pub = await ctx.db.insert("publications", { postId, accountId: s.youtube, platform: "youtube", status: "live", publishAt: now - 3 * 24 * 60 * 60 * 1000, attempts: 1, idempotencyKey: `k-${views}` });
+        await ctx.db.insert("metrics", { publicationId: pub, capturedAt: now - 1000, views, likes: 0, comments: 0, shares: 0 });
+        const linkId = await ctx.db.insert("trackedLinks", { postId, slug: `s${views}`, targetUrl: "https://example.com" });
+        await ctx.db.insert("linkClicks", { linkId, clickedAt: yesterdayNoon });
+      });
+    const pick = (brandId: Id<"brands">, n: number) =>
+      t.run(async (ctx) => {
+        for (let i = 0; i < n; i++)
+          await ctx.db.insert("concepts", {
+            userId: s.userId, brandId, templateId: s.templateId, briefVersion: 1, specVersion: 1, language: "en",
+            status: "preview_ready", slots: { hook: "p" }, batchId: `p-${brandId}`, costCents: 0,
+          });
+      });
+    await posted(s.brandId, 500);
+    await pick(s.brandId, 4);
+    const current = await t.run((ctx) =>
+      ctx.db.insert("brands", {
+        userId: s.userId, url: "https://new.example.com", name: "New", oneLiner: "x", audience: [], tone: [], niche: "solo-saas",
+        language: "en", screenshotIds: [], status: "ready", briefVersion: 1,
+      }),
+    );
+    await posted(current, 7);
+    await pick(current, 2);
+
+    const today = await me(t).query(api.today.myToday, {});
+    if (!today || !today.brand) throw new Error("no Today");
+    expect(today.brand.name).toBe("New");
+    expect(today.picks.count).toBe(2);
+    expect(today.yesterday.youtubeViews).toBe(7);
+    expect(today.yesterday.visits).toBe(1);
+  });
+
   test("no product yet: says so (the page sends the founder to their first day)", async () => {
     const t = harness();
     await t.run((ctx) =>

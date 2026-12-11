@@ -260,7 +260,7 @@ export default function TodayPage() {
               {data.picks.count > 0 ? (
                 <>
                   <p className={styles.postHook}>
-                    {data.picks.count} new {data.picks.count === 1 ? "pick" : "picks"}
+                    {data.picks.count} new {data.picks.count === 1 ? "pick" : "picks"} for {data.brand.name}
                   </p>
                   {(data.picks.busy || drafting) && (
                     <p className={app.statusLine}>

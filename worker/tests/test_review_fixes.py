@@ -83,3 +83,17 @@ def test_cached_briefs_without_new_fields_still_load():
     assert b.facts == [] and b.trend_niche is None
     b2 = Brief(name="x", one_liner="y", audience=["a"], tone=["t"], niche="edtech", language="en", facts=["f"], trend_niche=None)
     assert b2.facts == ["f"]
+
+
+def test_brief_never_names_a_platform_the_site_does_not():
+    # Live 10 Dec 2026: a TikTok + YouTube Shorts product's brief said "TikTok and Reels".
+    from pipeline.brief import drop_unstated_platforms as drop
+
+    site = "Friday posts to TikTok and YouTube Shorts at the time you approve."
+    assert drop("Drafts short videos to post to TikTok and Reels.", site) == "Drafts short videos to post to TikTok."
+    assert drop("Post to Reels and TikTok daily", site) == "Post to TikTok daily"
+    assert drop("Post to TikTok, Instagram Reels and YouTube Shorts", site) == "Post to TikTok and YouTube Shorts"
+    assert drop("Share clips on Instagram", site) == "Share clips on social media"
+    # Named on the site: kept as written.
+    assert drop("Post to TikTok and Reels", "Instagram Reels and TikTok") == "Post to TikTok and Reels"
+    assert drop("A to-do app for teams", site) == "A to-do app for teams"

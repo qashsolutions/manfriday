@@ -11,6 +11,7 @@ import {
   landingFor,
   launchDayFor,
   shortDay,
+  shortUrl,
   toggleGoal,
   type GoalKey,
   type LaunchWhen,
@@ -21,6 +22,8 @@ import styles from "./Goals.module.css";
 type Props = {
   /** Friday's work, still going above the question. */
   progress: { label: string; step: number; of: number; fraction: number };
+  /** The address Friday is reading: named in the summary until the brief exists. */
+  productUrl?: string;
   onDone: () => void;
 };
 
@@ -28,7 +31,7 @@ type Props = {
  *  the site and drafts, so ranking goals adds no wait. Tap up to three, most
  *  important first; tap again to remove. Skippable; Settings › What you want
  *  changes it later. Picks made before the brand exists are saved when it does. */
-export function GoalCards({ progress, onDone }: Props) {
+export function GoalCards({ progress, productUrl, onDone }: Props) {
   const mine = useQuery(api.goals.mine);
   const setGoals = useMutation(api.goals.setGoals);
   const setLaunch = useMutation(api.goals.setLaunch);
@@ -72,9 +75,11 @@ export function GoalCards({ progress, onDone }: Props) {
   const effects = goalEffects(
     {
       goals: picked,
-      product: mine?.product ?? "your product",
+      // Before the brief exists: the address being read, and no claims about it.
+      product: mine?.product ?? (productUrl ? shortUrl(productUrl).split("/")[0] : "your product"),
+      briefRead: !!mine,
       free: mine?.free ?? false,
-      landingUrl: mine ? landingFor({ url: mine.productUrl, goals: picked, siteLinks: mine.siteLinks }) : "your site",
+      landingUrl: mine ? landingFor({ url: mine.productUrl, goals: picked, siteLinks: mine.siteLinks }) : (productUrl ?? "your site"),
       launchDay,
       launchWhen: when ?? undefined,
       todayKey,

@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -14,6 +15,13 @@ import styles from "@/components/app/Goals.module.css";
  *  secure the account (passkey or 2FA, the gate every connect enforces, D4),
  *  connect where you post, and optionally the website in the TikTok bio.
  *  Each step reuses the Settings control that does the same job. */
+/** Right after a keep ("?from=keep"), the page says so; opened from Today or
+ *  the menu, it doesn't claim a render that isn't happening. */
+function KeptLine() {
+  const fromKeep = useSearchParams().get("from") === "keep";
+  return fromKeep ? <p className="eyebrow">Kept · Friday is rendering it</p> : null;
+}
+
 export default function ReadyPage() {
   const { user, isLoaded } = useUser();
   const clerk = useClerk();
@@ -46,7 +54,9 @@ export default function ReadyPage() {
     <div className={app.wrap}>
       <div className={styles.ready}>
         <div className={styles.head}>
-          <p className="eyebrow">Kept · Friday is rendering it</p>
+          <Suspense fallback={null}>
+            <KeptLine />
+          </Suspense>
           <h1 className={styles.question}>Get ready to post</h1>
           <p className={styles.hint}>About two minutes. Step 3 is optional: it lets TikTok viewers reach {product} with one tap.</p>
         </div>

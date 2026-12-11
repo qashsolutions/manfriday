@@ -69,6 +69,9 @@ export const myToday = query({
       if (!concepts.has(id)) concepts.set(id, await ctx.db.get("concepts", id));
       return concepts.get(id) ?? null;
     };
+    // Yesterday's numbers and the picks count are about the current product.
+    // (What needs the founder today stays account-wide: nothing waiting is hidden.)
+    const forThisProduct = async (p: Doc<"posts">) => (await conceptOf(p.conceptId))?.brandId === brand._id;
     const pubsOf = new Map<string, Doc<"publications">[]>();
     const linkOf = new Map<string, Doc<"trackedLinks"> | null>();
     for (const p of posts) {
@@ -135,7 +138,7 @@ export const myToday = query({
     // The 40 newest posts: older videos rarely draw clicks, and each link costs two reads.
     for (const p of recent.slice(0, 40)) {
       const link = linkOf.get(p._id);
-      if (!link) continue;
+      if (!link || !(await forThisProduct(p))) continue;
       const y = await clicksBetween(ctx, link._id, yesterdayStart, todayStart);
       visitsBefore += await clicksBetween(ctx, link._id, dayBeforeStart, yesterdayStart);
       visits += y;
@@ -157,6 +160,7 @@ export const myToday = query({
     const signups = signupRows.filter((r) => r._creationTime >= yesterdayStart && r._creationTime < todayStart).length;
     let youtubeViews = 0;
     for (const p of recent.slice(0, 50)) {
+      if (!(await forThisProduct(p))) continue;
       for (const pub of pubsOf.get(p._id) ?? []) {
         if (pub.platform !== "youtube") continue;
         const latest = await ctx.db
@@ -211,24 +215,29 @@ export const myToday = query({
     }
 
     // ── fresh picks ──
-    const fresh = await ctx.db
-      .query("concepts")
-      .withIndex("by_userId_and_status", (q) => q.eq("userId", userId).eq("status", "preview_ready"))
-      .take(30);
+    const fresh = (
+      await ctx.db
+        .query("concepts")
+        .withIndex("by_userId_and_status", (q) => q.eq("userId", userId).eq("status", "preview_ready"))
+        .order("desc")
+        .take(100)
+    ).filter((c) => c.brandId === brand._id);
     const weights = patternWeights(goals);
     let forGoals = 0;
     const languages = new Set<string>();
+    const templates = new Map<string, Doc<"trendTemplates"> | null>();
     for (const c of fresh) {
       if (c.language !== brand.language) languages.add(c.language);
-      const t = await ctx.db.get("trendTemplates", c.templateId);
+      if (!templates.has(c.templateId)) templates.set(c.templateId, await ctx.db.get("trendTemplates", c.templateId));
+      const t = templates.get(c.templateId);
       if ((t && (weights[t.hookPattern] ?? 0) > 0) || (c.launchRole && goals.includes("launch"))) forGoals += 1;
     }
     const drafting = (
       await ctx.db
         .query("concepts")
         .withIndex("by_userId_and_status", (q) => q.eq("userId", userId).eq("status", "draft"))
-        .take(30)
-    ).length;
+        .take(100)
+    ).filter((c) => c.brandId === brand._id).length;
 
     // ── getting ready to post ──
     const accounts = await ctx.db.query("socialAccounts").withIndex("by_userId", (q) => q.eq("userId", userId)).take(10);

@@ -290,6 +290,9 @@ export function saysFree(facts: readonly string[] | null | undefined): boolean {
 export type EffectsInput = {
   goals: readonly GoalKey[];
   product: string;
+  /** False while Friday is still reading the site: no brief yet, so nothing
+   *  is claimed about a free plan or a sign-up page. Default true. */
+  briefRead?: boolean;
   free: boolean;
   landingUrl: string;
   launchDay?: string;
@@ -319,11 +322,19 @@ export function goalEffects(i: EffectsInput, dayLabel: (dayKey: string) => strin
       : "the videos your goals call for";
     out.push({ title: `Pick ${what} first`, detail: "Your next ten picks are written for your goals. The ones already drafted are sorted by them." });
   }
-  if (has("firstUsers")) out.push({ title: `End every video on “${endingLine(i.product, i.free)}”`, detail: i.free ? "Your site says there is a free way in." : "Your brief doesn’t mention a free plan, so Friday leaves “free” out." });
-  out.push({
-    title: `Viewers land on ${shortUrl(i.landingUrl)}`,
-    detail: top ? "Set by your top goal. Clicks still count per video." : "Your product’s address. Clicks count per video.",
-  });
+  const read = i.briefRead !== false;
+  if (has("firstUsers")) {
+    out.push(
+      !read
+        ? { title: `End every video on “Try ${i.product}”`, detail: "Friday adds “free” only if your site says there is a free way in." }
+        : { title: `End every video on “${endingLine(i.product, i.free)}”`, detail: i.free ? "Your site says there is a free way in." : "Your brief doesn’t mention a free plan, so Friday leaves “free” out." },
+    );
+  }
+  out.push(
+    !read
+      ? { title: `Viewers land on ${shortUrl(i.landingUrl)}`, detail: top ? "Or its sign-up or pricing page, if Friday finds one there. Clicks count per video." : "Clicks count per video." }
+      : { title: `Viewers land on ${shortUrl(i.landingUrl)}`, detail: top ? "Set by your top goal. Clicks still count per video." : "Your product’s address. Clicks count per video." },
+  );
   if (has("launch")) {
     const run = launchRun(i.launchDay, i.todayKey);
     if (run.length > 0) {

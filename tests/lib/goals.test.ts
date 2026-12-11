@@ -186,3 +186,17 @@ describe("Picks order (goalOrder)", () => {
     expect(out.map((c) => c._id)).toEqual(["teaser", "reveal", "demo", "demoShape", "plain"]);
   });
 });
+
+describe("the onboarding summary before Friday has read the site", () => {
+  test("claims nothing about a free plan or a sign-up page; names the address being read", async () => {
+    const { goalEffects } = await import("../../lib/goals");
+    const base = { goals: ["firstUsers"] as const, product: "acme.io", free: false, landingUrl: "https://acme.io", todayKey: "2026-12-10", marketNames: [], hasPresenter: false, postMinutes: 1050 };
+    const before = goalEffects({ ...base, briefRead: false }, (d) => d);
+    expect(before.map((e) => e.title)).toContain("End every video on “Try acme.io”");
+    expect(before.map((e) => e.detail).join(" ")).not.toMatch(/doesn’t mention a free plan|Set by your top goal/);
+    expect(before.find((e) => e.title.startsWith("Viewers land"))?.detail).toMatch(/if Friday finds one/);
+    const after = goalEffects({ ...base, product: "Acme" }, (d) => d);
+    expect(after.map((e) => e.detail).join(" ")).toMatch(/doesn’t mention a free plan/);
+  });
+});
+
