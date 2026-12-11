@@ -36,7 +36,7 @@ export type Tier = {
   monthly: number;
   quarterly: number;
   annual: number;
-  /** Founding 200 only: pay today, no cancellation. null = this tier has no
+  /** Founding only: three years paid today (leaving early: convex/leave.ts). null = this tier has no
    *  founding plan (10 Dec 2026, user: Studio only, $500 for 3 years). */
   threeYear: number | null;
   videos: number; // rendered videos per month, any format mix
@@ -68,8 +68,9 @@ export const TIERS: readonly Tier[] = [
 
 export const TOPUP = { videos: 10, price: 5 } as const;
 
-/** The 3-year deal is scoped to the first N customers, pay-today, non-cancellable. */
-export const FOUNDING = { cap: 200, label: "Founding 200", months: 36 } as const;
+/** The 3-year deal: first N customers (100 since 10 Dec 2026, user), paid today.
+ *  Leaving early follows convex/leave.ts. */
+export const FOUNDING = { cap: 100, label: "Founding 100", months: 36 } as const;
 
 /** The tiers that carry a founding plan, in TIERS order. */
 export const FOUNDING_TIERS = TIERS.filter((t): t is Tier & { threeYear: number } => t.threeYear !== null);

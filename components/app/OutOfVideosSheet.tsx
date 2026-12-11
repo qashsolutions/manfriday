@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { atZero } from "@/lib/billing-copy";
+import { FOUNDING } from "@/lib/site";
 import { useBilling } from "./useBilling";
 import styles from "./OutOfVideosSheet.module.css";
 
@@ -34,7 +35,7 @@ export function OutOfVideosSheet({ reason, onClose }: { reason: string; onClose:
         </div>
         {error && <p className={styles.error}>{error}</p>}
         <p className={styles.fine}>
-          Quarterly, annual and Founding 200 prices are in <Link href="/settings#s-plan">Settings</Link>.
+          Quarterly, annual and {FOUNDING.label} prices are in <Link href="/settings#s-plan">Settings</Link>.
         </p>
         <button type="button" className={styles.close} onClick={onClose}>
           Not now, keep browsing

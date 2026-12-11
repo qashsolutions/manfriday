@@ -1,5 +1,6 @@
-/** Billing (M4): Stripe Checkout for plans, Founding 200 and top-ups; the Stripe
- *  billing portal for card/invoices/cancel/plan changes; pause; and the webhook
+/** Billing (M4): Stripe Checkout for plans, the Founding deal and top-ups; the Stripe
+ *  billing portal for card/invoices/cancel/plan changes; pause; leaving early
+ *  and moving up (convex/leave.ts); and the webhook
  *  handlers that are the ONLY writers of a user's plan.
  *
  *  Prices are fetched by lookup key (lib/billing-catalog.ts), so the same code
@@ -15,8 +16,9 @@ import { SIGNED_OUT, currentUserId } from "./users";
 import { addMonths, meter, standing } from "./allowance";
 import { stripeCall } from "./stripeApi";
 import { slideBackAfterPause, slideForPause } from "./publishing";
-import { FOUNDING, POLICY, TOPUP } from "../lib/site";
+import { FOUNDING, FOUNDING_TIERS, POLICY, TOPUP } from "../lib/site";
 import { CATALOG } from "../lib/billing-catalog";
+import { allocateRefund, leaveQuote, pausedWithin, tierAt, unusedCents, type LeaveQuote, type Step, type TierId } from "./leave";
 
 const DAY = 24 * 60 * 60 * 1000;
 const PAUSE_COOLDOWN_DAYS = 30;
@@ -52,7 +54,7 @@ async function foundingTaken(ctx: QueryCtx | MutationCtx): Promise<number> {
   return rows.length;
 }
 
-/** Public: the live Founding 200 counter for the marketing pages. */
+/** Public: the live Founding spots counter for the marketing pages. */
 export const foundingSpotsLeft = query({
   args: {},
   handler: async (ctx: QueryCtx) => {
@@ -86,6 +88,9 @@ export const myBilling = query({
       pauseAvailableAt: m.standing === "paid" && now < cooldownEnds ? cooldownEnds : null,
       canManage: !!user.stripeCustomerId,
       guestEndsAt: user.guestExpiresAt ?? null,
+      leaving: !!user.leavingAt,
+      leftAt: user.leftAt ?? null,
+      leftRefundCents: user.leftRefundCents ?? null,
     };
   },
 });
@@ -94,6 +99,260 @@ export const billingUser = internalQuery({
   args: { clerkId: v.string() },
   handler: async (ctx: QueryCtx, args) => {
     return await ctx.db.query("users").withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId)).unique();
+  },
+});
+
+// ── money on the current plan (for leaving early and moving up) ──────────
+
+type Payment = { id: string; cents: number; at: number };
+type TermMoney = { subscriptionId: string; end: number; paidCents: number; payments: Payment[]; scheduleId: string | null };
+
+const idOf = (x: unknown): string | undefined =>
+  typeof x === "string" ? x : typeof (x as any)?.id === "string" ? (x as any).id : undefined;
+
+/** What a subscription's current term cost, from Stripe: its paid invoices since
+ *  the term began, and the card payments behind them (refundable by id). `end`
+ *  is the next renewal — after a pause, the end of the paused-over trial. */
+async function termMoney(subscriptionId: string, termStartsAt: number): Promise<TermMoney> {
+  const key = env.STRIPE_SECRET_KEY;
+  const sub = await stripeCall(key, "GET", `/subscriptions/${subscriptionId}`);
+  const item = sub.items?.data?.[0];
+  const endSec: number = item?.current_period_end ?? sub.current_period_end ?? 0;
+  const invoices = await stripeCall(key, "GET", "/invoices", {
+    subscription: subscriptionId,
+    status: "paid",
+    created: { gte: Math.floor(termStartsAt / 1000) - 600 },
+    limit: 20,
+  });
+  const payments: Payment[] = [];
+  for (const inv of invoices.data ?? []) {
+    if (!inv.amount_paid) continue;
+    const paid = await stripeCall(key, "GET", "/invoice_payments", { invoice: inv.id, status: "paid", limit: 10 });
+    for (const p of paid.data ?? []) {
+      const pi = p.payment?.type === "payment_intent" ? idOf(p.payment.payment_intent) : undefined;
+      if (pi && p.amount_paid > 0) payments.push({ id: pi, cents: p.amount_paid, at: (inv.created ?? 0) * 1000 });
+    }
+  }
+  return {
+    subscriptionId,
+    end: endSec * 1000,
+    paidCents: payments.reduce((s, p) => s + p.cents, 0),
+    payments,
+    scheduleId: idOf(sub.schedule) ?? null,
+  };
+}
+
+/** The tier steps from `since` on: the tier in force then, and each change after. */
+function stepsSince(user: Doc<"users">, since: number): Step[] {
+  const log: Step[] = user.planLog ?? [];
+  const first: TierId = log.length ? tierAt(log, since) : (user.tier ?? "studio");
+  return [{ at: since, tier: first }, ...log.filter((s) => s.at > since)];
+}
+
+function pausedMs(user: Doc<"users">, start: number, now: number): number {
+  return pausedWithin(start, now, user.lastPauseStartedAt, user.pausedUntil);
+}
+
+type LeavePlan = {
+  quote: LeaveQuote;
+  kind: "plan" | "founding";
+  endsAt: number | null;
+  /** Card payments a refund may come from, and the key that makes a retried refund safe. */
+  payments: () => Promise<Payment[]>;
+  termKey: string;
+  subscriptionId: string | null;
+  scheduleId: string | null;
+};
+
+/** Leaving early: what it costs and gives back (convex/leave.ts). Founding is
+ *  computed from what Convex holds; a 3-month or yearly plan from Stripe.
+ *  Monthly plans aren't left this way: they stop at the end of the month. */
+async function leavePlanFor(user: Doc<"users">, now: number, money?: TermMoney): Promise<LeavePlan | null> {
+  if (standing(user, now) !== "paid") return null;
+  if (user.term === "threeYear") {
+    const f = user.founding;
+    if (!f) return null; // bought before 10 Dec 2026: settled by hand
+    const start = f.from?.termStartsAt ?? f.paidAt;
+    const steps: Step[] = [...(f.from?.steps ?? []), { at: f.paidAt, tier: f.tier }];
+    const quote = leaveQuote({ paidCents: f.cents + (f.from?.termCents ?? 0), start, now, steps, pausedMs: pausedMs(user, start, now) });
+    return {
+      quote,
+      kind: "founding",
+      endsAt: user.accessEndsAt ?? null,
+      termKey: `f${f.paidAt}`,
+      subscriptionId: null,
+      scheduleId: null,
+      payments: async () => {
+        const own: Payment[] = f.paymentIntentId ? [{ id: f.paymentIntentId, cents: f.cents, at: f.paidAt }] : [];
+        const before = f.from ? (await termMoney(f.from.subscriptionId, f.from.termStartsAt)).payments : [];
+        return [...own, ...before];
+      },
+    };
+  }
+  if (user.term !== "quarterly" && user.term !== "annual") return null;
+  if (!user.stripeSubscriptionId || !user.termStartsAt) return null;
+  const m = money ?? (await termMoney(user.stripeSubscriptionId, user.termStartsAt));
+  const start = user.termStartsAt;
+  const quote = leaveQuote({ paidCents: m.paidCents, start, now, steps: stepsSince(user, start), pausedMs: pausedMs(user, start, now) });
+  return {
+    quote,
+    kind: "plan",
+    endsAt: m.end || null,
+    termKey: `s${start}`,
+    subscriptionId: m.subscriptionId,
+    scheduleId: m.scheduleId,
+    payments: async () => m.payments,
+  };
+}
+
+type MoveOption = { lookupKey: string; tier: TierId; priceCents: number; creditCents: number; payCents: number; termStartsAt: number; termCents: number; subscriptionId: string };
+
+/** Moving a subscriber up to Founding: the unused part of what they paid for
+ *  the current period comes off, at the price they paid (Stripe needs at least
+ *  50¢ left to charge). */
+async function moveOptions(user: Doc<"users">, now: number, cached?: TermMoney): Promise<MoveOption[]> {
+  if (standing(user, now) !== "paid" || user.term === "threeYear") return [];
+  if (!user.stripeSubscriptionId || !user.termStartsAt || FOUNDING_TIERS.length === 0) return [];
+  const money = cached ?? (await termMoney(user.stripeSubscriptionId, user.termStartsAt));
+  const unused = unusedCents({ paidCents: money.paidCents, start: user.termStartsAt, end: money.end, now });
+  return FOUNDING_TIERS.map((t) => {
+    const priceCents = Math.round(t.threeYear * 100);
+    const creditCents = Math.min(unused, priceCents - 50);
+    return {
+      lookupKey: `${t.id}_founding_3y`,
+      tier: t.id,
+      priceCents,
+      creditCents,
+      payCents: priceCents - creditCents,
+      termStartsAt: user.termStartsAt!,
+      termCents: money.paidCents,
+      subscriptionId: money.subscriptionId,
+    };
+  });
+}
+
+/** Settings › Plan: what leaving today gives back, and what moving to Founding costs. */
+export const planOptions = action({
+  args: {},
+  handler: async (ctx: ActionCtx): Promise<{
+    leave: { kind: "plan" | "founding"; months: number; owedCents: number; paidCents: number; backCents: number; lines: LeaveQuote["lines"]; endsAt: number | null } | null;
+    move: { lookupKey: string; tier: TierId; priceCents: number; creditCents: number; payCents: number }[];
+    spotsLeft: number;
+  }> => {
+    const user = await requireUser(ctx);
+    const now = Date.now();
+    const spots: { left: number } = await ctx.runQuery(internal.billing.foundingLeftInternal, {});
+    // One read of the current term's payments serves both answers.
+    const onSub = standing(user, now) === "paid" && user.term !== "threeYear" && !!user.stripeSubscriptionId && !!user.termStartsAt;
+    const money = onSub ? await termMoney(user.stripeSubscriptionId!, user.termStartsAt!) : undefined;
+    const leave = await leavePlanFor(user, now, money);
+    const move = spots.left > 0 ? await moveOptions(user, now, money) : [];
+    return {
+      leave: leave ? { kind: leave.kind, ...leave.quote, endsAt: leave.endsAt } : null,
+      move: move.map(({ lookupKey, tier, priceCents, creditCents, payCents }) => ({ lookupKey, tier, priceCents, creditCents, payCents })),
+      spotsLeft: spots.left,
+    };
+  },
+});
+
+/** Leave a 3-month, yearly or Founding plan today: the plan ends now and what's
+ *  left after charging each month had at the monthly price goes back to the card.
+ *  `expectBackCents` is the amount the person saw; if it has changed, nothing happens. */
+export const leavePlan = action({
+  args: { expectBackCents: v.number() },
+  handler: async (ctx: ActionCtx, args): Promise<{ backCents: number }> => {
+    const user = await requireUser(ctx);
+    const now = Date.now();
+    const plan = await leavePlanFor(user, now);
+    if (!plan) {
+      throw new ConvexError(
+        user.term === "monthly"
+          ? "PLAN|leave_monthly|Monthly plans stop at the end of the month. Use Manage billing to cancel."
+          : "PLAN|leave_none|There's no plan to leave here. Write to us and we'll sort it out.",
+      );
+    }
+    const back = plan.quote.backCents;
+    if (back !== Math.round(args.expectBackCents)) {
+      throw new ConvexError(`PLAN|leave_changed|The amount is now $${(back / 100).toFixed(2)}. Check it and try again.`);
+    }
+    await ctx.runMutation(internal.billing.beginLeave, { userId: user._id });
+    const key = env.STRIPE_SECRET_KEY;
+    try {
+      if (plan.subscriptionId) {
+        // A scheduled change (a downgrade waiting for the period end) holds the
+        // subscription; let it go first so the cancel goes through.
+        if (plan.scheduleId) await stripeCall(key, "POST", `/subscription_schedules/${plan.scheduleId}/release`, {});
+        await stripeCall(key, "DELETE", `/subscriptions/${plan.subscriptionId}`);
+      }
+      if (back > 0) {
+        const parts = allocateRefund(back, await plan.payments());
+        const covered = parts.reduce((s, p) => s + p.cents, 0);
+        if (covered < back) throw new Error(`refund sources hold ${covered} of ${back} cents`);
+        for (const p of parts) {
+          await stripeCall(
+            key,
+            "POST",
+            "/refunds",
+            { payment_intent: p.id, amount: p.cents, reason: "requested_by_customer", metadata: { app: "manfriday", userId: user._id, rule: "leave_early" } },
+            { idempotencyKey: `leave-${user._id}-${plan.termKey}-${p.id}-${p.cents}` },
+          );
+        }
+      }
+      await ctx.runMutation(internal.billing.applyLeave, { userId: user._id, backCents: back, founding: plan.kind === "founding" });
+      return { backCents: back };
+    } catch (err) {
+      const why = err instanceof Error ? err.message : String(err);
+      await ctx.runMutation(internal.billing.leaveFailed, { userId: user._id, backCents: back, why });
+      throw new ConvexError("PLAN|leave_failed|Something went wrong part-way. We've been told and will finish it by hand. Nothing more will be charged.");
+    }
+  },
+});
+
+export const beginLeave = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx: MutationCtx, args) => {
+    const user = await ctx.db.get("users", args.userId);
+    if (!user) throw new ConvexError(SIGNED_OUT);
+    // One leave per plan: a second tap, or a retry after a failure, waits for a person.
+    if (user.leavingAt) throw new ConvexError("PLAN|leave_busy|Your plan is already being closed. This page updates when it's done.");
+    await ctx.db.patch("users", args.userId, { leavingAt: Date.now() });
+    return null;
+  },
+});
+
+export const applyLeave = internalMutation({
+  args: { userId: v.id("users"), backCents: v.number(), founding: v.boolean() },
+  handler: async (ctx: MutationCtx, args) => {
+    const now = Date.now();
+    await ctx.db.patch("users", args.userId, {
+      plan: "canceled",
+      stripeSubscriptionId: undefined,
+      cancelAt: undefined,
+      termStartsAt: undefined,
+      pausedUntil: undefined,
+      leavingAt: undefined,
+      leftAt: now,
+      leftRefundCents: args.backCents,
+      // A Founding member who leaves gives the spot back.
+      ...(args.founding ? { accessEndsAt: now, foundingNumber: undefined } : {}),
+    });
+    return null;
+  },
+});
+
+export const leaveFailed = internalMutation({
+  args: { userId: v.id("users"), backCents: v.number(), why: v.string() },
+  handler: async (ctx: MutationCtx, args) => {
+    const user = await ctx.db.get("users", args.userId);
+    // leavingAt stays set, so nothing can be refunded twice before a person looks.
+    const alertId = await ctx.db.insert("alerts", {
+      kind: "leave_failed",
+      message: `Leaving early stopped part-way (${args.why.slice(0, 300)}). Owed back: $${(args.backCents / 100).toFixed(2)}. Check the subscription and refunds in Stripe, finish by hand, then clear users.leavingAt.`,
+      userEmail: user?.email,
+      refId: args.userId,
+    });
+    await ctx.scheduler.runAfter(0, internal.alerts.send, { alertId });
+    return null;
   },
 });
 
@@ -107,7 +366,7 @@ async function requireUser(ctx: ActionCtx): Promise<Doc<"users">> {
 
 // ── checkout + portal ─────────────────────────────────────────────────────
 
-/** Start a Stripe Checkout for a plan, the Founding 200 deal, or a top-up. Returns the hosted URL. */
+/** Start a Stripe Checkout for a plan, the Founding deal (with credit for a subscriber moving up), or a top-up. Returns the hosted URL. */
 export const startCheckout = action({
   args: { lookupKey: v.string() },
   handler: async (ctx: ActionCtx, args): Promise<{ url: string }> => {
@@ -124,10 +383,17 @@ export const startCheckout = action({
           : "PLAN|has_plan|You already have a plan. Switch or cancel it from Manage billing.",
       );
     }
+    let move: MoveOption | undefined;
     if (purchase.kind === "founding") {
-      if (s === "paid") throw new ConvexError("PLAN|has_plan|Founding 200 is for new customers. Cancel your current plan from Manage billing first.");
+      if (s === "paid" && user.term === "threeYear") throw new ConvexError("PLAN|covered|You're already a Founding member.");
       const spots: { left: number } = await ctx.runQuery(internal.billing.foundingLeftInternal, {});
       if (spots.left <= 0) throw new ConvexError(`PLAN|founding_full|All ${FOUNDING.cap} Founding spots are taken.`);
+      // A subscriber moves up: the unused part of their current period comes
+      // off, and their subscription ends once Founding is paid.
+      if (s === "paid") {
+        move = (await moveOptions(user, now)).find((m) => m.lookupKey === args.lookupKey);
+        if (!move) throw new ConvexError("PLAN|move_unavailable|Moving to Founding isn't available from this plan yet. Write to us and we'll sort it out.");
+      }
     }
     if (purchase.kind === "topup" && s !== "paid") {
       throw new ConvexError(`PLAN|topup_needs_plan|Top-ups add ${TOPUP.videos} videos to a paid plan. Pick a plan first.`);
@@ -138,12 +404,34 @@ export const startCheckout = action({
     if (!price) throw new ConvexError("PLAN|unavailable|That plan isn't available right now.");
 
     const mode = purchase.kind === "subscription" ? "subscription" : "payment";
-    const metadata = { userId: user._id, lookupKey: args.lookupKey };
+    const metadata: Record<string, string> = { userId: user._id, lookupKey: args.lookupKey };
+    let coupon: string | undefined;
+    if (move) {
+      Object.assign(metadata, {
+        moveFrom: move.subscriptionId,
+        moveCreditCents: String(move.creditCents),
+        moveTermStartsAt: String(move.termStartsAt),
+        moveTermCents: String(move.termCents),
+      });
+      if (move.creditCents > 0) {
+        const c = await stripeCall(env.STRIPE_SECRET_KEY, "POST", "/coupons", {
+          amount_off: move.creditCents,
+          currency: "usd",
+          duration: "once",
+          max_redemptions: 1,
+          redeem_by: Math.floor(now / 1000) + 2 * 86_400, // a Checkout session lasts a day
+          name: "Unused time on your current plan",
+          metadata: { app: "manfriday", userId: user._id, moveFrom: move.subscriptionId },
+        });
+        coupon = c.id;
+      }
+    }
     const session = await stripeCall(env.STRIPE_SECRET_KEY, "POST", "/checkout/sessions", {
       mode,
       line_items: [{ price: price.id, quantity: 1 }],
       client_reference_id: user._id,
       metadata,
+      ...(coupon ? { discounts: [{ coupon }] } : {}),
       ...(user.stripeCustomerId
         ? { customer: user.stripeCustomerId }
         : { customer_email: user.email || undefined, ...(mode === "payment" ? { customer_creation: "always" } : {}) }),
@@ -268,11 +556,16 @@ export const diagnoseStripe = internalAction({
   },
 });
 
-/** Account deletion: stop billing immediately, no proration refund, no invoice. */
+/** Account deletion, or a move up to Founding: stop billing immediately, no
+ *  proration refund, no invoice (a move's unused time was already credited). */
 export const cancelSubscriptionNow = internalAction({
   args: { subscriptionId: v.string() },
   handler: async (_ctx: ActionCtx, args): Promise<null> => {
     try {
+      const sub = await stripeCall(env.STRIPE_SECRET_KEY, "GET", `/subscriptions/${args.subscriptionId}`);
+      if (sub.status === "canceled") return null;
+      const schedule = idOf(sub.schedule);
+      if (schedule) await stripeCall(env.STRIPE_SECRET_KEY, "POST", `/subscription_schedules/${schedule}/release`, {});
       await stripeCall(env.STRIPE_SECRET_KEY, "DELETE", `/subscriptions/${args.subscriptionId}`);
     } catch (err) {
       // Already canceled is fine; anything else is logged for a manual follow-up.
@@ -318,6 +611,13 @@ export const applyOneTimePurchase = internalMutation({
     customerId: v.optional(v.string()),
     lookupKey: v.string(),
     paidAt: v.number(),
+    paymentIntentId: v.optional(v.string()),
+    amountCents: v.optional(v.number()),
+    // Set when a subscriber moved up to Founding (startCheckout's move path).
+    moveFrom: v.optional(v.string()),
+    moveCreditCents: v.optional(v.number()),
+    moveTermStartsAt: v.optional(v.number()),
+    moveTermCents: v.optional(v.number()),
   },
   handler: async (ctx: MutationCtx, args) => {
     if (await alreadyApplied(ctx, args.eventId, "checkout.session.completed")) return null;
@@ -333,19 +633,57 @@ export const applyOneTimePurchase = internalMutation({
     if (purchase.kind === "founding") {
       // Paid is paid: if two buyers race for the last spot, both are honoured.
       const number = user.foundingNumber ?? (await foundingTaken(ctx)) + 1;
+      const tierPrice = FOUNDING_TIERS.find((t) => t.id === purchase.tier)?.threeYear ?? 0;
+      // The credit is for a plan that must still be live when Founding is paid.
+      // If it ended meanwhile (left early, with a refund), the credit was given
+      // twice: a person checks, and that plan's months aren't chained.
+      const moved = !!args.moveFrom && args.moveTermStartsAt !== undefined && user.stripeSubscriptionId === args.moveFrom;
+      if (args.moveFrom && !moved) {
+        const alertId = await ctx.db.insert("alerts", {
+          kind: "move_credit_check",
+          message: `A Founding purchase used $${((args.moveCreditCents ?? 0) / 100).toFixed(2)} of credit from ${args.moveFrom}, but that plan had already ended. Check whether it was refunded too; if so, settle the difference by hand.`,
+          userEmail: user.email,
+          refId: args.moveFrom,
+        });
+        await ctx.scheduler.runAfter(0, internal.alerts.send, { alertId });
+      }
       await ctx.db.patch("users", user._id, {
         plan: "active",
         tier: purchase.tier,
         term: "threeYear",
         foundingNumber: number,
-        accessEndsAt: addMonths(args.paidAt, 36),
+        accessEndsAt: addMonths(args.paidAt, FOUNDING.months),
         periodAnchorAt: args.paidAt,
         periodStartsAt: args.paidAt,
         videosUsedThisPeriod: 0,
         cancelAt: undefined,
         paymentFailedAt: undefined,
+        termStartsAt: undefined,
+        leftAt: undefined,
+        leftRefundCents: undefined,
+        planLog: [...(user.planLog ?? []), { at: args.paidAt, tier: purchase.tier }].slice(-24),
+        founding: {
+          paidAt: args.paidAt,
+          cents: args.amountCents ?? Math.round(tierPrice * 100),
+          paymentIntentId: args.paymentIntentId,
+          creditCents: args.moveCreditCents ?? 0,
+          tier: purchase.tier,
+          ...(moved
+            ? {
+                from: {
+                  subscriptionId: args.moveFrom!,
+                  termStartsAt: args.moveTermStartsAt!,
+                  termCents: args.moveTermCents ?? 0,
+                  steps: stepsSince(user, args.moveTermStartsAt!),
+                },
+              }
+            : {}),
+        },
+        // The subscription it replaced ends now (its unused time was the credit).
+        ...(moved ? { stripeSubscriptionId: undefined } : {}),
         ...customer,
       });
+      if (moved) await ctx.scheduler.runAfter(0, internal.billing.cancelSubscriptionNow, { subscriptionId: args.moveFrom! });
     }
     return null;
   },
@@ -362,6 +700,7 @@ export const applySubscription = internalMutation({
     lookupKey: v.optional(v.string()),
     cancelAt: v.optional(v.number()), // ms
     eventCreated: v.optional(v.number()), // ms; Stripe's event.created
+    periodStart: v.optional(v.number()), // ms; the subscription item's current_period_start
   },
   handler: async (ctx: MutationCtx, args) => {
     if (await alreadyApplied(ctx, args.eventId, args.type)) return null;
@@ -382,7 +721,7 @@ export const applySubscription = internalMutation({
         cancelAt: undefined,
         paymentFailedAt: undefined,
         ...seen,
-        ...(founding ? {} : { plan: "canceled" as const }),
+        ...(founding ? {} : { plan: "canceled" as const, termStartsAt: undefined }),
       });
       return null;
     }
@@ -395,6 +734,9 @@ export const applySubscription = internalMutation({
     // being charged twice; the operator cancels and refunds it in Stripe.
     if (user.term === "threeYear" && (user.accessEndsAt ?? 0) > now) {
       if (seen.stripeEventAt !== undefined) await ctx.db.patch("users", user._id, seen);
+      // The plan they moved up from: its last events can still arrive before it
+      // is cancelled. Not a double charge.
+      if (user.founding?.from?.subscriptionId === args.subscriptionId) return null;
       // Written here, not scheduled, so a burst of events raises it once.
       const recent = await ctx.db.query("alerts").order("desc").take(50);
       if (!recent.some((a) => a.kind === "founding_double_charge" && a.refId === args.subscriptionId)) {
@@ -410,10 +752,21 @@ export const applySubscription = internalMutation({
     }
 
     const continuing = user.plan === "active" && user.stripeSubscriptionId === args.subscriptionId;
+    // When the money for the current period came in: a new plan or a new
+    // billing period (monthly ↔ yearly) starts a term, and so does a renewal.
+    // A pause's trial (status "trialing") doesn't: that's the same paid term.
+    let termStartsAt = user.termStartsAt;
+    if (!continuing || user.term !== purchase.term || termStartsAt === undefined) termStartsAt = args.periodStart ?? now;
+    else if (args.status === "active" && args.periodStart !== undefined && args.periodStart > termStartsAt) termStartsAt = args.periodStart;
+    const tierChanged = !continuing || user.tier !== purchase.tier;
     await ctx.db.patch("users", user._id, {
       plan: "active",
       tier: purchase.tier,
       term: purchase.term,
+      termStartsAt,
+      ...(tierChanged ? { planLog: [...(user.planLog ?? []), { at: now, tier: purchase.tier }].slice(-24) } : {}),
+      leftAt: undefined,
+      leftRefundCents: undefined,
       stripeCustomerId: args.customerId,
       stripeSubscriptionId: args.subscriptionId,
       cancelAt: args.cancelAt,

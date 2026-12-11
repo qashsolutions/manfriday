@@ -5,7 +5,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { api } from "@/convex/_generated/api";
 import { FOUNDING } from "@/lib/site";
 
-/** The live Founding 200 counter on static marketing pages. Renders nothing
+/** The live Founding spots counter on static marketing pages. Renders nothing
  *  until the real number arrives — never a placeholder. */
 export function FoundingSpots({ className, separator = false }: { className?: string; separator?: boolean }) {
   const [left, setLeft] = useState<number | null>(null);

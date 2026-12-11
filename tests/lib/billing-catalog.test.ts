@@ -22,7 +22,7 @@ describe("Stripe catalog mirrors the public pricing", () => {
     }
   });
 
-  test("Founding 200 (10 Dec 2026): Studio only, $500 for 3 years; no Solo founding key", () => {
+  test("Founding (10 Dec 2026): Studio only, $500 for 3 years; no Solo founding key", () => {
     const keys = CATALOG.flatMap((c) => c.prices.map((p) => p.lookupKey));
     expect(keys).toContain("studio_founding_3y");
     expect(keys).not.toContain("solo_founding_3y");

@@ -24,6 +24,7 @@ import type * as goals from "../goals.js";
 import type * as google from "../google.js";
 import type * as guests from "../guests.js";
 import type * as http from "../http.js";
+import type * as leave from "../leave.js";
 import type * as linkPage from "../linkPage.js";
 import type * as links from "../links.js";
 import type * as oauth from "../oauth.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   google: typeof google;
   guests: typeof guests;
   http: typeof http;
+  leave: typeof leave;
   linkPage: typeof linkPage;
   links: typeof links;
   oauth: typeof oauth;

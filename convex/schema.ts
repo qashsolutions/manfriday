@@ -26,7 +26,7 @@ const landingUrls = v.object({
 
 // Friday Internals · contract 1 (+ learning-loop tables from contract 4),
 // updated for D4v4/D5v5: Free tier (no timed trial; card only at checkout),
-// two tiers × four terms, videos/month as the visible unit, Founding 200, pause. Key choices: publications are normalized away
+// two tiers × four terms, videos/month as the visible unit, Founding (100 since 10 Dec 2026), pause. Key choices: publications are normalized away
 // from posts (one post → N platform publications); the render queue lives in
 // the DB (Python worker long-polls renderJobs); credits are an append-only
 // ledger with users.credits as cache; YouTube's daily quota gets its own
@@ -36,7 +36,7 @@ export default defineSchema({
   users: defineTable({
     clerkId: v.string(),
     email: v.string(),
-    foundingNumber: v.optional(v.number()), // 1–200, null after the cap
+    foundingNumber: v.optional(v.number()), // 1–FOUNDING.cap; cleared if the member leaves early
     tier: v.optional(v.union(v.literal("solo"), v.literal("studio"))),
     term: v.optional(
       v.union(
@@ -60,13 +60,41 @@ export default defineSchema({
     stripeCustomerId: v.optional(v.string()),
     // ── billing (M4, 16 Sep 2026) — written only by convex/billing.ts ──
     stripeSubscriptionId: v.optional(v.string()),
-    accessEndsAt: v.optional(v.number()), // Founding 200: purchase + 3 years (+ paused days)
+    accessEndsAt: v.optional(v.number()), // Founding: purchase + 3 years (+ paused days)
     cancelAt: v.optional(v.number()), // subscription set to end at period end
     paymentFailedAt: v.optional(v.number()), // last invoice failed; cleared when one is paid
     periodAnchorAt: v.optional(v.number()), // monthly allowance resets on this day of the month
     periodStartsAt: v.optional(v.number()), // start of the allowance month videosUsedThisPeriod counts
     topupVideos: v.optional(v.number()), // bought top-up videos left; used after the monthly allowance
     lastPauseStartedAt: v.optional(v.number()),
+    // ── leaving early + moving up (10 Dec 2026, convex/leave.ts) ──
+    // Start of the subscription period the latest payment covers (Stripe's item
+    // period start when a paid period begins; a pause's trial doesn't move it).
+    termStartsAt: v.optional(v.number()),
+    // Which tier was in force from when: each month of an early leave is
+    // charged at the monthly price of the tier it began on. Last 24 entries.
+    planLog: v.optional(v.array(v.object({ at: v.number(), tier: v.union(v.literal("solo"), v.literal("studio")) }))),
+    // The Founding payment, and the plan it was moved from (with credit).
+    founding: v.optional(
+      v.object({
+        paidAt: v.number(),
+        cents: v.number(), // charged at checkout, after any credit
+        paymentIntentId: v.optional(v.string()),
+        creditCents: v.number(),
+        tier: v.union(v.literal("solo"), v.literal("studio")),
+        from: v.optional(
+          v.object({
+            subscriptionId: v.string(),
+            termStartsAt: v.number(),
+            termCents: v.number(),
+            steps: v.array(v.object({ at: v.number(), tier: v.union(v.literal("solo"), v.literal("studio")) })),
+          }),
+        ),
+      }),
+    ),
+    leavingAt: v.optional(v.number()), // an early leave in progress (refund being issued)
+    leftAt: v.optional(v.number()),
+    leftRefundCents: v.optional(v.number()),
     // Team test account: unlimited videos, no allowance charge. Billing flows still
     // work so checkout can be tested. Set only via internal admin:setSuperUser.
     superUser: v.optional(v.boolean()),

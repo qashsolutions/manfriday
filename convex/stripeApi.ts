@@ -30,13 +30,22 @@ export class StripeError extends Error {
   }
 }
 
-export async function stripeCall<T = any>(secretKey: string | undefined, method: "GET" | "POST" | "DELETE", path: string, params: Params = {}): Promise<T> {
+export async function stripeCall<T = any>(
+  secretKey: string | undefined,
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  params: Params = {},
+  opts: { idempotencyKey?: string } = {},
+): Promise<T> {
   if (!secretKey) throw new Error("STRIPE_NOT_CONFIGURED: set STRIPE_SECRET_KEY in the Convex dashboard");
   const encoded = formEncode(params);
   const url = `https://api.stripe.com/v1${path}${method === "GET" && encoded ? `?${encoded}` : ""}`;
+  const headers: Record<string, string> = { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/x-www-form-urlencoded" };
+  // A retried refund or charge with the same key is answered, not repeated.
+  if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
   const resp = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers,
     body: method === "GET" ? undefined : encoded,
   });
   const json = (await resp.json()) as any;

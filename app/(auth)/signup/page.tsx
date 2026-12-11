@@ -98,8 +98,8 @@ export default async function SignupPage({
             <span>3 FIRST VIDEOS FREE</span>
           </div>
           <p className={styles.cardFine}>
-            No card until you subscribe. The 3-year {FOUNDING.label} plan is pay-today, no
-            cancellation — first {FOUNDING.cap} customers only.
+            No card until you subscribe. The 3-year {FOUNDING.label} plan is paid today, for the
+            first {FOUNDING.cap} customers; leave early and the unused part comes back.
           </p>
         </div>
         <p className={`mono ${styles.security}`}>

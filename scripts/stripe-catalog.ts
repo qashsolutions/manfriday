@@ -112,7 +112,13 @@ for (const item of CATALOG) {
     "-d", "features[subscription_cancel][mode]=at_period_end",
     "-d", "features[subscription_update][enabled]=true",
     "-d", "features[subscription_update][default_allowed_updates][0]=price",
-    "-d", "features[subscription_update][proration_behavior]=create_prorations",
+    // Moving up (bigger plan, longer period) is charged now for the rest of the
+    // period, unused time credited. Moving down (smaller plan, shorter period)
+    // waits for the end of the paid period, so no mid-term credit at a cheaper
+    // rate can be turned into a monthly plan (10 Dec 2026, user: no gaming).
+    "-d", "features[subscription_update][proration_behavior]=always_invoice",
+    "-d", "features[subscription_update][schedule_at_period_end][conditions][0][type]=decreasing_item_amount",
+    "-d", "features[subscription_update][schedule_at_period_end][conditions][1][type]=shortening_interval",
     "-d", "metadata[app]=manfriday",
   ];
   subProducts.forEach((sp, i) => {

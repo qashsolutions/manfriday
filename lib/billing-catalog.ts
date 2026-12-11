@@ -41,8 +41,8 @@ export const CATALOG: CatalogProduct[] = [
       { lookupKey: `${t.id}_monthly`, amountCents: cents(t.monthly), recurring: { interval: "month" as const, intervalCount: 1 }, term: "monthly" as const },
       { lookupKey: `${t.id}_quarterly`, amountCents: cents(t.quarterly), recurring: { interval: "month" as const, intervalCount: 3 }, term: "quarterly" as const },
       { lookupKey: `${t.id}_annual`, amountCents: cents(t.annual), recurring: { interval: "year" as const, intervalCount: 1 }, term: "annual" as const },
-      // Founding 200: pay today for three years, no cancellation — a one-time
-      // price, only on tiers that carry it (Studio since 10 Dec 2026).
+      // Founding: three years paid today — a one-time price, only on tiers that
+      // carry it (Studio since 10 Dec 2026). Leaving early: convex/leave.ts.
       ...(t.threeYear === null ? [] : [{ lookupKey: `${t.id}_founding_3y`, amountCents: cents(t.threeYear), term: "three_year" as const }]),
     ],
   })),

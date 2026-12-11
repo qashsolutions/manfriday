@@ -23,6 +23,10 @@ export type BillingView = {
   canManage: boolean;
   /** Guest accounts: when the account and its data are deleted. */
   guestEndsAt?: number | null;
+  /** Leaving early (convex/leave.ts): in progress, and the last one done. */
+  leaving?: boolean;
+  leftAt?: number | null;
+  leftRefundCents?: number | null;
 };
 
 export type BillingError = { kind: "ALLOWANCE" | "PLAN" | "QUOTA_FULL"; reason: string; message: string };

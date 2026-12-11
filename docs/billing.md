@@ -52,3 +52,20 @@ Never paste keys into chat or commit them.
 4. Set `STRIPE_SECRET_KEY` (live) in the production Convex deployment.
 5. Decide Stripe Tax: prices are tax-exclusive; turning on automatic tax at Checkout needs the origin address and registrations set up in Stripe first.
 6. One real $5 top-up on a paid account, then refund it from the Dashboard.
+
+## Leaving early and moving up (10 Dec 2026)
+
+The rule (user): a 3-month, yearly or Founding plan can be left any time from Settings › Plan. Every month had (a begun month counts; paused days don't) is charged at the monthly price of the tier in force when it began; the rest of what was paid goes back to the card, never below $0. Monthly plans stop at the end of the paid month (portal), no refund. Founding is $500 = two yearly Studio plans, so the third year is free; the first 100 customers only.
+
+- Math: `convex/leave.ts` (pure, `tests/lib/leave.test.ts`). Flows: `billing.planOptions` (what Settings shows), `billing.leavePlan`, the move path in `billing.startCheckout` (`tests/convex/leave-move.test.ts`).
+- What was paid = this term's paid invoices on the subscription since `users.termStartsAt`, and the PaymentIntents behind them (`GET /v1/invoice_payments?invoice=`). Refunds go newest payment first, each with an idempotency key.
+- Portal (scripts/stripe-catalog.ts, applied to test mode 10 Dec): plan changes `proration_behavior=always_invoice`; a smaller tier or shorter period is scheduled for the period end.
+- Moving to Founding: the unused part of the current period at the price paid becomes a one-use amount-off coupon on the Checkout (≥ 50¢ left to pay). On payment the webhook records `users.founding` (incl. `from`: the old subscription, term start, cash, tiers) and cancels the old subscription without proration.
+
+### Alerts and what to do
+
+- **`leave_failed`**: a leave stopped part-way. In Stripe, check the subscription is cancelled and which refunds went through; refund the rest of the amount in the alert by hand; then clear `users.leavingAt` in the Convex dashboard. Until then the person sees "Closing your plan…" and can't start another leave.
+- **`move_credit_check`**: someone paid for Founding with credit from a plan that had already ended (most likely left early with a refund while the Checkout was open). Compare the refund with the credit and settle the difference.
+- **`founding_double_charge`**: unchanged. A Founding member has a live subscription; the subscription they moved up from is excluded.
+
+Founding members who bought before 10 Dec 2026 have no `users.founding` record, so Settings shows them no Leave button; settle any request by hand. These were all test-mode purchases.

@@ -96,6 +96,19 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M3 6v12M21 6v12M10 12h4" />
     </>
   ),
+  up: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16V8M8.5 11.5 12 8l3.5 3.5" />
+    </>
+  ),
+  down: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 8v8M8.5 12.5 12 16l3.5-3.5" />
+    </>
+  ),
+  leave: <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h10" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   shield: <path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" />,
   spark: <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Z" />,

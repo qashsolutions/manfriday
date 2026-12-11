@@ -31,6 +31,7 @@ export function FoundingOffer() {
             <span className={`display ${styles.price}`}>{money(first.threeYear)}</span>
             <span className={styles.priceNote}>
               once — <strong>3 full years</strong> of {first.name}
+              {f.yearsPaid === 2 ? ": pay for 2, the 3rd is free" : ""}
               {FOUNDING_TIERS.slice(1).map((t) => ` · ${t.name} ${money(t.threeYear)}`).join("")}
             </span>
           </div>
@@ -52,7 +53,7 @@ export function FoundingOffer() {
             Claim a founding spot →
           </Link>
           <p className={`mono ${styles.fine}`}>
-            pay today · no cancellation · first {FOUNDING.cap} customers only — or start
+            paid today · leave early and the unused part comes back · first {FOUNDING.cap} customers only — or start
             free with no card, from ${solo.monthly}/mo when you&apos;re ready
           </p>
         </article>

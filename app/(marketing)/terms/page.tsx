@@ -25,11 +25,31 @@ export default function TermsPage() {
       <p>
         <strong>Plans and billing.</strong> Two tiers ({TIERS[0].name} and {TIERS[1].name}),
         billed monthly, quarterly or annually; {FOUNDING_TIERS.map((t) => t.name).join(" and ")} can
-        also be bought as a 3-year prepaid term. Monthly plans cancel
-        anytime, effective at period end. Quarterly and annual prepaid terms are refundable
-        within the first 14 days, then non-refundable. The <strong>{FOUNDING.label} 3-year
-        plan is pay-today, non-cancellable, and non-refundable</strong> — it is limited to the
-        first {FOUNDING.cap} customers and priced accordingly. Monthly video allowances
+        also be bought as a 3-year prepaid term, the <strong>{FOUNDING.label}</strong> plan,
+        paid in full on the day of purchase and limited to the first {FOUNDING.cap} customers.
+        Monthly plans cancel anytime, effective at the end of the month already paid.
+      </p>
+      <p>
+        <strong>Leaving a prepaid plan early.</strong> You may leave a quarterly, annual or{" "}
+        {FOUNDING.label} plan at any time from Settings. Each month you have had (a month that
+        has begun counts in full; days the plan was paused don&apos;t count) is charged at the monthly price of the tier you were on when
+        that month began, and whatever remains of what you paid for that plan is refunded to
+        your card; if nothing remains, nothing is refunded. The plan ends on the day you leave,
+        and unused top-up videos end with it. If you moved to {FOUNDING.label} from another plan,
+        the months on that plan count too, and the payment for it is part of what you paid. A
+        {" "}{FOUNDING.label} member who leaves gives up their place. You may instead cancel a
+        quarterly or annual plan at the end of its paid period, with no refund.
+      </p>
+      <p>
+        <strong>Changing plans.</strong> Moving to a larger tier or a longer billing period is
+        charged at once for the rest of the period, with the unused part of what you paid
+        credited. Moving to a smaller tier or a shorter billing period takes effect at the end
+        of the paid period. Moving to {FOUNDING.label} credits the unused part of your current
+        paid period, at the price you paid for it, against the {FOUNDING.label} price, and your
+        current plan ends when {FOUNDING.label} is paid.
+      </p>
+      <p>
+        Monthly video allowances
         reset each month and don&apos;t roll over. Top-up packs (+{TOPUP.videos} videos for $
         {TOPUP.price}) are for paid plans; top-up videos are used after the monthly allowance
         and stay available while your plan is active. A video counts against your allowance

@@ -60,5 +60,9 @@ export function foundingView(t: Tier & { threeYear: number }) {
     totalVideos: t.videos * FOUNDING.months,
     perVideo: perVideo(t.threeYear, t.videos * FOUNDING.months),
     save: t.monthly * FOUNDING.months - t.threeYear,
+    /** Against paying yearly for the same 3 years. */
+    saveVsYearly: t.annual * (FOUNDING.months / 12) - t.threeYear,
+    /** "Pay for 2 years, the 3rd is free" holds when the price is whole yearly plans. */
+    yearsPaid: t.threeYear / t.annual,
   };
 }

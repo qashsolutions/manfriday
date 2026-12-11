@@ -310,3 +310,54 @@
   color: var(--faint);
   text-align: center;
 }
+
+/* ── Move to Founding / Leave early (PlanMoves) ── */
+.accentBtn {
+  composes: ghostBtn;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.accentBtn:hover:not(:disabled) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: var(--glow-accent-soft);
+}
+.foundingChip {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-left: 8px;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.moveMath {
+  font-size: 11.5px;
+  color: var(--mint);
+  margin: 6px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.confirmBox {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge));
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.confirmBox p {
+  margin: 0;
+}
+.confirmActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}

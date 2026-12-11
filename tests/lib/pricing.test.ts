@@ -33,9 +33,9 @@ describe("pricing page numbers", () => {
     expect(savingLabel("annual")).toBe("save up to 48%");
   });
 
-  test("Founding 200 is Studio only, $500 for 3 years (10 Dec 2026)", () => {
+  test("Founding is Studio only, $500 for 3 years: two yearly plans, year 3 free (10 Dec 2026)", () => {
     expect(FOUNDING_TIERS.map((t) => t.id)).toEqual(["studio"]);
     expect(foundingLine()).toBe("3 years of Studio · $500");
-    expect(foundingView(FOUNDING_TIERS[0])).toEqual({ price: 500, perMonth: 500 / 36, totalVideos: 3600, perVideo: "14¢", save: 940 });
+    expect(foundingView(FOUNDING_TIERS[0])).toEqual({ price: 500, perMonth: 500 / 36, totalVideos: 3600, perVideo: "14¢", save: 940, saveVsYearly: 250, yearsPaid: 2 });
   });
 });

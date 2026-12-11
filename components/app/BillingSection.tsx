@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { FOUNDING, POLICY, TIERS, TOPUP } from "@/lib/site";
 import { parseBillingError } from "@/lib/billing-copy";
 import { useBilling } from "./useBilling";
+import { PlanMoves } from "./PlanMoves";
 import styles from "./SettingsPanel.module.css";
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -89,6 +90,13 @@ export function BillingSection() {
         </p>
       )}
       {billing.cancelAt && <p className={styles.notice}>Your plan ends on {date(billing.cancelAt)}. You keep your videos until then.</p>}
+      {billing.leaving && <p className={styles.notice}>Closing your plan and sending your refund. This page updates when it&apos;s done.</p>}
+      {!billing.leaving && billing.leftAt && !paid && (
+        <p className={styles.notice} data-tone="ok">
+          You left on {date(billing.leftAt)}.
+          {billing.leftRefundCents ? ` $${(billing.leftRefundCents / 100).toFixed(2)} is on its way back to your card (banks take 5–10 days).` : ""}
+        </p>
+      )}
 
       <div className={styles.panel}>
         <div className={styles.row}>
@@ -104,6 +112,14 @@ export function BillingSection() {
             </button>
           )}
         </div>
+
+        {paid && !billing.leaving && (
+          <PlanMoves
+            stamp={`${billing.tier}-${billing.term}-${billing.foundingNumber}-${billing.pausedUntil}`}
+            busy={busy}
+            onCheckout={checkout}
+          />
+        )}
 
         {!paid && (
           <div className={styles.planGridRow}>
@@ -160,7 +176,7 @@ export function BillingSection() {
               </tbody>
             </table>
             <p className={styles.planFine}>
-              {FOUNDING.label}: first {FOUNDING.cap} customers · pay today · no cancellation
+              {FOUNDING.label}: first {FOUNDING.cap} customers · pay for 2 years, the 3rd is free · leave early and the unused part comes back
               {spots ? ` · ${spots.left === 0 ? "all spots taken" : `${spots.left} of ${spots.cap} spots left`}` : ""}
             </p>
           </div>
@@ -186,7 +202,7 @@ export function BillingSection() {
               {billing.canManage
                 ? founding
                   ? "Receipts and card, on Stripe."
-                  : "Card, invoices, switch plan or billing period, cancel — on Stripe."
+                  : "Card, invoices, switch plan or billing period, cancel at period end — on Stripe. Moving up is charged now; moving down starts when your paid period ends."
                 : "Card, invoices and receipts live on Stripe after your first purchase."}
             </p>
           </div>

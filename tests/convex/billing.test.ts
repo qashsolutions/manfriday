@@ -4,6 +4,7 @@ import { addMonths, currentPeriod, meter, planCharge, planRefund } from "../../c
 import { signForTest, verifyStripeSignature, formEncode } from "../../convex/stripeApi";
 import { CLERK_ID, OTHER_CLERK_ID, harness, seed } from "./setup";
 import type { Id } from "../../convex/_generated/dataModel";
+import { FOUNDING } from "../../lib/site";
 
 const SECRET = "whsec_test_secret";
 const DAY = 86_400_000;
@@ -144,7 +145,7 @@ describe("webhook", () => {
     expect((await t.run(async (ctx) => await ctx.db.get("users", s.userId)))?.plan).toBe("free");
   });
 
-  test("Founding 200: first buyer gets #1, three years of Studio, and the counter drops — once, even if Stripe retries", async () => {
+  test("Founding: first buyer gets #1, three years of Studio, and the counter drops — once, even if Stripe retries", async () => {
     const t = harness();
     const s = await seed(t);
     const ev = founding("evt_f1", s.userId, "cus_1");
@@ -157,7 +158,7 @@ describe("webhook", () => {
     expect(user?.foundingNumber).toBe(1);
     expect(user?.stripeCustomerId).toBe("cus_1");
     expect((user!.accessEndsAt! - Date.now()) / DAY).toBeGreaterThan(3 * 365 - 5);
-    expect(await t.query(api.billing.foundingSpotsLeft, {})).toEqual({ cap: 200, left: 199 });
+    expect(await t.query(api.billing.foundingSpotsLeft, {})).toEqual({ cap: 100, left: 99 });
   });
 
   test("top-up adds ten videos once", async () => {
@@ -206,11 +207,11 @@ describe("checkout guards", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  test("Founding checkout is refused once all 200 spots are taken", async () => {
+  test("Founding checkout is refused once all 100 spots are taken (cap 100 since 10 Dec 2026)", async () => {
     const t = harness();
     await seed(t);
     await t.run(async (ctx) => {
-      for (let i = 1; i <= 200; i++) {
+      for (let i = 1; i <= FOUNDING.cap; i++) {
         await ctx.db.insert("users", { clerkId: `f${i}`, email: "", plan: "active", credits: 0, videosUsedThisPeriod: 0, timezone: "UTC", foundingNumber: i });
       }
     });
@@ -218,7 +219,7 @@ describe("checkout guards", () => {
     await expect(t.withIdentity({ subject: CLERK_ID }).action(api.billing.startCheckout, { lookupKey: "studio_founding_3y" })).rejects.toThrow(/founding_full/);
     // Solo has no founding plan since 10 Dec 2026: its old key is unknown.
     await expect(t.withIdentity({ subject: CLERK_ID }).action(api.billing.startCheckout, { lookupKey: "solo_founding_3y" })).rejects.toThrow(/unknown/);
-    expect(await t.query(api.billing.foundingSpotsLeft, {})).toEqual({ cap: 200, left: 0 });
+    expect(await t.query(api.billing.foundingSpotsLeft, {})).toEqual({ cap: 100, left: 0 });
   });
 
   test("a subscription checkout asks Stripe for the price by lookup key and tags the user", async () => {
