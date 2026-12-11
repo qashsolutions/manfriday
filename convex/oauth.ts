@@ -1,10 +1,10 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { action, internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { env } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 
 // TikTok OAuth (Login Kit) — contract 3 rules: tokens exist only inside Convex;
 // the Next.js callback route never sees the client secret, it just forwards
@@ -38,7 +38,7 @@ export const startTikTok = mutation({
   args: {},
   handler: async (ctx: MutationCtx) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     await refuseWhileDeleting(ctx, userId);
     const clientKey = env.TIKTOK_CLIENT_KEY;
     if (!clientKey) throw new Error("TikTok is not configured yet");
@@ -59,7 +59,7 @@ export const startGoogle = mutation({
   args: {},
   handler: async (ctx: MutationCtx) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     await refuseWhileDeleting(ctx, userId);
     const clientId = env.GOOGLE_CLIENT_ID;
     if (!clientId) throw new Error("YouTube is not configured yet");

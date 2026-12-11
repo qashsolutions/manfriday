@@ -3,7 +3,7 @@ import { env, internalAction, internalMutation, internalQuery, mutation, query }
 import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { currentUserId, knownTimezone } from "./users";
+import { SIGNED_OUT, currentUserId, knownTimezone } from "./users";
 import { ensureGoogleAccessToken } from "./google";
 import { createTrackedLink, withUtm } from "./links";
 import { localDayKey, nextSlot, slotOnDay } from "../lib/schedule";
@@ -224,7 +224,7 @@ export const schedulePost = mutation({
   args: { conceptId: v.id("concepts"), publishAt: v.number() },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new ConvexError("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     // Pressing Schedule is the confirmation; it still records one.
     return await createPost(ctx, userId, args.conceptId, args.publishAt, true);
   },
@@ -405,7 +405,7 @@ export const setPostVisibility = mutation({
   args: { postId: v.id("posts"), visibility: youtubeVisibility },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new ConvexError("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const post = await ctx.db.get("posts", args.postId);
     if (!post || post.userId !== userId) throw new ConvexError("not your post");
     const pubs = await ctx.db.query("publications").withIndex("by_postId", (q) => q.eq("postId", args.postId)).take(5);
@@ -424,7 +424,7 @@ export const approvePost = mutation({
   args: { postId: v.id("posts") },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new ConvexError("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const post = await ctx.db.get("posts", args.postId);
     if (!post || post.userId !== userId) throw new ConvexError("not your post");
     if (post.approvedAt) return null;
@@ -440,7 +440,7 @@ export const markTiktokPosted = mutation({
   args: { publicationId: v.id("publications"), posted: v.boolean() },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new ConvexError("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const pub = await ctx.db.get("publications", args.publicationId);
     const post = pub ? await ctx.db.get("posts", pub.postId) : null;
     if (!pub || !post || post.userId !== userId) throw new ConvexError("not your post");
@@ -455,7 +455,7 @@ export const unapprovePost = mutation({
   args: { postId: v.id("posts") },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new ConvexError("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const post = await ctx.db.get("posts", args.postId);
     if (!post || post.userId !== userId) throw new ConvexError("not your post");
     const pubs = await ctx.db.query("publications").withIndex("by_postId", (q) => q.eq("postId", args.postId)).take(5);

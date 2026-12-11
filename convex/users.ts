@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -11,9 +11,10 @@ import { DEFAULT_POST_MINUTES } from "../lib/goals";
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Resolve the signed-in Clerk user to our users row (null when absent). */
-/** What a signed-out caller is told by settings that need a product: the
- *  session ended (auto-logout after 60 minutes), not "add your product". */
-export const SIGNED_OUT = "You’re signed out. Sign in again to save this.";
+/** What a signed-out caller is told, everywhere: the session ended (auto-logout
+ *  after 60 minutes). A ConvexError, so the words reach the user in production
+ *  too (a plain Error's message is hidden there). */
+export const SIGNED_OUT = "You’re signed out. Sign in again to continue.";
 
 export async function currentUserId(ctx: QueryCtx | MutationCtx): Promise<Id<"users"> | null> {
   const identity = await ctx.auth.getUserIdentity();
@@ -44,7 +45,7 @@ export const ensureCurrent = mutation({
   args: { timezone: v.optional(v.string()) },
   handler: async (ctx: MutationCtx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("not signed in");
+    if (!identity) throw new ConvexError(SIGNED_OUT);
     const existing = await ctx.db
       .query("users")
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
@@ -94,9 +95,9 @@ export const setAutoSchedule = mutation({
   args: { on: v.boolean() },
   handler: async (ctx: MutationCtx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("not signed in");
+    if (!identity) throw new ConvexError(SIGNED_OUT);
     const row = await ctx.db.query("users").withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject)).unique();
-    if (!row) throw new Error("not signed in");
+    if (!row) throw new ConvexError(SIGNED_OUT);
     await ctx.db.patch("users", row._id, { autoSchedule: args.on });
     return null;
   },
@@ -108,9 +109,9 @@ export const setYoutubeVisibility = mutation({
   args: { visibility: v.union(v.literal("public"), v.literal("unlisted"), v.literal("private")) },
   handler: async (ctx: MutationCtx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("not signed in");
+    if (!identity) throw new ConvexError(SIGNED_OUT);
     const row = await ctx.db.query("users").withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject)).unique();
-    if (!row) throw new Error("not signed in");
+    if (!row) throw new ConvexError(SIGNED_OUT);
     await ctx.db.patch("users", row._id, { youtubeVisibility: args.visibility });
     return null;
   },

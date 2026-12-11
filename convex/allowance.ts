@@ -1,4 +1,3 @@
-import { ConvexError } from "convex/values";
 /** The video allowance — the one number a user pays for (D5 v6: videos per month).
  *
  *  Free: FREE.videosTotal videos, once. Paid: the tier's videos every month,
@@ -9,9 +8,11 @@ import { ConvexError } from "convex/values";
  *
  *  Pure functions first (tested directly), then the two database helpers.
  */
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { FREE, TIERS } from "../lib/site";
+import { SIGNED_OUT } from "./users";
 
 export type BilledFrom = "free" | "plan" | "topup" | "unlimited";
 
@@ -139,7 +140,7 @@ export const EXHAUSTED_MESSAGE: Record<"free_used" | "month_used" | "no_plan", s
 /** Charge one video to the user, or throw the ALLOWANCE message the app turns into a choice. */
 export async function chargeVideo(ctx: MutationCtx, userId: Id<"users">): Promise<{ from: BilledFrom; periodStart: number | null }> {
   const user = await ctx.db.get("users", userId);
-  if (!user) throw new Error("not signed in");
+  if (!user) throw new ConvexError(SIGNED_OUT);
   const charge = planCharge(user, Date.now());
   if (!charge.ok) throw new ConvexError(EXHAUSTED_MESSAGE[charge.reason]);
   if (Object.keys(charge.patch).length > 0) await ctx.db.patch("users", userId, charge.patch);

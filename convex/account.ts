@@ -1,8 +1,8 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 import { deleteSignups, holdHandles } from "./linkPage";
 import { rememberFreeUse } from "./freeReuse";
 
@@ -67,7 +67,7 @@ export const purgeMine = mutation({
   args: { confirm: v.literal("DELETE") },
   handler: async (ctx: MutationCtx, _args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     await startPurge(ctx, userId, { deleteIdentity: false });
     return { started: true };
   },

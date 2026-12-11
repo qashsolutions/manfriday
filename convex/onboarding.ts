@@ -1,7 +1,7 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 import { publicUrlProblem } from "../lib/public-url";
 
 /** A request is in flight from "pending" until "done" or "failed". */
@@ -12,7 +12,7 @@ export const submitUrl = mutation({
   args: { url: v.string() },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const me = await ctx.db.get("users", userId);
     if (!me || me.deletingAt) throw new Error("this account is being deleted");
     const raw = args.url.trim().slice(0, 2000);

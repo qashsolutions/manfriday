@@ -138,7 +138,7 @@ describe("identity: signed-out callers and other founders", () => {
 
     // A Clerk identity with no users row (ensureCurrent not yet called) is no one.
     const ghost = t.withIdentity({ subject: "user_never_seen" });
-    await expect(ghost.mutation(api.publishing.approvePost, { postId })).rejects.toThrow(/not signed in/);
+    await expect(ghost.mutation(api.publishing.approvePost, { postId })).rejects.toThrow(/signed out/);
     expect(await ghost.query(api.publishing.myQueue, {})).toEqual([]);
     const post = await t.run((ctx) => ctx.db.get("posts", postId));
     expect(post?.youtubeVisibility).toBe("public");

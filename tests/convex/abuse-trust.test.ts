@@ -309,9 +309,9 @@ describe("account deletion vs work still in flight", () => {
     const s = await seed(t);
     await t.run((ctx) => ctx.db.patch("users", s.userId, { stripeSubscriptionId: "sub_x" }));
     quietNetwork();
-    await expect(t.mutation(api.account.purgeMine, { confirm: "DELETE" })).rejects.toThrow(/not signed in/);
+    await expect(t.mutation(api.account.purgeMine, { confirm: "DELETE" })).rejects.toThrow(/signed out/);
     await expect(owner(t).mutation(api.account.purgeMine, { confirm: "delete" as any })).rejects.toThrow();
-    await expect(t.withIdentity({ subject: OTHER_CLERK_ID }).mutation(api.account.purgeMine, { confirm: "DELETE" })).rejects.toThrow(/not signed in/);
+    await expect(t.withIdentity({ subject: OTHER_CLERK_ID }).mutation(api.account.purgeMine, { confirm: "DELETE" })).rejects.toThrow(/signed out/);
     expect((await getUser(t, s.userId))!.deletingAt).toBeUndefined();
     await owner(t).mutation(api.account.purgeMine, { confirm: "DELETE" });
     await settle(owner(t).mutation(api.account.purgeMine, { confirm: "DELETE" }));
@@ -405,9 +405,9 @@ describe("OAuth connect", () => {
     const s = await seed(t);
     await addUser(t, OTHER_CLERK_ID, "other@example.com");
     quietNetwork();
-    await expect(t.mutation(api.oauth.startGoogle, {})).rejects.toThrow(/not signed in/);
-    await expect(t.mutation(api.oauth.startTikTok, {})).rejects.toThrow(/not signed in/);
-    await expect(t.withIdentity({ subject: "user_no_row" }).mutation(api.oauth.startGoogle, {})).rejects.toThrow(/not signed in/);
+    await expect(t.mutation(api.oauth.startGoogle, {})).rejects.toThrow(/signed out/);
+    await expect(t.mutation(api.oauth.startTikTok, {})).rejects.toThrow(/signed out/);
+    await expect(t.withIdentity({ subject: "user_no_row" }).mutation(api.oauth.startGoogle, {})).rejects.toThrow(/signed out/);
     await expect(t.mutation(api.oauth.disconnect, { accountId: s.youtube })).rejects.toThrow(/not your account/);
     await expect(t.withIdentity({ subject: OTHER_CLERK_ID }).mutation(api.oauth.disconnect, { accountId: s.youtube })).rejects.toThrow(/not your account/);
     expect((await t.run((ctx) => ctx.db.get("socialAccounts", s.youtube)))!.accessToken).toBe("ya29.secret");
@@ -482,10 +482,10 @@ describe("billing", () => {
     await seed(t);
     const fetchMock = vi.fn(async () => Response.json({}));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(t.action(api.billing.startCheckout, { lookupKey: "solo_monthly" })).rejects.toThrow(/not signed in/);
-    await expect(t.action(api.billing.openPortal, {})).rejects.toThrow(/not signed in/);
-    await expect(t.action(api.billing.pausePlan, { days: 1 })).rejects.toThrow(/not signed in/);
-    await expect(t.mutation(api.billing.resumePlan, {})).rejects.toThrow(/not signed in/);
+    await expect(t.action(api.billing.startCheckout, { lookupKey: "solo_monthly" })).rejects.toThrow(/signed out/);
+    await expect(t.action(api.billing.openPortal, {})).rejects.toThrow(/signed out/);
+    await expect(t.action(api.billing.pausePlan, { days: 1 })).rejects.toThrow(/signed out/);
+    await expect(t.mutation(api.billing.resumePlan, {})).rejects.toThrow(/signed out/);
     expect(await t.query(api.billing.myBilling, {})).toBeNull();
     for (const lookupKey of ["", "x".repeat(100_000), "topup_10​", "SOLO_MONTHLY", "solo_founding_3y ", "../prices", "topup_1000"]) {
       await expect(owner(t).action(api.billing.startCheckout, { lookupKey })).rejects.toThrow(/PLAN\|unknown/);
@@ -617,7 +617,7 @@ describe("onboarding", () => {
     const t = harness();
     await seed(t);
     await addUser(t, OTHER_CLERK_ID, "other@example.com");
-    await expect(t.mutation(api.onboarding.submitUrl, { url: "example.com" })).rejects.toThrow(/not signed in/);
+    await expect(t.mutation(api.onboarding.submitUrl, { url: "example.com" })).rejects.toThrow(/signed out/);
     for (const url of ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,hi", "ftp://example.com", "", "http://", "‮​"]) {
       await expect(owner(t).mutation(api.onboarding.submitUrl, { url })).rejects.toThrow();
     }

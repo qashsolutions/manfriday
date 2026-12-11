@@ -11,7 +11,7 @@ import { action, env, internalAction, internalMutation, internalQuery, mutation,
 import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 import { addMonths, meter, standing } from "./allowance";
 import { stripeCall } from "./stripeApi";
 import { slideBackAfterPause, slideForPause } from "./publishing";
@@ -99,9 +99,9 @@ export const billingUser = internalQuery({
 
 async function requireUser(ctx: ActionCtx): Promise<Doc<"users">> {
   const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("not signed in");
+  if (!identity) throw new ConvexError(SIGNED_OUT);
   const user: Doc<"users"> | null = await ctx.runQuery(internal.billing.billingUser, { clerkId: identity.subject });
-  if (!user) throw new Error("not signed in");
+  if (!user) throw new ConvexError(SIGNED_OUT);
   return user;
 }
 
@@ -229,7 +229,7 @@ export const resumePlan = mutation({
   args: {},
   handler: async (ctx: MutationCtx) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const user = await ctx.db.get("users", userId);
     const now = Date.now();
     if (!user?.pausedUntil || user.pausedUntil <= now) return null;

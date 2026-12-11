@@ -1,7 +1,7 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 import { chargeVideo } from "./allowance";
 import type { Doc } from "./_generated/dataModel";
 import { LAUNCH_OFFSETS, LAUNCH_ROLES, MAX_GOALS, addDays, goalMatched, patternWeights, servesGoal, type GoalKey } from "../lib/goals";
@@ -172,7 +172,7 @@ export const editWords = mutation({
   args: { conceptId: v.id("concepts"), slots: v.record(v.string(), v.string()) },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const concept = await ctx.db.get("concepts", args.conceptId);
     if (!concept || concept.userId !== userId) throw new Error("not your concept");
     if (concept.status !== "preview_ready") throw new Error("Only a pick you haven't kept or skipped can be edited.");
@@ -259,7 +259,7 @@ export const swipe = mutation({
   args: { conceptId: v.id("concepts"), keep: v.boolean() },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const concept = await ctx.db.get("concepts", args.conceptId);
     if (!concept || concept.userId !== userId) throw new Error("not your concept");
     if (concept.status !== "preview_ready") return null;
@@ -306,7 +306,7 @@ export const requestVariant = mutation({
   },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const concept = await ctx.db.get("concepts", args.conceptId);
     if (!concept || concept.userId !== userId) throw new Error("not your concept");
     if (!["render_queued", "kept", "rendered"].includes(concept.status)) throw new Error("keep the pick first");
@@ -356,7 +356,7 @@ export const discard = mutation({
   args: { conceptId: v.id("concepts") },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const c = await ctx.db.get("concepts", args.conceptId);
     if (!c || c.userId !== userId) throw new Error("not your concept");
     if (c.status !== "rendered") throw new Error("only rendered videos can be discarded here");

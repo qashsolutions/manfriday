@@ -1,9 +1,9 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { action, internalMutation, mutation, query } from "./_generated/server";
 import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 
 const LANGUAGE_CODES = ["en", "es", "pt-BR", "id", "hi", "bn", "ta", "te", "mr", "kn", "ml", "gu", "pa", "or"];
 const languageStyle = v.union(v.literal("code-mixed"), v.literal("native"), v.literal("roman"));
@@ -120,7 +120,7 @@ export const updateBrief = mutation({
   },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand || brand.userId !== userId) throw new Error("not your brand");
     const name = line(args.name, 60);
@@ -162,7 +162,7 @@ export const setLanguage = mutation({
   },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand || brand.userId !== userId) throw new Error("not your brand");
     if (!LANGUAGE_CODES.includes(args.language)) throw new Error("unsupported language");
@@ -181,7 +181,7 @@ export const presenterUploadUrl = mutation({
   args: {},
   handler: async (ctx: MutationCtx) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     await ctx.db.patch("users", userId, { presenterUploadAt: Date.now() });
     return await ctx.storage.generateUploadUrl();
   },
@@ -194,7 +194,7 @@ export const setPresenter = mutation({
   args: { brandId: v.id("brands"), storageId: v.id("_storage"), consent: v.literal(true) },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand || brand.userId !== userId) throw new Error("not your brand");
     // The file must be the photo this founder just uploaded: stored after their
@@ -228,7 +228,7 @@ export const removePresenter = mutation({
   args: { brandId: v.id("brands") },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand || brand.userId !== userId) throw new Error("not your brand");
     if (brand.presenterImageId) await ctx.storage.delete(brand.presenterImageId);
@@ -273,7 +273,7 @@ export const setVoice = mutation({
   args: { brandId: v.id("brands"), voice: v.union(v.literal("female"), v.literal("male")) },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new Error("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand || brand.userId !== userId) throw new Error("not your brand");
     await ctx.db.patch("brands", args.brandId, { voice: args.voice });
