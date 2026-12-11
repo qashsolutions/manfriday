@@ -200,3 +200,31 @@ describe("the onboarding summary before Friday has read the site", () => {
   });
 });
 
+describe("Pick a date: the launch day in the founder's own words", () => {
+  test("reads the usual ways of writing a date; without a year, the next time it comes round", async () => {
+    const { parseLaunchDay } = await import("../../lib/goals");
+    const today = "2026-12-10"; // a Thursday
+    expect(parseLaunchDay("24 Dec", today)).toBe("2026-12-24");
+    expect(parseLaunchDay("dec 24", today)).toBe("2026-12-24");
+    expect(parseLaunchDay("December 24th, 2026", today)).toBe("2026-12-24");
+    expect(parseLaunchDay("jan 15", today)).toBe("2027-01-15");
+    expect(parseLaunchDay("5 dec", today)).toBe("2027-12-05");
+    expect(parseLaunchDay("2027-01-15", today)).toBe("2027-01-15");
+    expect(parseLaunchDay("tomorrow", today)).toBe("2026-12-11");
+    expect(parseLaunchDay("monday", today)).toBe("2026-12-14");
+    expect(parseLaunchDay("thursday", today)).toBe("2026-12-17");
+    for (const bad of ["31 feb", "march", "hello", "24/12", ""]) expect(parseLaunchDay(bad, today)).toBeNull();
+  });
+
+  test("only days from today to a year ahead", async () => {
+    const { launchDayProblem } = await import("../../lib/goals");
+    const today = "2026-12-10";
+    expect(launchDayProblem("2026-12-10", today)).toBeNull();
+    expect(launchDayProblem("2027-12-10", today)).toBeNull();
+    expect(launchDayProblem("2026-12-09", today)).toMatch(/passed/);
+    expect(launchDayProblem("2027-12-11", today)).toMatch(/year/);
+    expect(launchDayProblem("2026-02-31", today)).toMatch(/read/);
+    expect(launchDayProblem("next week", today)).toMatch(/read/);
+  });
+});
+

@@ -12,6 +12,7 @@ import {
   landingProblem,
   landingSource,
   launchDayFor,
+  launchDayProblem,
   saysFree,
   type GoalKey,
 } from "../lib/goals";
@@ -114,12 +115,18 @@ export const setGoals = mutation({
 
 /** "Launch something new" asks one thing: when, as a chip (no date picker, D6). */
 export const setLaunch = mutation({
-  args: { when: launchWhen },
+  // `day` only with when "date": the founder's own launch day (YYYY-MM-DD).
+  args: { when: launchWhen, day: v.optional(v.string()) },
   handler: async (ctx: MutationCtx, args) => {
     const brand = await needBrand(ctx);
     const user = await ctx.db.get("users", brand.userId);
     const today = localDayKey(knownTimezone(user?.timezone), Date.now());
-    const day = launchDayFor(args.when, today);
+    let day = launchDayFor(args.when, today);
+    if (args.when === "date") {
+      const problem = args.day ? launchDayProblem(args.day, today) : "Type your launch day.";
+      if (problem) throw new ConvexError(problem);
+      day = args.day;
+    }
     await ctx.db.patch("brands", brand._id, { launch: { when: args.when, ...(day ? { day } : {}), setAt: Date.now() } });
     return { day: day ?? null };
   },

@@ -164,7 +164,7 @@ export function servesGoal(goals: readonly GoalKey[], hookPattern: string | unde
 
 // ── launch ──────────────────────────────────────────────────────────────────
 
-export const LAUNCH_WHENS = ["out", "week", "twoWeeks", "month", "unsure"] as const;
+export const LAUNCH_WHENS = ["out", "week", "twoWeeks", "month", "unsure", "date"] as const;
 export type LaunchWhen = (typeof LAUNCH_WHENS)[number];
 export const LAUNCH_CHIPS: readonly { when: LaunchWhen; label: string; days?: number }[] = [
   { when: "out", label: "Already out" },
@@ -193,6 +193,60 @@ export function addDays(dayKey: string, days: number): string {
 }
 
 /** The launch day a chip means, counted from the founder's today. */
+// ── a launch day in the founder's own words ("Pick a date") ─────────────────
+// No calendar pop-up (D6): a typed date, read here, shown back before saving.
+
+export const LAUNCH_MAX_DAYS = 365;
+const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const WEEKDAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+const monthOf = (word: string): number => (word.length >= 3 ? MONTH_NAMES.findIndex((m) => m.startsWith(word)) + 1 : 0);
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function dayKeyOf(y: number, m: number, d: number): string | null {
+  if (!m || !d || d > 31) return null;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null;
+}
+
+/** "24 Dec", "dec 24", "December 24th, 2027", "2027-01-15", "tomorrow",
+ *  "next friday" → a day key; without a year, the next time that date comes
+ *  round. Null when it can't be read. */
+export function parseLaunchDay(text: string, todayKey: string): string | null {
+  const t = text.trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[,.]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  if (t === "today") return todayKey;
+  if (t === "tomorrow") return addDays(todayKey, 1);
+  const year = Number(todayKey.slice(0, 4));
+  const nextOf = (m: number, d: number) => {
+    const key = dayKeyOf(year, m, d);
+    return key && key < todayKey ? dayKeyOf(year + 1, m, d) : key;
+  };
+  let g = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (g) return dayKeyOf(+g[1], +g[2], +g[3]);
+  g = t.match(/^(\d{1,2}) ([a-z]+)(?: (\d{4}))?$/);
+  if (g) return g[3] ? dayKeyOf(+g[3], monthOf(g[2]), +g[1]) : nextOf(monthOf(g[2]), +g[1]);
+  g = t.match(/^([a-z]+) (\d{1,2})(?: (\d{4}))?$/);
+  if (g) return g[3] ? dayKeyOf(+g[3], monthOf(g[1]), +g[2]) : nextOf(monthOf(g[1]), +g[2]);
+  g = t.match(/^(?:next |this |on )?([a-z]{3,})$/);
+  if (g) {
+    const want = WEEKDAY_NAMES.findIndex((w) => w.startsWith(g![1]));
+    if (want < 0) return null;
+    const [y, m, d] = todayKey.split("-").map(Number);
+    const now = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    return addDays(todayKey, ((want - now + 7) % 7) || 7);
+  }
+  return null;
+}
+
+/** Why a typed launch day can't be used, in plain words; null when it can. */
+export function launchDayProblem(day: string, todayKey: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !dayKeyOf(+day.slice(0, 4), +day.slice(5, 7), +day.slice(8, 10))) return "That isn’t a date Friday can read.";
+  if (day < todayKey) return "That day has passed. If you’ve launched, pick “Already out”.";
+  if (day > addDays(todayKey, LAUNCH_MAX_DAYS)) return "Pick a day within the next year.";
+  return null;
+}
+
 export function launchDayFor(when: LaunchWhen, todayKey: string): string | undefined {
   const chip = LAUNCH_CHIPS.find((c) => c.when === when);
   return chip?.days !== undefined ? addDays(todayKey, chip.days) : undefined;

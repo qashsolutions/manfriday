@@ -6,7 +6,6 @@ import { api } from "@/convex/_generated/api";
 import {
   DEFAULT_POST_MINUTES,
   GOALS,
-  LAUNCH_CHIPS,
   goalEffects,
   landingFor,
   launchDayFor,
@@ -17,6 +16,7 @@ import {
   type LaunchWhen,
 } from "@/lib/goals";
 import { languageMeta } from "@/lib/languages";
+import { LaunchPicker } from "./LaunchPicker";
 import styles from "./Goals.module.css";
 
 type Props = {
@@ -37,6 +37,7 @@ export function GoalCards({ progress, productUrl, onDone }: Props) {
   const setLaunch = useMutation(api.goals.setLaunch);
   const [picked, setPicked] = useState<GoalKey[]>([]);
   const [when, setWhen] = useState<LaunchWhen | null>(null);
+  const [ownDay, setOwnDay] = useState<string | null>(null); // "Pick a date"
   const [pending, setPending] = useState<null | "done" | "skip">(null);
   const [showEffects, setShowEffects] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +48,10 @@ export function GoalCards({ progress, productUrl, onDone }: Props) {
     if (loaded.current || !mine) return;
     loaded.current = true;
     if (mine.goals.length) setPicked(mine.goals);
-    if (mine.launch) setWhen(mine.launch.when);
+    if (mine.launch) {
+      setWhen(mine.launch.when);
+      if (mine.launch.when === "date") setOwnDay(mine.launch.day);
+    }
   }, [mine]);
 
   // Done or skipped before Friday had read the site: save once the brand exists.
@@ -58,7 +62,7 @@ export function GoalCards({ progress, productUrl, onDone }: Props) {
     const goals = pending === "skip" ? [] : picked;
     void (async () => {
       try {
-        if (pending === "done" && goals.includes("launch") && when) await setLaunch({ when });
+        if (pending === "done" && goals.includes("launch") && when) await setLaunch({ when, ...(when === "date" && ownDay ? { day: ownDay } : {}) });
         await setGoals({ goals });
         onDone();
       } catch (err) {
@@ -68,10 +72,10 @@ export function GoalCards({ progress, productUrl, onDone }: Props) {
         setPending(null);
       }
     })();
-  }, [pending, mine, picked, when, setGoals, setLaunch, onDone]);
+  }, [pending, mine, picked, when, ownDay, setGoals, setLaunch, onDone]);
 
   const todayKey = mine?.todayKey ?? new Date().toISOString().slice(0, 10);
-  const launchDay = when ? launchDayFor(when, todayKey) : undefined;
+  const launchDay = when === "date" ? (ownDay ?? undefined) : when ? launchDayFor(when, todayKey) : undefined;
   const effects = goalEffects(
     {
       goals: picked,
@@ -130,16 +134,14 @@ export function GoalCards({ progress, productUrl, onDone }: Props) {
                 {on && g.key === "launch" && (
                   <div className={styles.subQ}>
                     <span className={styles.subLabel}>When?</span>
-                    <div className={styles.chips} role="group" aria-label="Launch date">
-                      {LAUNCH_CHIPS.map((c) => {
-                        const day = launchDayFor(c.when, todayKey);
-                        return (
-                          <button key={c.when} type="button" className={styles.chip} aria-pressed={when === c.when} onClick={() => setWhen(c.when)}>
-                            {when === c.when && day ? `${c.label} · ${shortDay(day)}` : c.label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <LaunchPicker
+                      value={when ? { when, day: launchDay ?? null } : null}
+                      todayKey={todayKey}
+                      onPick={(w, d) => {
+                        setWhen(w);
+                        setOwnDay(d ?? null);
+                      }}
+                    />
                   </div>
                 )}
               </div>

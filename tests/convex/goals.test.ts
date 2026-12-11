@@ -329,6 +329,25 @@ describe("what the worker is told", () => {
   });
 });
 
+describe("Pick a date (setLaunch with the founder's own day)", () => {
+  test("a typed day is kept and drives the launch run; past, far-off or missing days are refused", async () => {
+    const t = harness();
+    await seed(t);
+    await me(t).mutation(api.goals.setGoals, { goals: ["launch"] });
+    const today = localDayKey("UTC", Date.now());
+    const day = addDays(today, 20);
+    expect(await me(t).mutation(api.goals.setLaunch, { when: "date", day })).toEqual({ day });
+    expect((await me(t).query(api.goals.mine, {}))?.launch).toEqual({ when: "date", day });
+    await expect(me(t).mutation(api.goals.setLaunch, { when: "date", day: addDays(today, -1) })).rejects.toThrow(/passed/);
+    await expect(me(t).mutation(api.goals.setLaunch, { when: "date", day: addDays(today, 400) })).rejects.toThrow(/year/);
+    await expect(me(t).mutation(api.goals.setLaunch, { when: "date" })).rejects.toThrow(/launch day/);
+    await expect(me(t).mutation(api.goals.setLaunch, { when: "date", day: "2026-02-31" })).rejects.toThrow(/read/);
+    // A chip after a typed day replaces it; a day sent with a chip is ignored.
+    const week = await me(t).mutation(api.goals.setLaunch, { when: "week", day: addDays(today, 90) });
+    expect(week.day).toBe(addDays(today, 7));
+  });
+});
+
 describe("Today", () => {
   test("yesterday's numbers and the picks count are about the current product, not earlier ones", async () => {
     const t = harness();

@@ -6,17 +6,17 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
   GOALS,
-  LAUNCH_CHIPS,
   MAX_GOALS,
   POST_TIME_CHIPS,
   goalEffects,
-  launchDayFor,
   shortDay,
   shortUrl,
   toggleGoal,
   type GoalKey,
 } from "@/lib/goals";
-import { languageMeta, searchLanguages } from "@/lib/languages";
+import { languageMeta } from "@/lib/languages";
+import { LaunchPicker } from "./LaunchPicker";
+import { MarketPicker } from "./MarketPicker";
 import panel from "./SettingsPanel.module.css";
 import styles from "./Goals.module.css";
 
@@ -104,8 +104,6 @@ export function GoalSettings() {
   const [saved, setSaved] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!saved) return;
@@ -152,13 +150,6 @@ export function GoalSettings() {
     },
     shortDay,
   );
-  const results = adding ? searchLanguages(query).filter((l) => l.code !== mine.language && !markets.includes(l.code)) : [];
-  const addMarket = (code: string) =>
-    void run(() => setMarkets({ markets: [...markets, code] }), "markets").then(() => {
-      setAdding(false);
-      setQuery("");
-    });
-
   const sub =
     goals.length === 0
       ? "Tap up to three. Your number 1 matters most."
@@ -216,77 +207,21 @@ export function GoalSettings() {
                   {g.key === "launch" && (
                     <div className={styles.ask}>
                       <span className={styles.askLabel}>When do you launch?</span>
-                      <div className={styles.chips} role="group" aria-label="Launch date">
-                        {LAUNCH_CHIPS.map((c) => {
-                          const picked = mine.launch?.when === c.when;
-                          const day = picked ? mine.launch?.day : launchDayFor(c.when, mine.todayKey);
-                          return (
-                            <button key={c.when} type="button" className={styles.chip} aria-pressed={picked} onClick={() => void run(() => setLaunch({ when: c.when }), "launch")}>
-                              {picked && day ? `${c.label} · ${shortDay(day)}` : c.label}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <LaunchPicker
+                        value={mine.launch}
+                        todayKey={mine.todayKey}
+                        onPick={(when, day) => run(() => setLaunch({ when, ...(day ? { day } : {}) }), "launch")}
+                      />
                     </div>
                   )}
 
                   {g.key === "markets" && (
-                    <div className={styles.ask}>
-                      <span className={styles.askLabel}>Which languages?</span>
-                      <div className={styles.chips} role="group" aria-label="Your other languages">
-                        {markets.map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            className={styles.chip}
-                            aria-pressed
-                            aria-label={`${languageMeta(m).name}: tap to remove`}
-                            onClick={() => void run(() => setMarkets({ markets: markets.filter((x) => x !== m) }), "markets")}
-                          >
-                            <span lang={m}>{languageMeta(m).native}</span> ✕
-                          </button>
-                        ))}
-                        {markets.length === 0 &&
-                          mine.marketsProposed.map((m) => (
-                            <button key={m} type="button" className={styles.chip} onClick={() => void run(() => setMarkets({ markets: [...markets, m] }), "markets")}>
-                              + <span lang={m}>{languageMeta(m).native}</span>
-                            </button>
-                          ))}
-                        {markets.length < 4 && (
-                          <button type="button" className={styles.chip} onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
-                            + Add a language
-                          </button>
-                        )}
-                      </div>
-                      {adding && (
-                        // Type-ahead in any script, keyboard-first (D6: never a dropdown).
-                        <div className={styles.ask}>
-                          <input
-                            className={styles.input}
-                            placeholder="Type a language: español, हिन्दी, tamil…"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            autoFocus
-                            aria-label="Find a language"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && results[0]) {
-                                e.preventDefault();
-                                addMarket(results[0].code);
-                              }
-                              if (e.key === "Escape") setAdding(false);
-                            }}
-                          />
-                          <div className={styles.chips}>
-                            {results.slice(0, 8).map((l) => (
-                              <button key={l.code} type="button" className={styles.chip} onClick={() => addMarket(l.code)}>
-                                <span lang={l.code}>{l.native}</span>
-                                {l.native !== l.name ? ` · ${l.name}` : ""}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <MarketPicker
+                      primary={mine.language}
+                      markets={markets}
+                      proposed={mine.marketsProposed}
+                      onChange={(next) => run(() => setMarkets({ markets: next }), "markets")}
+                    />
                   )}
 
                   {g.key === "everyDay" && (

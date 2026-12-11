@@ -12,7 +12,8 @@ export const goalKey = v.union(
   v.literal("buildInPublic"),
   v.literal("everyDay"),
 );
-export const launchWhen = v.union(v.literal("out"), v.literal("week"), v.literal("twoWeeks"), v.literal("month"), v.literal("unsure"));
+// "date": the founder typed their own launch day (Settings › Pick a date).
+export const launchWhen = v.union(v.literal("out"), v.literal("week"), v.literal("twoWeeks"), v.literal("month"), v.literal("unsure"), v.literal("date"));
 export const launchRole = v.union(v.literal("teaser"), v.literal("reveal"), v.literal("demo"));
 const landingUrls = v.object({
   firstUsers: v.optional(v.string()),
