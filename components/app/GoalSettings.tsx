@@ -15,6 +15,7 @@ import {
   type GoalKey,
 } from "@/lib/goals";
 import { languageMeta } from "@/lib/languages";
+import { openBriefEditor } from "./BriefEditor";
 import { LaunchPicker } from "./LaunchPicker";
 import { MarketPicker } from "./MarketPicker";
 import panel from "./SettingsPanel.module.css";
@@ -101,6 +102,7 @@ export function GoalSettings() {
   const setPostTime = useMutation(api.goals.setPostTime);
   // An error shows where it happened: in the tile, or under the landing box.
   const [error, setError] = useState<{ at: string; text: string } | null>(null);
+  const [proofOpen, setProofOpen] = useState(false);
   const [saved, setSaved] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -202,7 +204,7 @@ export function GoalSettings() {
                 </span>
               </button>
 
-              {on && (rank > 0 || g.key === "launch" || g.key === "markets" || g.key === "everyDay") && (
+              {on && (rank > 0 || g.key === "launch" || g.key === "markets" || g.key === "customers" || g.key === "everyDay") && (
                 <div className={styles.tileMore}>
                   {g.key === "launch" && (
                     <div className={styles.ask}>
@@ -222,6 +224,50 @@ export function GoalSettings() {
                       proposed={mine.marketsProposed}
                       onChange={(next) => run(() => setMarkets({ markets: next }), "markets")}
                     />
+                  )}
+
+                  {g.key === "customers" && (
+                    // Customer videos are built on proof, and Friday may only quote the
+                    // brief's facts (slot-fill honesty rules): show what it has to work with.
+                    <div className={styles.proof} data-empty={mine.facts.length === 0}>
+                      <button
+                        type="button"
+                        className={styles.proofHead}
+                        onClick={() => (mine.facts.length > 0 ? setProofOpen((o) => !o) : openBriefEditor("facts"))}
+                        aria-expanded={mine.facts.length > 0 ? proofOpen : undefined}
+                      >
+                        <span className={styles.proofIcon} aria-hidden>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />
+                            {mine.facts.length > 0 ? <path d="M9 12l2 2 4-4" /> : <path d="M12 9v4M12 16h.01" />}
+                          </svg>
+                        </span>
+                        <span className={styles.proofText}>
+                          {mine.facts.length > 0 ? (
+                            <>
+                              <strong>Proof Friday can quote:</strong> {mine.facts.length} {mine.facts.length === 1 ? "fact" : "facts"} about {mine.product}
+                            </>
+                          ) : (
+                            <>
+                              <strong>No proof yet.</strong> Add a price or a result so your videos can show it.
+                            </>
+                          )}
+                        </span>
+                        <span className={styles.proofAction}>{mine.facts.length > 0 ? (proofOpen ? "Hide" : "See them") : "Add facts"}</span>
+                      </button>
+                      {proofOpen && mine.facts.length > 0 && (
+                        <>
+                          <ul className={styles.proofList}>
+                            {mine.facts.map((f) => (
+                              <li key={f}>{f}</li>
+                            ))}
+                          </ul>
+                          <button type="button" className={styles.proofEdit} onClick={() => openBriefEditor("facts")}>
+                            Add or change facts
+                          </button>
+                        </>
+                      )}
+                    </div>
                   )}
 
                   {g.key === "everyDay" && (

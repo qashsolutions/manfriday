@@ -1,11 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { spaceName } from "@/lib/pick-why";
 import { shortUrl } from "@/lib/goals";
 import styles from "./BriefEditor.module.css";
+
+const EDIT_BRIEF_EVENT = "manfriday:edit-brief";
+
+/** Open the product brief editor on this page; `facts` puts the cursor there. */
+export function openBriefEditor(focus?: "facts") {
+  window.dispatchEvent(new CustomEvent(EDIT_BRIEF_EVENT, { detail: { focus } }));
+}
 
 const toLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const FIRST_AUDIENCE = 2;
@@ -51,21 +58,39 @@ export function BriefEditor({
   const [busy, setBusy] = useState(false);
   const [allAudience, setAllAudience] = useState(false);
   const [factsOpen, setFactsOpen] = useState(false);
+  const factsField = useRef<HTMLTextAreaElement>(null);
+  const [focusFacts, setFocusFacts] = useState(false);
+
+  // Another part of the page can open this editor (openBriefEditor), e.g.
+  // "Add facts" in Settings › What you want, with the cursor in the facts box.
+  useEffect(() => {
+    if (!brief || !canEdit) return;
+    const onEdit = (e: Event) => {
+      setDraft({
+        name: brief.name,
+        oneLiner: brief.oneLiner,
+        audience: brief.audience.join("\n"),
+        tone: brief.tone.join(", "),
+        facts: brief.facts.join("\n"),
+        trendNiche: brief.trendNiche,
+      });
+      setError(null);
+      setEditing(true);
+      setFocusFacts((e as CustomEvent<{ focus?: string }>).detail?.focus === "facts");
+    };
+    window.addEventListener(EDIT_BRIEF_EVENT, onEdit);
+    return () => window.removeEventListener(EDIT_BRIEF_EVENT, onEdit);
+  }, [brief, canEdit]);
+  useEffect(() => {
+    if (!editing || !focusFacts || !factsField.current) return;
+    factsField.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    factsField.current.focus({ preventScroll: true });
+    setFocusFacts(false);
+  }, [editing, focusFacts]);
 
   if (!brief) return null;
 
-  const startEdit = () => {
-    setDraft({
-      name: brief.name,
-      oneLiner: brief.oneLiner,
-      audience: brief.audience.join("\n"),
-      tone: brief.tone.join(", "),
-      facts: brief.facts.join("\n"),
-      trendNiche: brief.trendNiche,
-    });
-    setError(null);
-    setEditing(true);
-  };
+  const startEdit = () => window.dispatchEvent(new CustomEvent(EDIT_BRIEF_EVENT));
 
   const save = async () => {
     setBusy(true);
@@ -235,6 +260,7 @@ export function BriefEditor({
       <label className={styles.field}>
         <span>Facts Friday may use — one per line. Only true ones: these are the only numbers that will appear in your videos.</span>
         <textarea
+          ref={factsField}
           className={styles.input}
           rows={4}
           placeholder={"Used by 40 schools in Telangana\nFee reminders go out on WhatsApp"}

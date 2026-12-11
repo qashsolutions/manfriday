@@ -329,6 +329,16 @@ describe("what the worker is told", () => {
   });
 });
 
+describe("Turn visitors into customers: the proof line", () => {
+  test("mine carries the brief's facts, for the proof line in the card", async () => {
+    const t = harness();
+    const s = await seed(t);
+    expect((await me(t).query(api.goals.mine, {}))?.facts).toEqual([]);
+    await t.run((ctx) => ctx.db.patch("brands", s.brandId, { facts: ["Solo $20/month for 20 videos", "Used by 40 schools"] }));
+    expect((await me(t).query(api.goals.mine, {}))?.facts).toEqual(["Solo $20/month for 20 videos", "Used by 40 schools"]);
+  });
+});
+
 describe("Pick a date (setLaunch with the founder's own day)", () => {
   test("a typed day is kept and drives the launch run; past, far-off or missing days are refused", async () => {
     const t = harness();

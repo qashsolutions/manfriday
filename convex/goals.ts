@@ -78,6 +78,8 @@ export const mine = query({
       markets: (brand.markets ?? []).filter((m) => m !== brand.language),
       marketsProposed: marketsFromAudience(brand.audience, brand.language),
       free: saysFree(brand.facts),
+      // The proof "Turn visitors into customers" videos can quote (the brief's facts).
+      facts: (brand.facts ?? []).slice(0, 12),
       hasPresenter: !!brand.presenterImageId,
       postMinutes: user?.postMinutes ?? DEFAULT_POST_MINUTES,
       linkEmails: brand.linkEmails === true,
