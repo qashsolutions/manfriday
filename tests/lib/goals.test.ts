@@ -162,3 +162,15 @@ describe("posting time", () => {
     expect(slotOnDay(tz, "2026-12-11", Date.UTC(2026, 11, 10, 17, 20))).toBe(Date.UTC(2026, 11, 11, 17, 30));
   });
 });
+
+describe("which goal a pick serves (Why this pick)", () => {
+  test("the launch run serves the launch; otherwise the highest-ranked goal that asked for the shape", async () => {
+    const { servesGoal } = await import("../../lib/goals");
+    expect(servesGoal(["customers", "launch"], "pov", "teaser")).toBe("launch");
+    expect(servesGoal(["customers", "firstUsers"], "tool-demo")).toBe("customers");
+    expect(servesGoal(["buildInPublic", "firstUsers"], "tool-demo")).toBe("firstUsers");
+    expect(servesGoal(["firstUsers"], "listicle")).toBeNull();
+    expect(servesGoal([], "tool-demo", "reveal")).toBeNull();
+  });
+});
+

@@ -12,7 +12,7 @@ import { OutOfVideosSheet } from "@/components/app/OutOfVideosSheet";
 import { parseBillingError, type BillingView } from "@/lib/billing-copy";
 import { languageMeta, styleLabel } from "@/lib/languages";
 import { WhySheet, WordsSheet } from "@/components/app/PickSheets";
-import { compact, outlierLine, spaceName } from "@/lib/pick-why";
+import { compact } from "@/lib/pick-why";
 import { DEFAULT_POST_MINUTES, LAUNCH_ROLE_LABEL, shortDay, timeLabel } from "@/lib/goals";
 
 function hookOf(slots: Record<string, string>): string {
@@ -117,13 +117,24 @@ export default function PicksPage() {
     <div className={styles.wrap}>
       {top ? (
         <div className={styles.deck}>
-          <button type="button" className={styles.trendChip} onClick={() => setSheet("why")} data-elsewhere={top.why ? !top.why.fromYourSpace : undefined}>
-            <span className={styles.liveDot} />
-            {top.why?.refViews
-              ? `TREND · ${compact(top.why.refViews)} VIEWS${outlierLine(top.why.outlierX) ? ` · ${Math.round(top.why.outlierX!)}× USUAL` : ""}`
-              : "PROVEN SHAPE"}
-            {top.why && !top.why.fromYourSpace ? ` · FROM ${spaceName(top.why.trendSpace).toUpperCase()}` : ""}
-            <span className={styles.whyLink}>WHY?</span>
+          {/* Why this pick, at a glance: the proof, and a clear way in. */}
+          <button type="button" className={styles.whyChip} onClick={() => setSheet("why")} data-elsewhere={top.why ? !top.why.fromYourSpace : undefined}>
+            <span className={styles.whyChipIcon} aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 17l6-6 4 4 8-8" />
+                <path d="M15 7h6v6" />
+              </svg>
+            </span>
+            <span className={styles.whyChipText}>
+              {top.why?.refViews ? (
+                <>
+                  <strong>{compact(top.why.refViews)} views</strong> on the original
+                </>
+              ) : (
+                <strong>A proven shape</strong>
+              )}
+            </span>
+            <span className={styles.whyChipCta}>Why it works ›</span>
           </button>
           <div
             className={styles.card}
@@ -240,7 +251,7 @@ export default function PicksPage() {
         />
       )}
 
-      {top && sheet === "why" && top.why && <WhySheet why={top.why} onClose={() => setSheet(null)} />}
+      {top && sheet === "why" && top.why && <WhySheet why={top.why} goal={top.forGoal} launch={top.launch} onClose={() => setSheet(null)} />}
       {top && sheet === "words" && (
         <WordsSheet
           key={top.id}

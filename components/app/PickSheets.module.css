@@ -39,44 +39,6 @@
 }
 .title { font-family: var(--font-display); font-weight: 700; font-size: 19px; margin: 0; }
 .sub { margin: 0; font-size: 13.5px; color: var(--dim); line-height: 1.5; }
-.label {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--faint);
-  margin: 0 0 6px;
-}
-.block { display: flex; flex-direction: column; }
-.quote {
-  margin: 0;
-  padding: 12px 14px;
-  border-left: 3px solid var(--accent);
-  background: var(--panel-2);
-  border-radius: 0 10px 10px 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.fact {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-  border: 1px solid var(--edge-2);
-  border-radius: 999px;
-  padding: 4px 10px;
-}
-.note {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--amber);
-  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-  border-radius: 10px;
-  padding: 10px 12px;
-}
-.link { font-size: 13.5px; color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .fieldHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .fieldLabel { font-size: 13px; font-weight: 600; }
@@ -116,3 +78,43 @@
   cursor: pointer;
 }
 .primary:disabled { opacity: 0.5; cursor: default; }
+
+/* Why this pick: value first, then the evidence you can see. */
+.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--faint); margin: 0; }
+.shapeHead { display: flex; align-items: center; gap: 12px; margin-top: -6px; }
+.shapeIcon {
+  width: 48px; height: 48px; border-radius: 14px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink); box-shadow: var(--glow-accent-soft);
+}
+.shapeName { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 24px; line-height: 1.15; margin: 0; }
+.value { font-size: 17.5px; line-height: 1.5; color: var(--ink); margin: 0; }
+
+.goalChip {
+  display: flex; align-items: center; gap: 10px; align-self: flex-start;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 999px; padding: 6px 14px 6px 6px; font-size: 14.5px; line-height: 1.3;
+}
+.goalChipIcon {
+  width: 30px; height: 30px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink);
+}
+.goalChipIcon svg { width: 17px; height: 17px; }
+
+.proof { display: flex; flex-direction: column; gap: 10px; }
+.proofLabel { font-weight: 700; font-size: 15px; margin: 4px 0 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.stat { background: var(--panel-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.statNum { font-family: var(--font-display); font-stretch: 112%; font-weight: 800; font-size: 26px; line-height: 1.05; color: var(--ink); }
+.statLabel { font-size: 13px; color: var(--dim); }
+.original {
+  display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink);
+  border: 1px solid var(--edge-2); border-left: 3px solid var(--accent); border-radius: 12px; padding: 12px 14px;
+}
+.original:hover { border-color: var(--accent); }
+.originalHook { font-weight: 600; font-size: 15.5px; line-height: 1.4; }
+.originalMeta { font-size: 13px; color: var(--faint); }
+.watch { color: var(--accent); font-weight: 600; }
+
+.spaceNote { font-size: 13.5px; line-height: 1.45; color: var(--amber); margin: 0; }
+.spaceNote a { color: var(--accent); }
+.fine { font-size: 12.5px; line-height: 1.45; color: var(--faint); margin: 0; }

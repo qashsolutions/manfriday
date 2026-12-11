@@ -153,6 +153,15 @@ export function goalMatched(goals: readonly GoalKey[], hookPattern: string | und
   return !!hookPattern && (patternWeights(goals)[hookPattern] ?? 0) > 0;
 }
 
+/** Which of the founder's goals a pick serves (the highest-ranked one), for
+ *  "Why this pick": a launch-run pick serves the launch; otherwise the first
+ *  goal whose patterns include the pick's shape. Null: it serves none. */
+export function servesGoal(goals: readonly GoalKey[], hookPattern: string | undefined, launchRole?: string | null): GoalKey | null {
+  if (launchRole && goals.includes("launch")) return "launch";
+  if (!hookPattern) return null;
+  return goals.find((g) => goalSpec(g).patterns.includes(hookPattern)) ?? null;
+}
+
 // ── launch ──────────────────────────────────────────────────────────────────
 
 export const LAUNCH_WHENS = ["out", "week", "twoWeeks", "month", "unsure"] as const;

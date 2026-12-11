@@ -253,6 +253,8 @@ describe("Picks", () => {
     expect(feed.concepts.map((x) => x.id)).toEqual([c, b, a]);
     expect(feed.concepts[1].launch).toEqual({ role: "reveal", day: launchDay });
     expect(feed.concepts[0].launch).toBeNull();
+    // "Why this pick" says which goal each one serves.
+    expect(feed.concepts.map((x) => x.forGoal)).toEqual(["firstUsers", "launch", null]);
   });
 
   test("a swipe records whether the pick served the goals (the success check)", async () => {

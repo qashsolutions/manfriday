@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { currentUserId } from "./users";
 import { chargeVideo } from "./allowance";
 import type { Doc } from "./_generated/dataModel";
-import { LAUNCH_OFFSETS, MAX_GOALS, addDays, goalMatched, patternWeights, type GoalKey } from "../lib/goals";
+import { LAUNCH_OFFSETS, MAX_GOALS, addDays, goalMatched, patternWeights, servesGoal, type GoalKey } from "../lib/goals";
 
 /** The Picks feed: the signed-in user's swipeable concepts, newest batch first. */
 export const myFeed = query({
@@ -59,6 +59,8 @@ export const myFeed = query({
         launch: c.launchRole && brand?.launch?.day && (brand.goals ?? []).includes("launch")
           ? { role: c.launchRole, day: launchDayOf(c.launchRole, brand.launch.day) }
           : null,
+        // The goal this pick serves ("Why this pick" leads with it).
+        forGoal: servesGoal((brand?.goals ?? []) as GoalKey[], template?.hookPattern, c.launchRole),
       });
     }
     return { concepts, kept: keptRows.length + renderedRows.length, pending: draftRows.length };
@@ -76,7 +78,8 @@ export function goalOrder(
   const weight = (c: Doc<"concepts">) => {
     const goals = goalsFor(c);
     const launchRank = goals.indexOf("launch");
-    const fromRole = c.launchRole && launchRank >= 0 ? MAX_GOALS - launchRank : 0;
+    // The launch run carries a date: it leads the picks its goal ties with.
+    const fromRole = c.launchRole && launchRank >= 0 ? MAX_GOALS - launchRank + 0.5 : 0;
     return Math.max(fromRole, patternWeights(goals)[patternFor(c) ?? ""] ?? 0);
   };
   const batchRank = new Map<string, number>();

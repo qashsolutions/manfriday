@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { compact, outlierLine, patternWhy, PLATFORM_NAME, spaceName } from "@/lib/pick-why";
+import { LAUNCH_ROLE_LABEL, goalSpec, shortDay, type GoalKey } from "@/lib/goals";
+import { GoalIcon } from "./GoalSettings";
 import styles from "./PickSheets.module.css";
 
 export type PickWhy = {
@@ -32,76 +34,143 @@ function useEscape(onClose: () => void) {
   }, [onClose]);
 }
 
-/** Why this pick could work: the real post it is modelled on, what that post
- *  did, why the shape holds attention, and whether it comes from the user's space. */
-export function WhySheet({ why, onClose }: { why: PickWhy; onClose: () => void }) {
+/** A plain picture for each shape, so the sheet reads before the words do. */
+function ShapeIcon({ pattern }: { pattern: string }) {
+  const svg = {
+    width: 24,
+    height: 24,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  const key = pattern.replace(/-tools$|-receipts$/, "");
+  switch (key) {
+    case "tool-demo": // play
+      return (<svg {...svg}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M10 9l5 3-5 3z" /></svg>);
+    case "before-after": // one frame, two halves
+      return (<svg {...svg}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M12 5v14" /><path d="M15 10.5l1.5 1.5-1.5 1.5" /></svg>);
+    case "pov": // through your eyes
+      return (<svg {...svg}><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></svg>);
+    case "listicle": // a list
+      return (<svg {...svg}><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth={3} /></svg>);
+    case "confession-turn": // speaking honestly
+      return (<svg {...svg}><path d="M4 5h16v11H9.5L4 20z" /><path d="M8 9.5h8M8 12.5h5" /></svg>);
+    case "curiosity-gap-reveal":
+    case "mystery-reveal": // a question
+      return (<svg {...svg}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7" /><path d="M12 17h.01" strokeWidth={2.6} /></svg>);
+    case "bold-claim": // said out loud
+      return (<svg {...svg}><path d="M3 10v4h3l6 4V6l-6 4z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>);
+    case "wish-i-knew": // a lightbulb
+      return (<svg {...svg}><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>);
+    case "day-n-buildlog": // day after day
+      return (<svg {...svg}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>);
+    case "unpopular-opinion":
+    case "hot-take": // a spark
+      return (<svg {...svg}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>);
+    default: // a proven shape
+      return (<svg {...svg}><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" /></svg>);
+  }
+}
+
+/** Why this pick: what it gets the founder first (the shape, in their terms,
+ *  and the goal it serves), then the evidence as numbers you can see (the real
+ *  post it is modelled on), then the fine print. Curated data only. */
+export function WhySheet({
+  why,
+  goal,
+  launch,
+  onClose,
+}: {
+  why: PickWhy;
+  goal?: GoalKey | null;
+  launch?: { role: string; day: string } | null;
+  onClose: () => void;
+}) {
   useEscape(onClose);
   const shape = patternWhy(why.pattern);
-  const beat = outlierLine(why.outlierX);
   const platform = PLATFORM_NAME[why.refPlatform] ?? why.refPlatform;
+  const x = outlierLine(why.outlierX) ? why.outlierX! : null;
+  const stats = [
+    why.refViews ? { num: compact(why.refViews), label: "views" } : null,
+    x ? { num: `${x >= 10 ? Math.round(x) : x.toFixed(1)}×`, label: "its creator's usual" } : null,
+    why.followers ? { num: compact(why.followers), label: "followers" } : null,
+  ].filter(Boolean) as { num: string; label: string }[];
+  const served = launch ? "launch" : (goal ?? null);
+
   return (
     <div className={styles.scrim} onClick={onClose} role="presentation">
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="why-title" onClick={(e) => e.stopPropagation()}>
         <div className={styles.grip} aria-hidden="true" />
         <div className={styles.body}>
-          <div>
-            <h2 id="why-title" className={styles.title}>
-              Why this pick
+          <p className={styles.eyebrow}>WHY THIS PICK</p>
+          <div className={styles.shapeHead}>
+            <span className={styles.shapeIcon}>
+              <ShapeIcon pattern={why.pattern} />
+            </span>
+            <h2 id="why-title" className={styles.shapeName}>
+              {shape.name}
             </h2>
-            <p className={styles.sub}>
-              Friday wrote it in the shape of a real post that already worked. Here is that post,
-              and what the shape does for a viewer.
-            </p>
           </div>
+          <p className={styles.value}>{shape.forYou ?? shape.why}</p>
+
+          {served && (
+            <div className={styles.goalChip}>
+              <span className={styles.goalChipIcon}>
+                <GoalIcon goal={served} />
+              </span>
+              <span>
+                {launch ? (
+                  <>
+                    Your launch <strong>{(LAUNCH_ROLE_LABEL[launch.role as keyof typeof LAUNCH_ROLE_LABEL] ?? launch.role).toLowerCase()}</strong>. Books for {shortDay(launch.day)}.
+                  </>
+                ) : (
+                  <>
+                    For your goal: <strong>{goalSpec(served).title}</strong>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
+
+          {why.refUrl ? (
+            <div className={styles.proof}>
+              <p className={styles.proofLabel}>It already worked</p>
+              {stats.length > 0 && (
+                <div className={styles.stats}>
+                  {stats.map((st) => (
+                    <div key={st.label} className={styles.stat}>
+                      <span className={styles.statNum}>{st.num}</span>
+                      <span className={styles.statLabel}>{st.label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <a href={why.refUrl} target="_blank" rel="noopener noreferrer" className={styles.original}>
+                {why.refHook && <span className={styles.originalHook}>“{why.refHook}”</span>}
+                <span className={styles.originalMeta}>
+                  {why.refHandle ? `@${why.refHandle} · ` : ""}
+                  {platform} · <span className={styles.watch}>Watch it ↗</span>
+                </span>
+              </a>
+            </div>
+          ) : (
+            <p className={styles.fine}>One of Friday&apos;s starter shapes: built from the pattern, not from one post, so there are no numbers to show.</p>
+          )}
 
           {!why.fromYourSpace && (
-            <p className={styles.note}>
+            <p className={styles.spaceNote}>
               {why.yourSpace
-                ? `Friday has no proven posts from ${spaceName(why.yourSpace)} yet, so this one comes from ${spaceName(why.trendSpace)}. The shape carries over; the audience is different.`
-                : `This one comes from ${spaceName(why.trendSpace)}.`}{" "}
+                ? `From ${spaceName(why.trendSpace)} posts: Friday has none from ${spaceName(why.yourSpace)} yet. The shape carries over.`
+                : `From ${spaceName(why.trendSpace)} posts.`}{" "}
               <Link href="/settings#s-brief">Change your space</Link>
             </p>
           )}
 
-          <div className={styles.block}>
-            <p className={styles.label}>THE SHAPE · {shape.name.toUpperCase()}</p>
-            <p className={styles.sub} style={{ color: "var(--ink)" }}>
-              {shape.why}
-            </p>
-          </div>
-
-          {why.refUrl ? (
-            <div className={styles.block}>
-              <p className={styles.label}>
-                THE ORIGINAL{why.refHandle ? ` · @${why.refHandle.toUpperCase()}` : ""} · {platform.toUpperCase()}
-                {why.fromYourSpace && why.trendSpace ? ` · ${spaceName(why.trendSpace).toUpperCase()}` : ""}
-              </p>
-              {why.refHook && <p className={styles.quote}>“{why.refHook}”</p>}
-              {why.refConcept && (
-                <p className={styles.sub} style={{ marginTop: 8 }}>
-                  {why.refConcept}
-                </p>
-              )}
-              <ul className={styles.facts} style={{ marginTop: 10 }}>
-                {why.refViews ? <li className={styles.fact}>{compact(why.refViews)} views</li> : null}
-                {beat ? <li className={styles.fact}>{beat}</li> : null}
-                {why.followers ? <li className={styles.fact}>{compact(why.followers)} followers</li> : null}
-              </ul>
-              <a href={why.refUrl} target="_blank" rel="noopener noreferrer" className={styles.link} style={{ marginTop: 10 }}>
-                Watch the original on {platform} ↗
-              </a>
-            </div>
-          ) : (
-            <p className={styles.sub}>
-              This is one of Friday&apos;s starter shapes, built from the pattern rather than one
-              linked post, so there are no numbers to show for it.
-            </p>
-          )}
-
-          <p className={styles.sub} style={{ fontSize: 12.5 }}>
-            A shape that worked for someone else is a good bet, not a promise. Your Analytics
-            shows what actually sends people to your product.
-          </p>
+          <p className={styles.fine}>A proven shape is a good bet, not a promise. Analytics shows what really sends people to your product.</p>
         </div>
         <div className={styles.row}>
           <button type="button" className={styles.ghost} onClick={onClose}>
