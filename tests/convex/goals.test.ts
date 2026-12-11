@@ -91,6 +91,38 @@ describe("setting goals", () => {
     await expect(me(t).mutation(api.goals.setGoals, { goals: ["launch"] })).rejects.toThrow(/product first/);
   });
 
+  test("adding a second product: the goal cards are about the new one, not the product before it", async () => {
+    const t = harness();
+    const s = await seed(t); // brand at https://example.com/app
+    await me(t).mutation(api.goals.setGoals, { goals: ["customers"] });
+    // Friday starts reading a new address: there is no brand for it yet.
+    const reqId = await t.run((ctx) => ctx.db.insert("pipelineRequests", { userId: s.userId, url: "https://newthing.example.org/", status: "analyzing" }));
+    expect(await me(t).query(api.goals.mine, {})).toBeNull(); // the cards show and hold their answer
+    await expect(me(t).mutation(api.goals.setGoals, { goals: ["launch"] })).rejects.toThrow(/product first/);
+    expect((await t.run((ctx) => ctx.db.get("brands", s.brandId)))?.goals).toEqual(["customers"]); // old product untouched
+    // The brief is done: the new brand exists, and the answer lands on it.
+    const newBrand = await t.run((ctx) =>
+      ctx.db.insert("brands", { userId: s.userId, url: "https://newthing.example.org/", name: "New", oneLiner: "x", audience: [], tone: [], niche: "x", language: "en", screenshotIds: [], status: "ready", briefVersion: 1 }),
+    );
+    await t.run((ctx) => ctx.db.patch("pipelineRequests", reqId, { status: "drafting", brandId: newBrand }));
+    expect((await me(t).query(api.goals.mine, {}))?.answered).toBe(false);
+    await me(t).mutation(api.goals.setGoals, { goals: ["launch"] });
+    expect((await t.run((ctx) => ctx.db.get("brands", newBrand)))?.goals).toEqual(["launch"]);
+    expect((await t.run((ctx) => ctx.db.get("brands", s.brandId)))?.goals).toEqual(["customers"]);
+    // Settings lists both briefs, newest first.
+    expect((await me(t).query(api.brands.myBriefs, {})).map((b) => b.name)).toEqual(["New", "Demo"]);
+  });
+
+  test("drafting ten more of the same product: its goals stay reachable while Friday reads it again", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const brand = await t.run((ctx) => ctx.db.get("brands", s.brandId));
+    await t.run((ctx) => ctx.db.insert("pipelineRequests", { userId: s.userId, url: brand!.url, status: "pending" }));
+    expect((await me(t).query(api.goals.mine, {}))?.brandId).toBe(s.brandId);
+    await me(t).mutation(api.goals.setGoals, { goals: ["everyDay"] });
+    expect((await t.run((ctx) => ctx.db.get("brands", s.brandId)))?.goals).toEqual(["everyDay"]);
+  });
+
   test("a launch chip becomes a day in the founder's own time zone", async () => {
     const t = harness();
     const s = await seed(t);

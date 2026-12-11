@@ -16,6 +16,8 @@ export type Landing = "signup" | "pricing" | "home";
 export type GoalSpec = {
   key: GoalKey;
   title: string;
+  /** One plain line a child could read in five seconds (Settings tiles). */
+  plain: string;
   /** Card body: what Friday does for this goal. */
   blurb: string;
   /** Card footer: what the founder gets back. */
@@ -34,6 +36,7 @@ export const GOALS: readonly GoalSpec[] = [
   {
     key: "firstUsers",
     title: "Get my first users",
+    plain: "More people sign up and try it.",
     blurb: "Demo and before/after videos, each ending on “try it free”. Your link page collects emails.",
     youGet: "Sign-up page visits, counted per video.",
     short: "First users",
@@ -44,6 +47,7 @@ export const GOALS: readonly GoalSpec[] = [
   {
     key: "launch",
     title: "Launch something new",
+    plain: "Get people excited before launch day.",
     blurb: "Videos planned around your launch date: teaser, reveal, demo.",
     youGet: "Your launch week, scheduled in one go.",
     short: "Launch",
@@ -54,6 +58,7 @@ export const GOALS: readonly GoalSpec[] = [
   {
     key: "markets",
     title: "Reach other markets",
+    plain: "Videos in the languages your buyers speak.",
     blurb: "Every keep offers your other languages; some picks arrive already in them.",
     youGet: "One idea in every market, clicks per language.",
     short: "Other markets",
@@ -64,6 +69,7 @@ export const GOALS: readonly GoalSpec[] = [
   {
     key: "customers",
     title: "Turn visitors into customers",
+    plain: "Help visitors decide to pay.",
     blurb: "Leads with proof from your own facts. Links open your pricing page.",
     youGet: "Pricing visits per video. Sales per video come later.",
     short: "Customers",
@@ -74,6 +80,7 @@ export const GOALS: readonly GoalSpec[] = [
   {
     key: "buildInPublic",
     title: "Build in public",
+    plain: "Share your progress as you build.",
     blurb: "Build logs, lessons and honest stumbles, with your photo if you add one.",
     youGet: "A steady presence, measured in views and clicks.",
     short: "Build in public",
@@ -84,6 +91,7 @@ export const GOALS: readonly GoalSpec[] = [
   {
     key: "everyDay",
     title: "Post every day without filming",
+    plain: "One video a day. No camera needed.",
     blurb: "One video booked a day at your time. Approving it is your daily minute.",
     youGet: "A post a day, for about a minute’s work.",
     short: "Every day",

@@ -1,0 +1,32 @@
+/* Settings › Your product: the brief Friday works from now, then earlier ones. */
+.stack { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+.current { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
+.head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.now {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; font-weight: 600;
+  color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 3px 9px;
+}
+.meta { font-size: 13px; color: var(--faint); overflow-wrap: anywhere; }
+
+.older { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 6px 22px 12px; display: flex; flex-direction: column; }
+.olderTitle { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; margin: 12px 0 6px; }
+.count {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--dim); background: var(--panel-2);
+  border-radius: 999px; padding: 2px 8px; font-weight: 500;
+}
+.item { border-top: 1px solid var(--edge); }
+.summary {
+  display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 12px; align-items: baseline;
+  padding: 12px 0; cursor: pointer; list-style: none;
+}
+.summary::-webkit-details-marker { display: none; }
+@media (max-width: 560px) { .summary { grid-template-columns: minmax(0, 1fr) auto; } .summary .meta { grid-column: 1 / 2; } }
+.name { font-weight: 600; font-size: 15px; }
+.chev { color: var(--faint); font-size: 18px; line-height: 1; transition: transform 0.15s ease; justify-self: end; }
+.item[open] .chev { transform: rotate(90deg); }
+.body { display: flex; flex-direction: column; gap: 6px; padding: 0 0 14px; }
+.line { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.small { margin: 0; font-size: 13.5px; color: var(--dim); line-height: 1.45; }
+.label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin-right: 6px; }
+.more { align-self: flex-start; background: none; border: 0; padding: 8px 0 2px; cursor: pointer; color: var(--accent); font-family: var(--font-body); font-size: 14px; font-weight: 600; }

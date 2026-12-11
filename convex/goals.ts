@@ -21,9 +21,25 @@ import { localDayKey } from "../lib/schedule";
 
 /** Settings › What you want and the goal cards (plan Phase 7 step 1b). */
 
+const READING = new Set(["pending", "claimed", "analyzing", "drafting"]);
+
+/** The product the goals are about. Normally the newest brand; but while
+ *  Friday reads a NEW address (the goal cards show then), the cards are about
+ *  that product, which has no brand row until the brief is done: no brand yet,
+ *  so the cards hold their answer instead of saving it onto the old product. */
 async function myBrandDoc(ctx: QueryCtx | MutationCtx): Promise<Doc<"brands"> | null> {
   const userId = await currentUserId(ctx);
   if (!userId) return null;
+  const req = await ctx.db.query("pipelineRequests").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
+  if (req && req.kind !== "variant" && READING.has(req.status)) {
+    if (req.brandId) return await ctx.db.get("brands", req.brandId);
+    const same = await ctx.db
+      .query("brands")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .filter((q) => q.eq(q.field("url"), req.url))
+      .first();
+    return same; // the same address again ("Draft ten more"): that brand; a new one: none yet
+  }
   return await ctx.db.query("brands").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
 }
 

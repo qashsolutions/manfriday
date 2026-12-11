@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -10,9 +10,7 @@ import {
   MAX_GOALS,
   POST_TIME_CHIPS,
   goalEffects,
-  goalSpec,
   launchDayFor,
-  moveGoal,
   shortDay,
   shortUrl,
   toggleGoal,
@@ -27,9 +25,73 @@ function errorText(err: unknown): string {
   return raw.replace(/^[\s\S]*ConvexError: /, "").replace(/^[\s\S]*Error: /, "").replace(/\n[\s\S]*$/, "") || "Something went wrong.";
 }
 
-/** Settings › What you want (design/SettingsGoals.dc.html): re-rank with ↑ ↓
- *  (not drag), the one extra question per goal, where viewers land, and what
- *  it all changes. Every change saves at once. */
+/** One plain picture per goal, so the tile reads before the words do. */
+export function GoalIcon({ goal }: { goal: GoalKey }) {
+  const svg = {
+    width: 22,
+    height: 22,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  switch (goal) {
+    case "firstUsers": // a person, and one more
+      return (
+        <svg {...svg}>
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+          <path d="M19 8v6M16 11h6" />
+        </svg>
+      );
+    case "launch": // a flag on the day
+      return (
+        <svg {...svg}>
+          <path d="M5 21V4" />
+          <path d="M5 4h12l-2.5 4.5L17 13H5" />
+        </svg>
+      );
+    case "markets": // the world
+      return (
+        <svg {...svg}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18" />
+          <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+        </svg>
+      );
+    case "customers": // a card: they pay
+      return (
+        <svg {...svg}>
+          <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+          <path d="M3 10h18M7 15h4" />
+        </svg>
+      );
+    case "buildInPublic": // telling people how it's going
+      return (
+        <svg {...svg}>
+          <path d="M4 5h16v11H9.5L4 20z" />
+          <path d="M8 9.5h8M8 12.5h5" />
+        </svg>
+      );
+    case "everyDay": // one a day, ticked off
+      return (
+        <svg {...svg}>
+          <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+          <path d="M9 15l2 2 4-4" />
+        </svg>
+      );
+  }
+}
+
+/** Settings › What you want. The same six tiles as the goal cards the founder
+ *  saw on day one: tap to pick (the number shows the order), tap again to take
+ *  it off, "Make it number 1" to re-rank. A picked goal opens its one question
+ *  inside its own tile. Then, in one sentence, where a tap on a video's link
+ *  goes, and what Friday will do. Every change saves at once. */
 export function GoalSettings() {
   const mine = useQuery(api.goals.mine);
   const setGoals = useMutation(api.goals.setGoals);
@@ -38,21 +100,24 @@ export function GoalSettings() {
   const setMarkets = useMutation(api.goals.setMarkets);
   const setPostTime = useMutation(api.goals.setPostTime);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState("");
 
-  if (mine === undefined) return <div className={panel.panel} />;
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(0), 2200);
+    return () => clearTimeout(t);
+  }, [saved]);
+
+  if (mine === undefined) return <div className={`${panel.panel} ${styles.gs}`} style={{ minHeight: 240 }} />;
   if (mine === null) {
     return (
-      <div className={panel.panel}>
-        <div className={panel.row}>
-          <div>
-            <p className={panel.rowTitle}>What you want from Friday</p>
-            <p className={panel.rowSub}>Add your product first.</p>
-          </div>
-        </div>
+      <div className={`${panel.panel} ${styles.gs}`}>
+        <p className={styles.gsTitle}>What should Friday get you?</p>
+        <p className={styles.gsSub}>Add your product first. Friday is still reading it if you just did.</p>
       </div>
     );
   }
@@ -61,6 +126,7 @@ export function GoalSettings() {
     setError(null);
     try {
       await fn();
+      setSaved(Date.now());
       return true;
     } catch (err) {
       setError(errorText(err));
@@ -85,166 +151,175 @@ export function GoalSettings() {
     },
     shortDay,
   );
-  const unpicked = GOALS.filter((g) => !goals.includes(g.key));
   const results = adding ? searchLanguages(query).filter((l) => l.code !== mine.language && !markets.includes(l.code)) : [];
+  const addMarket = (code: string) =>
+    void run(() => setMarkets({ markets: [...markets, code] })).then(() => {
+      setAdding(false);
+      setQuery("");
+    });
+
+  const sub =
+    goals.length === 0
+      ? "Tap up to three. Your number 1 matters most."
+      : goals.length < MAX_GOALS
+        ? `You can pick ${MAX_GOALS - goals.length} more. Tap a picked one to take it off.`
+        : "Three picked. Tap another to swap out number 3.";
+
+  const landingNote =
+    goals.length === 0
+      ? "Your product’s address. Pick a goal and Friday can send people to your sign-up or pricing page instead."
+      : mine.landingSource === "chosen"
+        ? "You chose this page."
+        : mine.landingSource === "found"
+          ? "Friday found this page on your site, for your number 1 goal."
+          : "Your product’s address. Tap Change to send people to a sign-up or pricing page.";
 
   return (
-    <div className={panel.panel}>
-      <div className={styles.rows}>
-        {goals.length === 0 && (
-          <div className={styles.goalRow} style={{ gridTemplateColumns: "1fr" }}>
-            <p className={panel.rowSub}>Nothing picked yet. Tap a goal below: Friday shapes your videos and your home around it.</p>
-          </div>
-        )}
-        {goals.map((key, i) => {
-          const g = goalSpec(key);
+    <div className={`${panel.panel} ${styles.gs}`}>
+      <div className={styles.gsHead}>
+        <div>
+          <p className={styles.gsTitle}>What should Friday get you?</p>
+          <p className={styles.gsSub}>{sub}</p>
+        </div>
+        <span className={styles.saved} aria-live="polite">
+          {saved ? "✓ Saved" : ""}
+        </span>
+      </div>
+      {error && <p className={styles.error}>{error}</p>}
+
+      <div className={styles.tiles}>
+        {GOALS.map((g) => {
+          const rank = goals.indexOf(g.key);
+          const on = rank >= 0;
           return (
-            <div key={key} className={styles.goalRow}>
-              <span className={styles.rank} style={{ background: "var(--accent)", borderColor: "var(--accent)", color: "#14060b" }}>
-                {i + 1}
-              </span>
-              <div className={styles.goalBody}>
-                <div>
-                  <p className={panel.rowTitle}>{g.title}</p>
-                  <p className={panel.rowSub}>{g.blurb}</p>
-                </div>
-                {key === "launch" && (
-                  <div className={styles.chips} role="group" aria-label="Launch date">
-                    {LAUNCH_CHIPS.map((c) => {
-                      const on = mine.launch?.when === c.when;
-                      const day = on ? mine.launch?.day : launchDayFor(c.when, mine.todayKey);
-                      return (
-                        <button key={c.when} type="button" className={styles.chip} aria-pressed={on} onClick={() => void run(() => setLaunch({ when: c.when }))}>
-                          {on && day ? shortDay(day) : c.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {key === "markets" && (
-                  <>
-                    <div className={styles.chips} role="group" aria-label="Your other languages">
-                      {markets.map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          className={styles.chip}
-                          aria-pressed
-                          title="Tap to remove"
-                          onClick={() => void run(() => setMarkets({ markets: markets.filter((x) => x !== m) }))}
-                        >
-                          <span lang={m}>{languageMeta(m).native}</span> ✓
-                        </button>
-                      ))}
-                      {markets.length === 0 &&
-                        mine.marketsProposed.map((m) => (
-                          <button key={m} type="button" className={styles.chip} onClick={() => void run(() => setMarkets({ markets: [...markets, m] }))}>
-                            + <span lang={m}>{languageMeta(m).native}</span>
+            <div key={g.key} className={styles.tile} data-picked={on}>
+              <button type="button" className={styles.tileTap} aria-pressed={on} onClick={() => void save(toggleGoal(goals, g.key))}>
+                <span className={styles.tileIcon}>
+                  <GoalIcon goal={g.key} />
+                </span>
+                <span className={styles.tileText}>
+                  <span className={styles.tileTitle}>{g.title}</span>
+                  <span className={styles.tileLine}>{g.plain}</span>
+                </span>
+                <span className={styles.badge} aria-label={on ? `Number ${rank + 1}` : "Not picked"}>
+                  {on ? rank + 1 : ""}
+                </span>
+              </button>
+
+              {on && (rank > 0 || g.key === "launch" || g.key === "markets" || g.key === "everyDay") && (
+                <div className={styles.tileMore}>
+                  {g.key === "launch" && (
+                    <div className={styles.ask}>
+                      <span className={styles.askLabel}>When do you launch?</span>
+                      <div className={styles.chips} role="group" aria-label="Launch date">
+                        {LAUNCH_CHIPS.map((c) => {
+                          const picked = mine.launch?.when === c.when;
+                          const day = picked ? mine.launch?.day : launchDayFor(c.when, mine.todayKey);
+                          return (
+                            <button key={c.when} type="button" className={styles.chip} aria-pressed={picked} onClick={() => void run(() => setLaunch({ when: c.when }))}>
+                              {picked && day ? `${c.label} · ${shortDay(day)}` : c.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {g.key === "markets" && (
+                    <div className={styles.ask}>
+                      <span className={styles.askLabel}>Which languages?</span>
+                      <div className={styles.chips} role="group" aria-label="Your other languages">
+                        {markets.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            className={styles.chip}
+                            aria-pressed
+                            aria-label={`${languageMeta(m).name}: tap to remove`}
+                            onClick={() => void run(() => setMarkets({ markets: markets.filter((x) => x !== m) }))}
+                          >
+                            <span lang={m}>{languageMeta(m).native}</span> ✕
                           </button>
                         ))}
-                      {markets.length < 4 && (
-                        <button type="button" className={styles.chip} onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
-                          + Add a language
-                        </button>
-                      )}
-                    </div>
-                    {adding && (
-                      // Type-ahead in any script, keyboard-first (D6: never a dropdown).
-                      <div className={styles.subQ}>
-                        <input
-                          className={styles.input}
-                          placeholder="Type a language: español, हिन्दी, tamil…"
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                          autoFocus
-                          aria-label="Find a language"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && results[0]) {
-                              e.preventDefault();
-                              void run(() => setMarkets({ markets: [...markets, results[0].code] })).then(() => { setAdding(false); setQuery(""); });
-                            }
-                            if (e.key === "Escape") setAdding(false);
-                          }}
-                        />
-                        <div className={styles.chips}>
-                          {results.slice(0, 8).map((l) => (
-                            <button
-                              key={l.code}
-                              type="button"
-                              className={styles.chip}
-                              onClick={() => void run(() => setMarkets({ markets: [...markets, l.code] })).then(() => { setAdding(false); setQuery(""); })}
-                            >
-                              <span lang={l.code}>{l.native}</span>
-                              {l.native !== l.name ? ` · ${l.name}` : ""}
+                        {markets.length === 0 &&
+                          mine.marketsProposed.map((m) => (
+                            <button key={m} type="button" className={styles.chip} onClick={() => void run(() => setMarkets({ markets: [...markets, m] }))}>
+                              + <span lang={m}>{languageMeta(m).native}</span>
                             </button>
                           ))}
-                        </div>
+                        {markets.length < 4 && (
+                          <button type="button" className={styles.chip} onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
+                            + Add a language
+                          </button>
+                        )}
                       </div>
-                    )}
-                  </>
-                )}
-                {key === "everyDay" && (
-                  <div className={styles.chips} role="group" aria-label="Posting time">
-                    {POST_TIME_CHIPS.map((c) => (
-                      <button key={c.minutes} type="button" className={styles.chip} aria-pressed={mine.postMinutes === c.minutes} onClick={() => void run(() => setPostTime({ minutes: c.minutes }))}>
-                        {c.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className={styles.rowBtns}>
-                <button type="button" className={styles.iconBtn} disabled={i === 0} aria-label={`Move ${g.short} up`} onClick={() => void save(moveGoal(goals, key, -1))}>
-                  ↑
-                </button>
-                <button type="button" className={styles.iconBtn} disabled={i === goals.length - 1} aria-label={`Move ${g.short} down`} onClick={() => void save(moveGoal(goals, key, 1))}>
-                  ↓
-                </button>
-                <button type="button" className={styles.iconBtn} onClick={() => void save(goals.filter((x) => x !== key))}>
-                  Remove
-                </button>
-              </div>
+                      {adding && (
+                        // Type-ahead in any script, keyboard-first (D6: never a dropdown).
+                        <div className={styles.ask}>
+                          <input
+                            className={styles.input}
+                            placeholder="Type a language: español, हिन्दी, tamil…"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            autoFocus
+                            aria-label="Find a language"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && results[0]) {
+                                e.preventDefault();
+                                addMarket(results[0].code);
+                              }
+                              if (e.key === "Escape") setAdding(false);
+                            }}
+                          />
+                          <div className={styles.chips}>
+                            {results.slice(0, 8).map((l) => (
+                              <button key={l.code} type="button" className={styles.chip} onClick={() => addMarket(l.code)}>
+                                <span lang={l.code}>{l.native}</span>
+                                {l.native !== l.name ? ` · ${l.name}` : ""}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {g.key === "everyDay" && (
+                    <div className={styles.ask}>
+                      <span className={styles.askLabel}>What time should it post?</span>
+                      <div className={styles.chips} role="group" aria-label="Posting time">
+                        {POST_TIME_CHIPS.map((c) => (
+                          <button key={c.minutes} type="button" className={styles.chip} aria-pressed={mine.postMinutes === c.minutes} onClick={() => void run(() => setPostTime({ minutes: c.minutes }))}>
+                            {c.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {rank > 0 && (
+                    <button type="button" className={styles.makeFirst} onClick={() => void save([g.key, ...goals.filter((x) => x !== g.key)])}>
+                      Make it number 1
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      {unpicked.length > 0 && (
-        <div className={styles.unpicked}>
-          <span className={panel.rowSub} style={{ width: "100%" }}>
-            Not picked · tap to add as number {Math.min(goals.length + 1, MAX_GOALS)}
-            {goals.length >= MAX_GOALS ? " (number 3 goes out)" : ""}
-          </span>
-          {unpicked.map((g) => (
-            <button key={g.key} type="button" className={styles.chip} onClick={() => void save(toggleGoal(goals, g.key))}>
-              {g.title}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className={panel.row} style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
-        <div>
-          <p className={panel.rowTitle}>Where viewers land</p>
-          <p className={panel.rowSub}>
-            {goals.length === 0
-              ? "Your product’s address. Pick a goal to send viewers to a sign-up or pricing page instead."
-              : mine.landingSource === "chosen"
-                ? "Set by your top goal. You chose this page."
-                : mine.landingSource === "found"
-                  ? "Set by your top goal. Friday found it on your site."
-                  : "Set by your top goal: your product’s address, until you choose a page."}
-          </p>
-        </div>
+      <div className={styles.land}>
+        <p className={styles.landLabel}>When someone taps the link on your video, they go to</p>
         {editing ? (
           <form
-            className={styles.landingRow}
+            className={styles.landRow}
             onSubmit={(e) => {
               e.preventDefault();
               void run(() => setLanding({ url: draft })).then((ok) => ok && setEditing(false));
             }}
           >
-            <input className={styles.input} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus spellCheck={false} aria-label="Where viewers land" />
+            <input className={styles.input} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus spellCheck={false} aria-label="Where people go" />
             <button type="submit" className={panel.accentBtn}>
               Save
             </button>
@@ -253,8 +328,10 @@ export function GoalSettings() {
             </button>
           </form>
         ) : (
-          <div className={styles.landingRow}>
-            <code className={styles.landingUrl}>{shortUrl(mine.landingUrl)}</code>
+          <div className={styles.landRow}>
+            <a className={styles.landUrl} href={mine.landingUrl} target="_blank" rel="noreferrer">
+              {shortUrl(mine.landingUrl)} <span aria-hidden>↗</span>
+            </a>
             {goals.length > 0 && (
               <button
                 type="button"
@@ -264,7 +341,7 @@ export function GoalSettings() {
                   setEditing(true);
                 }}
               >
-                Edit
+                Change
               </button>
             )}
             {mine.landingSource === "chosen" && (
@@ -274,25 +351,28 @@ export function GoalSettings() {
             )}
           </div>
         )}
+        <p className={styles.landNote}>{landingNote}</p>
       </div>
 
-      {error && (
-        <p className={styles.error} style={{ padding: "0 18px 12px" }}>
-          {error}
-        </p>
-      )}
-
       {goals.length > 0 && (
-        <div className={panel.row} style={{ flexDirection: "column", alignItems: "stretch", gap: 12 }}>
-          <p className={styles.effectsTitle}>WHAT THIS CHANGES</p>
-          {effects.map((e) => (
-            <div key={e.title} className={styles.effect}>
-              <span className={styles.effectTitle}>{e.title}</span>
-              <span className={styles.effectDetail}>{e.detail}</span>
-            </div>
-          ))}
+        <div className={styles.will}>
+          <p className={styles.willTitle}>What Friday will do</p>
+          <ul className={styles.willList}>
+            {effects.map((e) => (
+              <li key={e.title} className={styles.willItem}>
+                <span className={styles.tick} aria-hidden>
+                  ✓
+                </span>
+                <span>
+                  <span className={styles.willHead}>{e.title}</span>
+                  <span className={styles.willDetail}>{e.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
           <p className={styles.note}>
-            Videos already kept or scheduled stay as they are. Emails on your link page: <Link href="#link-page">{mine.linkEmails ? "on" : "off"}</Link>.
+            Videos you already kept or booked stay as they are. Sign-up emails on your link page are{" "}
+            <Link href="#link-page">{mine.linkEmails ? "on" : "off"}</Link>.
           </p>
         </div>
       )}

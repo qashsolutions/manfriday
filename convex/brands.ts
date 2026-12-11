@@ -61,6 +61,30 @@ export const myBrief = query({
   },
 });
 
+/** Every product Friday has a brief on, newest first (Settings › Your product).
+ *  The first is the one Friday works on now; the rest are earlier briefs. */
+export const myBriefs = query({
+  args: {},
+  handler: async (ctx: QueryCtx) => {
+    const userId = await currentUserId(ctx);
+    if (!userId) return [];
+    const rows = await ctx.db
+      .query("brands")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .order("desc")
+      .take(50);
+    return rows.map((b) => ({
+      id: b._id,
+      url: b.url,
+      name: b.name,
+      oneLiner: b.oneLiner,
+      audience: b.audience,
+      facts: b.facts ?? [],
+      addedAt: b._creationTime,
+    }));
+  },
+});
+
 /** Trend-library niches and how many trends each has — what a brand can draw from. */
 export const libraryNiches = query({
   args: {},

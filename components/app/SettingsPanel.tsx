@@ -10,7 +10,7 @@ import { LanguageChip } from "./LanguageChip";
 import { ConnectedAccounts } from "./ConnectedAccounts";
 import { PresenterPanel } from "./PresenterPanel";
 import { BillingSection } from "./BillingSection";
-import { BriefEditor } from "./BriefEditor";
+import { ProductBriefs } from "./ProductBriefs";
 import { LinkPageSettings } from "./LinkPageSettings";
 import { GoalSettings } from "./GoalSettings";
 import { DEFAULT_POST_MINUTES, timeLabel } from "@/lib/goals";
@@ -86,9 +86,7 @@ export function SettingsPanel() {
         {brand && (
           <section className={styles.section} aria-labelledby="s-brief">
             <h2 id="s-brief" className={`mono ${styles.sectionTitle}`}>YOUR PRODUCT</h2>
-            <div className={styles.panel} style={{ padding: "18px 22px" }}>
-              <BriefEditor />
-            </div>
+            <ProductBriefs />
           </section>
         )}
 
