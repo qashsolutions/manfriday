@@ -1,0 +1,169 @@
+/* The phone and the product screen inside it keep their own colours in light
+   mode too: a phone is a phone, and the sample product's UI is light. */
+.phone {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 17.5;
+  padding: 3%;
+  border-radius: var(--r, 28px);
+  background: #08070b;
+  border: 1px solid #2e2c3a;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+}
+
+.pick {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 56px color-mix(in srgb, var(--accent) 30%, transparent), 0 30px 70px rgba(0, 0, 0, 0.45);
+}
+
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--r, 28px) * 0.78);
+  background: #f6f5f2;
+}
+
+.trend .screen {
+  background: linear-gradient(170deg, #3b3742, #17161d);
+}
+
+.bars {
+  position: absolute;
+  top: 4cqw;
+  left: 5cqw;
+  right: 5cqw;
+  display: flex;
+  gap: 1.5cqw;
+  z-index: 3;
+}
+.bars i {
+  flex: 1;
+  height: 1.1cqw;
+  border-radius: 1cqw;
+  background: rgba(255, 255, 255, 0.35);
+}
+.pick .bars i {
+  background: rgba(29, 27, 34, 0.18);
+}
+.bars i[data-on] {
+  background: #fff;
+}
+.pick .bars i[data-on] {
+  background: #1d1b22;
+}
+
+.handle {
+  position: absolute;
+  top: 8cqw;
+  left: 5.5cqw;
+  z-index: 3;
+  font-size: 3.7cqw;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.pick .handle {
+  color: #1d1b22;
+  text-shadow: none;
+}
+
+.app {
+  position: absolute;
+  inset: 0;
+  padding: 17cqw 6cqw 0;
+  color: #1d1b22;
+  font-family: var(--font-body);
+  font-size: 4.5cqw;
+  line-height: 1.3;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 6cqw;
+  margin-bottom: 4.5cqw;
+}
+
+.mic {
+  width: 11cqw;
+  height: 11cqw;
+  border-radius: 999px;
+  background: #6b4eff;
+  display: grid;
+  place-items: center;
+}
+.mic svg {
+  width: 5.2cqw;
+  height: 5.2cqw;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 3.4cqw;
+  background: #fff;
+  border: 1px solid #e8e5ee;
+  border-radius: 3.8cqw;
+  padding: 3.3cqw 3.8cqw;
+  margin-bottom: 2.6cqw;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.box {
+  flex: none;
+  width: 4.8cqw;
+  height: 4.8cqw;
+  border-radius: 1.4cqw;
+  border: 1.5px solid #b9b4c6;
+}
+.box[data-done] {
+  background: #6b4eff;
+  border-color: #6b4eff;
+}
+
+.scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 62%;
+  background: linear-gradient(180deg, rgba(10, 9, 14, 0) 0%, rgba(10, 9, 14, 0.82) 55%, rgba(10, 9, 14, 0.95) 100%);
+  z-index: 2;
+}
+.trend .scrim {
+  display: none;
+}
+
+.cap {
+  position: absolute;
+  left: 6cqw;
+  right: 6cqw;
+  bottom: 8cqw;
+  z-index: 3;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 8.4cqw;
+  line-height: 1.18;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  text-wrap: balance;
+}
+
+.cap small {
+  display: block;
+  margin-top: 3cqw;
+  font-size: 3.6cqw;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #ff9bb0;
+  text-shadow: none;
+}
+.trend .cap small {
+  color: #c9c5d6;
+}

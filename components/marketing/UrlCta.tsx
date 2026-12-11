@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { FREE } from "@/lib/site";
 import styles from "./UrlCta.module.css";
 
 /** The hero's call to action: a URL, not a button. Carries the URL through
  *  signup (account creation is step 1, D4) into the onboarding brief. */
-export function UrlCta({ compact = false }: { compact?: boolean }) {
+export function UrlCta({ compact = false, align = "center" }: { compact?: boolean; align?: "center" | "start" }) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,11 @@ export function UrlCta({ compact = false }: { compact?: boolean }) {
   };
 
   return (
-    <form className={`${styles.form} ${compact ? styles.compact : ""}`} onSubmit={onSubmit} noValidate>
+    <form
+      className={`${styles.form} ${compact ? styles.compact : ""} ${align === "start" ? styles.start : ""}`}
+      onSubmit={onSubmit}
+      noValidate
+    >
       <div className={styles.row}>
         <svg className={styles.icon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
@@ -60,7 +65,7 @@ export function UrlCta({ compact = false }: { compact?: boolean }) {
         </button>
       </div>
       <p className={`mono ${styles.fine}`} role={error ? "alert" : undefined}>
-        {error ?? "Free · no card · your brand brief in about 30 seconds"}
+        {error ?? `${FREE.videosTotal} videos free · no card · your brand brief in about 30 seconds`}
       </p>
     </form>
   );

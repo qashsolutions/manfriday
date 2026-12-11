@@ -1,0 +1,121 @@
+.section {
+  border-top: 1px solid var(--edge);
+  padding: 88px 0;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.title {
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.06;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.founding {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 28px;
+  max-width: 1080px;
+  margin: 24px auto 0;
+  padding: 22px 26px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--amber) 9%, transparent), color-mix(in srgb, var(--amber) 2%, transparent));
+}
+
+.foundingTop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.pill {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 50%, transparent);
+  border-radius: 999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.spots {
+  font-size: 11px;
+  color: var(--faint);
+  padding-left: 4px;
+}
+
+.foundingText {
+  min-width: 0;
+}
+
+.foundingTitle {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.foundingLine {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--dim);
+  margin: 4px 0 0;
+}
+
+.foundingLine strong {
+  color: var(--ink);
+}
+
+.foundingCta {
+  padding: 11px 20px;
+  font-size: 15px;
+  border-color: color-mix(in srgb, var(--amber) 50%, transparent);
+  white-space: nowrap;
+}
+
+.fine {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--faint);
+  text-align: center;
+  margin: 22px auto 0;
+  max-width: 720px;
+}
+
+@media (max-width: 980px) {
+  .founding {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+    padding: 18px 20px;
+  }
+  .foundingTop {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .foundingCta {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 560px) {
+  .section {
+    padding: 44px 0;
+  }
+  .head {
+    align-items: flex-start;
+    text-align: left;
+    margin-bottom: 20px;
+  }
+}

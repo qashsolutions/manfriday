@@ -19,6 +19,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
   color: var(--ink);
 }
 .brand:hover {
@@ -53,6 +54,14 @@
   font-size: 15px;
 }
 
+/* The section links need the room of a wide screen; Pricing and Blog stay
+   down to phone width. */
+@media (max-width: 1000px) {
+  .wideOnly {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
   .nav {
     gap: 14px;
@@ -62,6 +71,10 @@
      the theme switch, sign-in, and the one call to action. */
   .navOnly {
     display: none;
+  }
+  .brand {
+    gap: 8px;
+    --wordmark: 15px;
   }
   .link {
     font-size: 14px;

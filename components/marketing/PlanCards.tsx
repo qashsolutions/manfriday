@@ -29,7 +29,9 @@ function valueLine(t: Tier): string {
   return `About ${perWeek} videos a week, ready to post`;
 }
 
-export function PlanCards() {
+/** `compact` (the home page) drops the dots and the top-up line on narrow
+ *  screens, where three full cards stacked would be a page of their own. */
+export function PlanCards({ compact = false }: { compact?: boolean }) {
   const [term, setTerm] = useState<Term>("monthly");
   return (
     <>
@@ -54,7 +56,7 @@ export function PlanCards() {
         </div>
       </div>
 
-      <div className={styles.grid}>
+      <div className={styles.grid} data-compact={compact || undefined}>
         <article className={styles.card}>
           <h2 className={`display ${styles.tierName}`}>{FREE.name}</h2>
           <p className={styles.value}>See Friday work on your own product</p>

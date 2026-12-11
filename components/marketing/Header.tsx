@@ -13,11 +13,17 @@ export function Header() {
           <Wordmark />
         </Link>
         <nav className={styles.nav} aria-label="Main">
-          <Link href="/blog" className={`${styles.link} ${styles.navOnly}`}>
-            Blog
+          <Link href="/#how-it-works" className={`${styles.link} ${styles.wideOnly}`}>
+            How it works
           </Link>
           <Link href="/pricing" className={`${styles.link} ${styles.navOnly}`}>
             Pricing
+          </Link>
+          <Link href="/#questions" className={`${styles.link} ${styles.wideOnly}`}>
+            Questions
+          </Link>
+          <Link href="/blog" className={`${styles.link} ${styles.navOnly}`}>
+            Blog
           </Link>
           <ModeToggle />
           <Show when="signed-out">

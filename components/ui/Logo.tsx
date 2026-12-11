@@ -10,7 +10,7 @@ export function Wordmark({ size = 18 }: { size?: number }) {
   return (
     <span
       className="display"
-      style={{ fontSize: size, fontWeight: 900, letterSpacing: "0.04em" }}
+      style={{ fontSize: `var(--wordmark, ${size}px)`, fontWeight: 900, letterSpacing: "0.04em", whiteSpace: "nowrap" }}
     >
       MAN FRIDAY
     </span>

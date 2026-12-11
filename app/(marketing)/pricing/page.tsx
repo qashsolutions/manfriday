@@ -56,7 +56,7 @@ export default function PricingPage() {
       <PlanCards />
 
       {FOUNDING_TIERS.length > 0 && (
-        <section className={styles.founding} aria-labelledby="founding-title">
+        <section className={styles.founding} id="founding" aria-labelledby="founding-title">
           <div className={styles.foundingStory}>
             <div className={styles.foundingTop}>
               <span className={`mono ${styles.foundingPill}`}>

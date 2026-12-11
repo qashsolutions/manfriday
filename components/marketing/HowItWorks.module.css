@@ -1,43 +1,66 @@
 .section {
   border-top: 1px solid var(--edge);
-  padding: 90px 0;
+  padding: 88px 0;
+  scroll-margin-top: 72px;
 }
 
 .head {
   display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px 48px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+
+.headText {
+  display: flex;
   flex-direction: column;
   gap: 12px;
-  align-items: center;
-  text-align: center;
-  margin-bottom: 44px;
 }
 
 .title {
-  font-size: clamp(30px, 4.5vw, 42px);
-  font-weight: 800;
+  font-size: clamp(30px, 4vw, 44px);
   margin: 0;
-  text-wrap: balance;
+}
+
+.headSub {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--dim);
+  max-width: 400px;
+  margin: 0;
 }
 
 .grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  gap: 20px;
 }
 
 .card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-  border-radius: 18px;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 20px;
+}
+
+.step {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  margin: 10px 0 0;
 }
 
 .cardTitle {
-  font-family: var(--font-display);
-  font-weight: 700;
   font-size: 20px;
-  margin: 6px 0 0;
+  font-weight: 600;
+  margin: 0;
 }
 
 .cardBody {
@@ -51,18 +74,18 @@
 .visual {
   background: var(--graphite);
   border: 1px solid var(--edge);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
-  height: 170px;
+  height: 172px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   overflow: hidden;
 }
 
 .briefLabel {
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 10px;
+  letter-spacing: 0.12em;
   color: var(--accent);
   margin: 0;
 }
@@ -73,12 +96,19 @@
   align-items: center;
   font-size: 12.5px;
   color: var(--ink);
+  white-space: nowrap;
+}
+
+.briefRow > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .briefRow > .mono:first-child {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--faint);
-  width: 68px;
+  width: 72px;
   flex: none;
 }
 
@@ -89,55 +119,47 @@
   background: var(--panel-2);
   border: 1px solid var(--edge-2);
   border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 12px;
+  padding: 2px 9px;
+  font-size: 11.5px;
 }
 
 .langPick {
-  font-size: 10px;
+  font-size: 9.5px;
   color: var(--mint);
 }
 
 .visualSwipe {
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
+  position: relative;
+  padding: 0;
 }
 
-.miniBack {
-  width: 74px;
-  height: 130px;
-  border-radius: 10px;
-  background: linear-gradient(165deg, #1f2b33, #11171c);
-  border: 1px solid #262430;
-  transform: rotate(-8deg) translateX(6px);
-  opacity: 0.7;
-}
-
+.miniBack,
 .miniFront {
-  width: 78px;
-  height: 138px;
-  border-radius: 10px;
-  background: linear-gradient(155deg, #3a1b2a, #1a0e16);
-  border: 1.5px solid #ff4d6d;
-  box-shadow: 0 0 30px rgba(255, 77, 109, 0.3);
-  transform: rotate(6deg);
-  display: flex;
-  align-items: flex-end;
-  padding: 8px;
-  color: #f4f3f7;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 9px;
-  line-height: 1.25;
+  position: absolute;
+  --r: 12px;
+}
+.miniBack {
+  left: calc(50% - 92px);
+  top: 20px;
+  width: 74px;
+  transform: rotate(-9deg);
+  opacity: 0.8;
+}
+.miniFront {
+  left: calc(50% - 14px);
+  top: 7px;
+  width: 82px;
+  transform: rotate(5deg);
 }
 
 .swipeHints {
+  position: absolute;
+  right: 18px;
+  top: 52px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 10.5px;
+  gap: 10px;
+  font-size: 11px;
   color: var(--faint);
 }
 
@@ -153,33 +175,56 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--panel);
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  padding: 9px 12px;
-  font-size: 12.5px;
+  gap: 8px;
+  font-size: 13px;
   color: var(--ink);
+  white-space: nowrap;
 }
 
-.chipLive,
-.chipQueued {
+.chip {
   font-size: 10px;
   border-radius: 999px;
-  padding: 3px 8px;
+  padding: 3px 9px;
+  color: var(--dim);
+  border: 1px solid var(--edge-2);
+  background: var(--panel-2);
 }
 
 .chipLive {
   color: var(--mint);
-  border: 1px solid color-mix(in srgb, var(--mint) 40%, transparent);
+  border-color: color-mix(in srgb, var(--mint) 40%, transparent);
 }
 
 .chipQueued {
   color: var(--amber);
-  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  border-color: color-mix(in srgb, var(--amber) 40%, transparent);
 }
 
-@media (max-width: 800px) {
+/* Narrow: the steps become a row you swipe, the next card peeking in. The
+   row scrolls inside itself, so the page never scrolls sideways. */
+@media (max-width: 860px) {
+  .section {
+    padding: 44px 0;
+  }
+  .head {
+    margin-bottom: 24px;
+  }
   .grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0 -24px;
+    padding: 0 24px 4px;
+    scroll-padding: 0 24px;
+    gap: 12px;
+  }
+  .grid::-webkit-scrollbar {
+    display: none;
+  }
+  .card {
+    flex: none;
+    width: min(300px, 80vw);
+    scroll-snap-align: start;
   }
 }

@@ -248,6 +248,7 @@
   margin: 24px auto 0;
   padding: 36px 40px;
   border-radius: 22px;
+  scroll-margin-top: 90px; /* the home page links here: /pricing#founding */
   border: 1.5px solid color-mix(in srgb, var(--amber) 55%, transparent);
   background:
     radial-gradient(110% 140% at 100% 0%, color-mix(in srgb, var(--amber) 13%, transparent), transparent 62%),
@@ -634,6 +635,75 @@
   }
   .tiles {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 980px) {
+  .grid[data-compact] .dots,
+  .grid[data-compact] .topup {
+    display: none;
+  }
+  .grid[data-compact] .card {
+    padding: 22px 20px 18px;
+  }
+  .grid[data-compact] .priceRow {
+    margin-top: 10px;
+  }
+  .grid[data-compact] .price {
+    font-size: 40px;
+  }
+  .grid[data-compact] .meter {
+    margin-top: 12px;
+  }
+  .grid[data-compact] .spacer {
+    min-height: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .grid[data-compact] {
+    gap: 10px;
+  }
+  .grid[data-compact] .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    align-items: center;
+    padding: 16px 18px;
+    border-radius: 18px;
+  }
+  .grid[data-compact] .tierName {
+    font-size: 19px;
+  }
+  .grid[data-compact] .value {
+    grid-column: 1;
+    font-size: 13.5px;
+    margin-top: 2px;
+  }
+  .grid[data-compact] .priceRow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+  .grid[data-compact] .price {
+    font-size: 32px;
+  }
+  .grid[data-compact] .meter {
+    grid-column: 1 / -1;
+    font-size: 13.5px;
+    margin-top: 8px;
+  }
+  .grid[data-compact] .billed,
+  .grid[data-compact] .meterNote,
+  .grid[data-compact] .spacer,
+  .grid[data-compact] .cta {
+    display: none;
+  }
+  .grid[data-compact] .badge {
+    top: -9px;
+    left: 18px;
+    font-size: 9.5px;
+    padding: 3px 10px;
   }
 }
 
