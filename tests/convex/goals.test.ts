@@ -329,6 +329,33 @@ describe("what the worker is told", () => {
   });
 });
 
+describe("Picks: picks for an earlier product are labelled", () => {
+  test("a pick whose product isn't the newest carries that product's name; the current one's don't", async () => {
+    const t = harness();
+    const s = await seed(t); // "Demo", the earlier product
+    const pick = (brandId: Id<"brands">) =>
+      t.run((ctx) =>
+        ctx.db.insert("concepts", {
+          userId: s.userId, brandId, templateId: s.templateId, briefVersion: 1, specVersion: 1, language: "en",
+          status: "preview_ready", slots: { hook: "p" }, batchId: `b-${brandId}`, costCents: 0,
+        }),
+      );
+    const old = await pick(s.brandId);
+    const feedBefore = await me(t).query(api.feed.myFeed, {});
+    expect(feedBefore.concepts.find((c) => c.id === old)?.earlierProduct).toBeNull(); // still the only product
+    const current = await t.run((ctx) =>
+      ctx.db.insert("brands", {
+        userId: s.userId, url: "https://new.example.com", name: "New", oneLiner: "x", audience: [], tone: [], niche: "solo-saas",
+        language: "en", screenshotIds: [], status: "ready", briefVersion: 1,
+      }),
+    );
+    const fresh = await pick(current);
+    const feed = await me(t).query(api.feed.myFeed, {});
+    expect(feed.concepts.find((c) => c.id === old)?.earlierProduct).toBe("Demo");
+    expect(feed.concepts.find((c) => c.id === fresh)?.earlierProduct).toBeNull();
+  });
+});
+
 describe("Turn visitors into customers: the proof line", () => {
   test("mine carries the brief's facts, for the proof line in the card", async () => {
     const t = harness();

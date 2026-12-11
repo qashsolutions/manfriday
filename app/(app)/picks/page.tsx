@@ -45,6 +45,7 @@ export default function PicksPage() {
   const [outOf, setOutOf] = useState<string | null>(null);
 
   const top = feed?.concepts[0];
+  const earlier = feed?.concepts.filter((c) => c.earlierProduct).length ?? 0;
   // "Something wrong?" sends which pick was on screen.
   useReportItem(top ? { kind: "pick", id: top.id, label: hookOf(top.slots).slice(0, 80) } : null);
 
@@ -149,6 +150,15 @@ export default function PicksPage() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={top.thumbUrl} alt="" className={styles.cardImg} />
             )}
+            {top.earlierProduct && (
+              <span className={styles.productTag}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 8v4l3 2" />
+                  <circle cx="12" cy="12" r="9" />
+                </svg>
+                For {top.earlierProduct} · an earlier product
+              </span>
+            )}
             <div className={styles.cardMeta}>
               {/* The thumbnail already carries the hook, burned in by the render
                   worker. Repeating it here printed the line twice, the overlay
@@ -188,7 +198,8 @@ export default function PicksPage() {
           )}
           <span className={styles.counter}>
             {me?.autoSchedule === false ? "Renders land in Calendar" : `Kept videos post at ${timeLabel(me?.postMinutes ?? DEFAULT_POST_MINUTES)}, one a day`} ·{" "}
-            {feed.concepts.length} in the feed · {feed.kept} kept
+            {feed.concepts.length} in the feed
+            {earlier > 0 ? ` (${earlier} for ${earlier === 1 ? "an earlier product" : "earlier products"})` : ""} · {feed.kept} kept
             {billing ? ` · ${billing.remaining} ${billing.remaining === 1 ? "video" : "videos"} left` : ""}
             <span className={styles.keysHint}> · ← → keys work too</span>
             <span className={styles.swipeHint}> · swipe the card: right keeps, left skips</span>

@@ -34,6 +34,9 @@ export const myFeed = query({
 
     const brands = new Map<string, Doc<"brands"> | null>();
     const templates = new Map<string, Doc<"trendTemplates"> | null>();
+    // The current product is the newest one (as on Today); picks made for an
+    // earlier product stay in the feed, labelled with its name.
+    const current = await ctx.db.query("brands").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
     for (const c of rows) {
       if (!templates.has(c.templateId)) templates.set(c.templateId, await ctx.db.get("trendTemplates", c.templateId));
       if (!brands.has(c.brandId)) brands.set(c.brandId, await ctx.db.get("brands", c.brandId));
@@ -59,6 +62,8 @@ export const myFeed = query({
         launch: c.launchRole && brand?.launch?.day && (brand.goals ?? []).includes("launch")
           ? { role: c.launchRole, day: launchDayOf(c.launchRole, brand.launch.day) }
           : null,
+        // Made for an earlier product: its name, so the card can say so.
+        earlierProduct: brand && current && brand._id !== current._id ? brand.name : null,
         // The goal this pick serves ("Why this pick" leads with it).
         forGoal: servesGoal((brand?.goals ?? []) as GoalKey[], template?.hookPattern, c.launchRole),
       });
