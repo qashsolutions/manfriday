@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { currentUserId, knownTimezone } from "./users";
+import { SIGNED_OUT, currentUserId, knownTimezone } from "./users";
 import { launchWhen } from "./schema";
 import { ensurePageLink } from "./links";
 import {
@@ -45,6 +45,7 @@ async function myBrandDoc(ctx: QueryCtx | MutationCtx): Promise<Doc<"brands"> | 
 }
 
 async function needBrand(ctx: MutationCtx): Promise<Doc<"brands">> {
+  if (!(await currentUserId(ctx))) throw new ConvexError(SIGNED_OUT);
   const brand = await myBrandDoc(ctx);
   if (!brand) throw new ConvexError("Add your product first.");
   return brand;

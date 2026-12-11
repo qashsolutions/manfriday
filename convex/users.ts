@@ -11,6 +11,10 @@ import { DEFAULT_POST_MINUTES } from "../lib/goals";
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Resolve the signed-in Clerk user to our users row (null when absent). */
+/** What a signed-out caller is told by settings that need a product: the
+ *  session ended (auto-logout after 60 minutes), not "add your product". */
+export const SIGNED_OUT = "You’re signed out. Sign in again to save this.";
+
 export async function currentUserId(ctx: QueryCtx | MutationCtx): Promise<Id<"users"> | null> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) return null;

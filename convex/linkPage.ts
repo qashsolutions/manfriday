@@ -3,7 +3,7 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { currentUserId } from "./users";
+import { SIGNED_OUT, currentUserId } from "./users";
 import { ensurePageLink, fromOurServer, withUtm } from "./links";
 import { landingFor } from "../lib/goals";
 import {
@@ -35,6 +35,15 @@ async function myBrandDoc(ctx: QueryCtx | MutationCtx): Promise<Doc<"brands"> | 
 }
 
 /** For a change: the founder's product (the newest brand), holding the page. */
+/** The founder's brand for a link-page setting: signed out and no product
+ *  each get their own message. */
+async function needPageBrand(ctx: MutationCtx): Promise<Doc<"brands">> {
+  if (!(await currentUserId(ctx))) throw new ConvexError(SIGNED_OUT);
+  const brand = await myPageBrand(ctx);
+  if (!brand) throw new ConvexError("Add your product first.");
+  return brand;
+}
+
 async function myPageBrand(ctx: MutationCtx): Promise<Doc<"brands"> | null> {
   const brand = await myBrandDoc(ctx);
   if (!brand) return null;
@@ -223,8 +232,7 @@ async function handleTaken(ctx: MutationCtx, handle: string, mine: Doc<"brands">
 export const claim = mutation({
   args: { handle: v.optional(v.string()) },
   handler: async (ctx: MutationCtx, args) => {
-    const brand = await myPageBrand(ctx);
-    if (!brand) throw new ConvexError("Add your product first.");
+    const brand = await needPageBrand(ctx);
     let handle: string;
     if (args.handle !== undefined) {
       handle = args.handle.trim().toLowerCase();
@@ -259,8 +267,7 @@ export const claim = mutation({
 export const setEmails = mutation({
   args: { on: v.boolean() },
   handler: async (ctx: MutationCtx, args) => {
-    const brand = await myPageBrand(ctx);
-    if (!brand) throw new ConvexError("Add your product first.");
+    const brand = await needPageBrand(ctx);
     await ctx.db.patch("brands", brand._id, { linkEmails: args.on });
     return null;
   },
@@ -273,8 +280,7 @@ export const setEmails = mutation({
 export const setTiktokBio = mutation({
   args: { url: v.string() },
   handler: async (ctx: MutationCtx, args) => {
-    const brand = await myPageBrand(ctx);
-    if (!brand) throw new ConvexError("Add your product first.");
+    const brand = await needPageBrand(ctx);
     const clean = cleanBioUrl(args.url.slice(0, 1000));
     const problem = bioUrlProblem(clean);
     if (problem) throw new ConvexError(problem);

@@ -329,6 +329,26 @@ describe("what the worker is told", () => {
   });
 });
 
+describe("signed out", () => {
+  test("settings say the session ended, not 'add your product'; a signed-in founder without a product still hears that", async () => {
+    const t = harness();
+    await seed(t);
+    const signedOut = /signed out\. Sign in again/;
+    await expect(t.mutation(api.goals.setGoals, { goals: ["launch"] })).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.goals.setLanding, { url: "https://example.com/x" })).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.goals.setLaunch, { when: "week" })).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.goals.setMarkets, { markets: ["es"] })).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.linkPage.claim, {})).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.linkPage.setEmails, { on: true })).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.linkPage.setTiktokBio, { url: "" })).rejects.toThrow(signedOut);
+    // Signed in with no product yet: the product message stays.
+    const fresh = harness();
+    await fresh.run((ctx) => ctx.db.insert("users", { clerkId: CLERK_ID, email: "owner@example.com", plan: "free", credits: 0, videosUsedThisPeriod: 0, timezone: "UTC" }));
+    await expect(me(fresh).mutation(api.goals.setGoals, { goals: ["launch"] })).rejects.toThrow(/Add your product first/);
+    await expect(me(fresh).mutation(api.linkPage.setEmails, { on: true })).rejects.toThrow(/Add your product first/);
+  });
+});
+
 describe("Picks: picks for an earlier product are labelled", () => {
   test("a pick whose product isn't the newest carries that product's name; the current one's don't", async () => {
     const t = harness();
