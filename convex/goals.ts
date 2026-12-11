@@ -181,7 +181,7 @@ export const setPostTime = mutation({
   args: { minutes: v.number() },
   handler: async (ctx: MutationCtx, args) => {
     const userId = await currentUserId(ctx);
-    if (!userId) throw new ConvexError("not signed in");
+    if (!userId) throw new ConvexError(SIGNED_OUT);
     if (!Number.isInteger(args.minutes) || args.minutes < 0 || args.minutes >= 24 * 60 || args.minutes % 5 !== 0) {
       throw new ConvexError("Pick a time on the hour or in five-minute steps.");
     }

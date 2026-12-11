@@ -338,6 +338,7 @@ describe("signed out", () => {
     await expect(t.mutation(api.goals.setLanding, { url: "https://example.com/x" })).rejects.toThrow(signedOut);
     await expect(t.mutation(api.goals.setLaunch, { when: "week" })).rejects.toThrow(signedOut);
     await expect(t.mutation(api.goals.setMarkets, { markets: ["es"] })).rejects.toThrow(signedOut);
+    await expect(t.mutation(api.goals.setPostTime, { minutes: 1050 })).rejects.toThrow(signedOut);
     await expect(t.mutation(api.linkPage.claim, {})).rejects.toThrow(signedOut);
     await expect(t.mutation(api.linkPage.setEmails, { on: true })).rejects.toThrow(signedOut);
     await expect(t.mutation(api.linkPage.setTiktokBio, { url: "" })).rejects.toThrow(signedOut);
