@@ -1,17 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { spaceName } from "@/lib/pick-why";
+import { shortUrl } from "@/lib/goals";
 import styles from "./BriefEditor.module.css";
 
 const toLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
+const FIRST_AUDIENCE = 2;
 
-/** Friday's brief on the product, readable and correctable. Every pick is
- *  written from it: a wrong audience or space means every pick is off, and the
- *  facts are the only numbers Friday is allowed to use. */
-export function BriefEditor({ compact = false }: { compact?: boolean }) {
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message.replace(/^.*(Uncaught Error|ConvexError): /, "").split("\n")[0] : "Couldn't save";
+}
+
+/** A labelled row lined up with the card's own rows (e.g. "Speaks"). */
+export function BriefLine({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.line}>
+      <span className={styles.lineLabel}>{label}</span>
+      <div className={styles.tags}>{children}</div>
+    </div>
+  );
+}
+
+/** Friday's take on the product. One job: let the founder see in five seconds
+ *  that Friday understood it, because every video is written from this, and
+ *  the facts are the only claims a video may make. Picture, name, one
+ *  sentence, who it's for; the facts fold to a count (each removable); one
+ *  action, "Fix it", opens the full editor (where the trend space lives too). */
+export function BriefEditor({
+  canEdit = true,
+  badge,
+  extra,
+}: {
+  /** Editing waits until the first batch is drafted (onboarding). */
+  canEdit?: boolean;
+  /** A small tag beside the heading, e.g. "NOW" in Settings. */
+  badge?: string;
+  /** A row under the audience, e.g. the language chip on day one. */
+  extra?: ReactNode;
+  compact?: boolean;
+}) {
   const brief = useQuery(api.brands.myBrief);
   const niches = useQuery(api.brands.libraryNiches);
   const update = useMutation(api.brands.updateBrief);
@@ -19,10 +49,11 @@ export function BriefEditor({ compact = false }: { compact?: boolean }) {
   const [draft, setDraft] = useState({ name: "", oneLiner: "", audience: "", tone: "", facts: "", trendNiche: null as string | null });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [allAudience, setAllAudience] = useState(false);
+  const [factsOpen, setFactsOpen] = useState(false);
 
   if (!brief) return null;
 
-  const space = brief.trendNiche;
   const startEdit = () => {
     setDraft({
       name: brief.name,
@@ -51,60 +82,134 @@ export function BriefEditor({ compact = false }: { compact?: boolean }) {
       });
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message.replace(/^.*(Uncaught Error|ConvexError): /, "").split("\n")[0] : "Couldn't save");
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   };
 
+  /** Take one fact out: videos stop quoting it from the next pick. */
+  const removeFact = async (fact: string) => {
+    setError(null);
+    try {
+      await update({
+        brandId: brief.id,
+        name: brief.name,
+        oneLiner: brief.oneLiner,
+        audience: brief.audience,
+        tone: brief.tone,
+        facts: brief.facts.filter((f) => f !== fact),
+        trendNiche: brief.trendNiche,
+      });
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
   if (!editing) {
+    const audience = allAudience ? brief.audience : brief.audience.slice(0, FIRST_AUDIENCE);
+    const moreAudience = brief.audience.length - FIRST_AUDIENCE;
+    const nFacts = brief.facts.length;
     return (
-      <div className={styles.view} data-compact={compact}>
-        <dl className={styles.list}>
-          <div>
-            <dt>WHAT IT IS</dt>
-            <dd>
-              <strong>{brief.name}</strong> — {brief.oneLiner}
-            </dd>
+      <div className={styles.card}>
+        <div className={styles.eyebrowRow}>
+          <span className={styles.eyebrow}>FRIDAY&apos;S TAKE ON YOUR PRODUCT</span>
+          {badge && <span className={styles.badge}>{badge}</span>}
+        </div>
+
+        <div className={styles.who}>
+          <div className={styles.thumb} aria-hidden>
+            {brief.thumbUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brief.thumbUrl} alt="" />
+            ) : (
+              <span className={styles.initial}>{brief.name.charAt(0)}</span>
+            )}
           </div>
-          <div>
-            <dt>WHO IT&apos;S FOR</dt>
-            <dd>{brief.audience.join(" · ")}</dd>
+          <div className={styles.whoText}>
+            <p className={styles.name}>{brief.name}</p>
+            <a className={styles.url} href={brief.url} target="_blank" rel="noreferrer">
+              {shortUrl(brief.url)} <span aria-hidden>↗</span>
+            </a>
+            <p className={styles.oneLiner}>{brief.oneLiner}</p>
           </div>
-          <div>
-            <dt>FACTS FRIDAY MAY USE</dt>
-            <dd>
-              {brief.facts.length > 0 ? (
-                <ul className={styles.facts}>
-                  {brief.facts.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-              ) : (
-                <span className={styles.dim}>
-                  None yet. Friday won&apos;t put numbers in your videos until you add real ones,
-                  like customers, cities or time saved.
+        </div>
+
+        {brief.audience.length > 0 && (
+          <div className={styles.line}>
+            <span className={styles.lineLabel}>For</span>
+            <div className={styles.tags}>
+              {audience.map((a) => (
+                <span key={a} className={styles.tag}>
+                  {a}
                 </span>
+              ))}
+              {moreAudience > 0 && (
+                <button type="button" className={styles.tagMore} onClick={() => setAllAudience((x) => !x)} aria-expanded={allAudience}>
+                  {allAudience ? "Fewer" : `+${moreAudience} more`}
+                </button>
               )}
-            </dd>
+            </div>
           </div>
-          <div>
-            <dt>TRENDS FROM</dt>
-            <dd>
-              {space && space !== "none" ? (
-                spaceName(space)
+        )}
+
+        {extra}
+
+        <div className={styles.facts}>
+          <button
+            type="button"
+            className={styles.factsHead}
+            onClick={() => (nFacts > 0 ? setFactsOpen((o) => !o) : canEdit && startEdit())}
+            aria-expanded={nFacts > 0 ? factsOpen : undefined}
+          >
+            <span className={styles.factsIcon} aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </span>
+            <span className={styles.factsText}>
+              {nFacts > 0 ? (
+                <>
+                  <strong>
+                    {nFacts} {nFacts === 1 ? "fact" : "facts"}
+                  </strong>{" "}
+                  your videos may quote
+                </>
               ) : (
-                <span className={styles.dim}>
-                  No close match in Friday&apos;s library yet, so picks come from the nearest spaces
-                  and say so.
-                </span>
+                <>
+                  <strong>No facts yet.</strong> Your videos won&apos;t quote any numbers.
+                </>
               )}
-            </dd>
+            </span>
+            <span className={styles.factsAction}>{nFacts > 0 ? (factsOpen ? "Hide" : "See them") : canEdit ? "Add some" : ""}</span>
+          </button>
+          {factsOpen && nFacts > 0 && (
+            <ul className={styles.factList}>
+              {brief.facts.map((f) => (
+                <li key={f} className={styles.fact}>
+                  <span>{f}</span>
+                  {canEdit && (
+                    <button type="button" className={styles.factX} onClick={() => void removeFact(f)} aria-label={`Remove: ${f}`} title="Remove">
+                      ✕
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {error && <p className={styles.error}>{error}</p>}
+
+        {canEdit && (
+          <div className={styles.fixRow}>
+            <span className={styles.fixQ}>Anything wrong?</span>
+            <button type="button" className={styles.ghost} onClick={startEdit}>
+              Fix it
+            </button>
           </div>
-        </dl>
-        <button type="button" className={styles.ghost} onClick={startEdit}>
-          Edit the brief
-        </button>
+        )}
       </div>
     );
   }

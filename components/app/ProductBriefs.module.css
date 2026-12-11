@@ -2,11 +2,6 @@
 .stack { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 
 .current { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
-.head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.now {
-  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; font-weight: 600;
-  color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 3px 9px;
-}
 .meta { font-size: 13px; color: var(--faint); overflow-wrap: anywhere; }
 
 .older { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 6px 22px 12px; display: flex; flex-direction: column; }

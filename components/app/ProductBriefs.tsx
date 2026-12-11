@@ -27,15 +27,7 @@ export function ProductBriefs() {
   return (
     <div className={styles.stack}>
       <div className={styles.current}>
-        {current && older.length > 0 && (
-          <div className={styles.head}>
-            <span className={styles.now}>NOW</span>
-            <span className={styles.meta}>
-              {shortUrl(current.url)} · added {added(current.addedAt)}
-            </span>
-          </div>
-        )}
-        <BriefEditor />
+        <BriefEditor badge={current && older.length > 0 ? "NOW" : undefined} />
       </div>
 
       {older.length > 0 && (

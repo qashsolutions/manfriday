@@ -47,9 +47,13 @@ export const myBrief = query({
       .order("desc")
       .first();
     if (!brand) return null;
+    // A picture of their own site, so the card is recognisable at a glance:
+    // the phone-width capture, else the share image.
+    const shot = brand.pageShotIds?.[0] ?? brand.screenshotIds[0];
     return {
       id: brand._id,
       url: brand.url,
+      thumbUrl: shot ? await ctx.storage.getUrl(shot) : null,
       name: brand.name,
       oneLiner: brand.oneLiner,
       audience: brand.audience,

@@ -7,7 +7,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import styles from "../app.module.css";
 import { LanguageChip } from "@/components/app/LanguageChip";
-import { BriefEditor } from "@/components/app/BriefEditor";
+import { BriefEditor, BriefLine } from "@/components/app/BriefEditor";
 import { GoalCards } from "@/components/app/GoalCards";
 import { previewLine, stageIndex } from "@/lib/onboarding-copy";
 
@@ -29,11 +29,14 @@ const STATUS_COPY: Record<string, string> = {
 export default function OnboardingPage() {
   const [url, setUrl] = useState("");
   const goals = useQuery(api.goals.mine);
-  const [goalsClosed, setGoalsClosed] = useState(false);
-  const closeGoals = useCallback(() => setGoalsClosed(true), []);
   const [error, setError] = useState<string | null>(null);
   const submit = useMutation(api.onboarding.submitUrl);
   const request = useQuery(api.onboarding.myLatestRequest);
+  // Answered or skipped for THIS request: a new address asks again (skipping
+  // the old product's cards must not hide the new product's).
+  const [goalsClosedFor, setGoalsClosedFor] = useState<string | null>(null);
+  const requestId = request?.id ?? null;
+  const closeGoals = useCallback(() => setGoalsClosedFor(requestId), [requestId]);
   useEffect(() => noteError(error), [error]);
   useEffect(() => {
     if (request?.status === "failed") noteError(`Friday couldn't read ${request.url}${request.error ? `: ${request.error}` : ""}`);
@@ -70,7 +73,7 @@ export default function OnboardingPage() {
   // ask what the founder wants. Shown until answered or skipped; a brand that
   // doesn't exist yet (still reading) counts as not answered.
   const askGoals =
-    !goalsClosed &&
+    goalsClosedFor !== requestId &&
     goals !== undefined &&
     (goals === null || !goals.answered) &&
     !!request &&
@@ -158,31 +161,22 @@ export default function OnboardingPage() {
 
       {request?.brand && (
         <div className={styles.briefCard}>
-          <span className={styles.briefLabel}>FRIDAY&apos;S BRIEF ON YOU</span>
-          {request.status === "done" ? (
-            // Done: the brief is final enough to correct — wrong audience or
-            // missing facts would otherwise shape every pick.
-            <BriefEditor compact />
-          ) : (
-            <>
-              <span className={styles.briefName}>{request.brand.name}</span>
-              <span style={{ color: "var(--dim)", fontSize: 15 }}>{request.brand.oneLiner}</span>
-              <span className={`mono ${styles.briefLabel}`}>
-                {request.brand.niche} · {request.brand.tone.join(", ")}
-              </span>
-            </>
-          )}
-          {brand && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start", marginTop: 6 }}>
-              <span className={`mono ${styles.briefLabel}`}>FRIDAY WRITES AND SPEAKS IN</span>
-              <LanguageChip
-                language={brand.language}
-                languageStyle={brand.languageStyle}
-                inferred
-                onChange={(next) => setBrandLanguage({ brandId: brand.id, ...next })}
-              />
-            </div>
-          )}
+          {/* Friday's take: correctable once the first batch is drafted. */}
+          <BriefEditor
+            canEdit={request.status === "done"}
+            extra={
+              brand && (
+                <BriefLine label="Speaks">
+                  <LanguageChip
+                    language={brand.language}
+                    languageStyle={brand.languageStyle}
+                    inferred
+                    onChange={(next) => setBrandLanguage({ brandId: brand.id, ...next })}
+                  />
+                </BriefLine>
+              )
+            }
+          />
         </div>
       )}
 
