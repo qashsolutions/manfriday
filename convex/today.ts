@@ -169,6 +169,9 @@ export const myToday = query({
     }
 
     // ── the launch run ──
+    // A batch being drafted right now: launch roles with nothing yet say so.
+    const request = await ctx.db.query("pipelineRequests").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
+    const batchInFlight = !!request && request.kind !== "variant" && ["pending", "claimed", "analyzing", "drafting"].includes(request.status);
     let launch = null;
     if (goals.includes("launch") && brand.launch) {
       const setAt = brand.launch.setAt;
@@ -191,7 +194,7 @@ export const myToday = query({
             : post ? "scheduled"
             : ofRole.some((c) => KEPT.includes(c.status)) ? "rendering"
             : ofRole.some((c) => c.status === "preview_ready") ? "choose"
-            : ofRole.some((c) => c.status === "draft") ? "drafting"
+            : ofRole.some((c) => c.status === "draft") || (batchInFlight && roleDay >= todayKey) ? "drafting"
             : roleDay < todayKey ? "missed"
             : "none";
           rows.push({
@@ -226,7 +229,6 @@ export const myToday = query({
         .withIndex("by_userId_and_status", (q) => q.eq("userId", userId).eq("status", "draft"))
         .take(30)
     ).length;
-    const request = await ctx.db.query("pipelineRequests").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
 
     // ── getting ready to post ──
     const accounts = await ctx.db.query("socialAccounts").withIndex("by_userId", (q) => q.eq("userId", userId)).take(10);

@@ -262,6 +262,11 @@ export default function TodayPage() {
                   <p className={styles.postHook}>
                     {data.picks.count} new {data.picks.count === 1 ? "pick" : "picks"}
                   </p>
+                  {(data.picks.busy || drafting) && (
+                    <p className={app.statusLine}>
+                      <span className={app.pulse} /> Friday is drafting ten more…
+                    </p>
+                  )}
                   <p className={styles.dim}>
                     {data.picks.forGoals > 0 ? `${data.picks.forGoals} for your goals. ` : ""}
                     {data.picks.otherLanguages.length > 0

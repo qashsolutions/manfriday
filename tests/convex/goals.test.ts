@@ -337,6 +337,21 @@ describe("Today", () => {
     expect(await t.query(api.today.myToday, {})).toBeNull();
   });
 
+  test("while a batch is being drafted, launch days with nothing yet say so (no second Draft it)", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const launchDay = addDays(localDayKey("UTC", Date.now()), 14);
+    await t.run((ctx) => ctx.db.patch("brands", s.brandId, { goals: ["launch"], launch: { when: "twoWeeks", day: launchDay, setAt: Date.now() } }));
+    const before = await me(t).query(api.today.myToday, {});
+    if (!before || before.brand === null) throw new Error("no today");
+    expect(before.launch?.rows.map((r) => r.state)).toEqual(["none", "none", "none"]);
+    await t.run((ctx) => ctx.db.insert("pipelineRequests", { userId: s.userId, url: "https://example.com/app", status: "drafting" }));
+    const during = await me(t).query(api.today.myToday, {});
+    if (!during || during.brand === null) throw new Error("no today");
+    expect(during.launch?.rows.map((r) => r.state)).toEqual(["drafting", "drafting", "drafting"]);
+    expect(during.picks.busy).toBe(true);
+  });
+
   test("today's post, yesterday's visits and sign-ups, the launch run: the founder's own only", async () => {
     const t = harness();
     const tz = "UTC";
