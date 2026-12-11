@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { currentUserId } from "./users";
 import { chargeVideo } from "./allowance";
 import type { Doc } from "./_generated/dataModel";
-import { LAUNCH_OFFSETS, MAX_GOALS, addDays, goalMatched, patternWeights, servesGoal, type GoalKey } from "../lib/goals";
+import { LAUNCH_OFFSETS, LAUNCH_ROLES, MAX_GOALS, addDays, goalMatched, patternWeights, servesGoal, type GoalKey } from "../lib/goals";
 
 /** The Picks feed: the signed-in user's swipeable concepts, newest batch first. */
 export const myFeed = query({
@@ -84,9 +84,11 @@ export function goalOrder(
   };
   const batchRank = new Map<string, number>();
   rows.forEach((c) => { if (!batchRank.has(c.batchId)) batchRank.set(c.batchId, batchRank.size); });
+  // The launch run in the order it posts: teaser, reveal, demo.
+  const runOrder = (c: Doc<"concepts">) => (c.launchRole ? LAUNCH_ROLES.indexOf(c.launchRole) : 0);
   return rows
-    .map((c, i) => ({ c, i, b: batchRank.get(c.batchId)!, w: weight(c) }))
-    .sort((x, y) => x.b - y.b || y.w - x.w || x.i - y.i)
+    .map((c, i) => ({ c, i, b: batchRank.get(c.batchId)!, w: weight(c), r: runOrder(c) }))
+    .sort((x, y) => x.b - y.b || y.w - x.w || x.r - y.r || x.i - y.i)
     .map((x) => x.c);
 }
 

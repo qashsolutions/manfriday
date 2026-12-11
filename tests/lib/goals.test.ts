@@ -174,3 +174,15 @@ describe("which goal a pick serves (Why this pick)", () => {
   });
 });
 
+
+describe("Picks order (goalOrder)", () => {
+  test("the launch run leads, teaser then reveal then demo, then the rest by goal", async () => {
+    const { goalOrder } = await import("../../convex/feed");
+    type Row = Parameters<typeof goalOrder>[0][number];
+    const row = (id: string, pattern: string, launchRole?: "teaser" | "reveal" | "demo") =>
+      ({ _id: id, batchId: "b1", launchRole, pattern }) as unknown as Row;
+    const rows = [row("demo", "tool-demo", "demo"), row("plain", "listicle"), row("reveal", "tool-demo", "reveal"), row("demoShape", "tool-demo"), row("teaser", "curiosity-gap-reveal", "teaser")];
+    const out = goalOrder(rows, () => ["launch", "customers"], (c) => (c as unknown as { pattern: string }).pattern);
+    expect(out.map((c) => c._id)).toEqual(["teaser", "reveal", "demo", "demoShape", "plain"]);
+  });
+});

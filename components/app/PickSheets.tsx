@@ -96,7 +96,7 @@ export function WhySheet({
   const x = outlierLine(why.outlierX) ? why.outlierX! : null;
   const stats = [
     why.refViews ? { num: compact(why.refViews), label: "views" } : null,
-    x ? { num: `${x >= 10 ? Math.round(x) : x.toFixed(1)}×`, label: "its creator's usual" } : null,
+    x ? { num: `${x >= 1000 ? compact(x) : x >= 10 ? Math.round(x) : x.toFixed(1)}×`, label: "its creator's usual" } : null,
     why.followers ? { num: compact(why.followers), label: "followers" } : null,
   ].filter(Boolean) as { num: string; label: string }[];
   const served = launch ? "launch" : (goal ?? null);

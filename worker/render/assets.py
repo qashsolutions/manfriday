@@ -175,7 +175,33 @@ def wrap(draw, text: str, fnt, max_w: int) -> list[str]:
     return lines
 
 
+# Emoji and pictographs: no brand or Noto script face carries them, so drawn
+# they come out as empty boxes on the video (seen 10 Dec 2026: "video ▯").
+# They are removed from on-screen text only; the post's caption keeps them.
+_NO_GLYPH = (
+    (0x1F000, 0x1FAFF),  # emoji, pictographs, flags
+    (0x2300, 0x23FF),  # watch, hourglass, alarm clock …
+    (0x2600, 0x27BF),  # misc symbols, dingbats (✅ ✨ ★ ✔)
+    (0x2B00, 0x2BFF),  # ⭐ ⬆ …
+    (0xFE00, 0xFE0F),  # variation selectors
+    (0xE0000, 0xE007F),  # tag characters
+)
+_NO_GLYPH_CHARS = {0x200D, 0x20E3, 0x203C, 0x2049}  # zero-width joiner, keycap, ‼ ⁉
+
+
+def drawable(text: str) -> str:
+    """The text with characters no video font can draw taken out."""
+    kept = "".join(
+        ch for ch in text
+        if ord(ch) not in _NO_GLYPH_CHARS and not any(lo <= ord(ch) <= hi for lo, hi in _NO_GLYPH)
+    )
+    return " ".join(kept.split()) if kept != text else text
+
+
 def draw_text_block(img, text: str, token: str, position: str, pal: dict, max_w: int = 900):
+    text = drawable(text)
+    if not text:
+        return img
     st = resolve_token(token, pal)
     script = script_of(text)
     # Indic text: same size/weight, Noto Sans face for that script (Latin included).

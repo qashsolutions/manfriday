@@ -5,7 +5,7 @@ import pytest
 
 from conftest import frame_at, mean_volume_db, probe, template, values_for
 from pipeline.match import plan_batch
-from render.assets import draw_text_block, script_of, DEFAULT_PALETTE, W, H
+from render.assets import draw_text_block, drawable, script_of, DEFAULT_PALETTE, W, H
 from render.formats import contiguous_chunks, render_avatar, render_hook, render_slideshow
 from PIL import Image
 
@@ -150,3 +150,19 @@ def test_poll_backoff_keeps_convex_calls_inside_the_free_allowance():
         passes += 1
         seconds += next_delay(passes)
     assert passes * 2 * 30 < 1_000_000, f"{passes * 2 * 30} calls/month is over the free plan"
+
+
+def test_emoji_never_drawn_as_empty_boxes():
+    # Seen on the live site 10 Dec 2026: "salen 10 borradores de video 🎬" drew a box.
+    assert drawable("borradores de video 🎬") == "borradores de video"
+    assert drawable("2x faster 🧬‼️ now") == "2x faster now"
+    assert drawable("Ship it ✅✨") == "Ship it"
+    assert drawable("👩‍💻 dev mode") == "dev mode"
+    # Accents, Indic scripts and the usual marks stay untouched.
+    for keep in ("¿Qué tal? Año nuevo", "हिंदी में वीडियो", "Man Friday™ © 2026 — 50% off → now"):
+        assert drawable(keep) == keep
+    # A line that is only emoji draws nothing rather than a row of boxes.
+    img = Image.new("RGB", (W, H), (12, 11, 16))
+    out = draw_text_block(img.copy(), "🎬🔥", "hook-xl", "center", DEFAULT_PALETTE)
+    assert out.tobytes() == img.tobytes()
+
