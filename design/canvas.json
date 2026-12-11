@@ -15,6 +15,10 @@
   {
    "id": "page-4",
    "name": "First day + Today (goals)"
+  },
+  {
+   "id": "page-5",
+   "name": "Home page v3 (11 Dec)"
   }
  ],
  "artboards": [
@@ -225,6 +229,24 @@
    "w": 1440,
    "h": 660,
    "title": "Settings · what you want (re-rank, launch date, where viewers land)"
+  },
+  {
+   "file": "HomeV3.dc.html",
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 5723,
+   "title": "Home v3 · desktop",
+   "page": "page-5"
+  },
+  {
+   "file": "HomeV3Phone.dc.html",
+   "x": 1560,
+   "y": 0,
+   "w": 390,
+   "h": 5471,
+   "title": "Home v3 · phone",
+   "page": "page-5"
   }
  ],
  "annotations": [
@@ -274,10 +296,18 @@
    "y": -600,
    "w": 560,
    "text": "SETTLED 10 Dec 2026 (user sign-off; built the same day).\n(1) The TikTok bio website is an optional field, here and in Settings › Link page (9 Dec).\n(2) Nothing can read the bio for us, so the field is the founder telling Friday.\n(3) Privacy policy: goals tailor the product and, in aggregate, improve it (line added 10 Dec).\n(4) A launch run books its days: teaser 5 days before, reveal on the day, demo the day after; each post still needs its own Approve.\n(5) Success check: keep rate on goal-matched picks against the rest (/admin).\nBuilt differently from the boards: the three launch drafts arrive together (not the demo after the reveal is kept); Get ready step 3 reuses the full Settings › Link page block; landing pages must be on the product's own site or an app-store listing.\nSample product 'Loopnote' and every number are illustrative."
+  },
+  {
+   "id": "home-v3-brief",
+   "x": 0,
+   "y": -640,
+   "w": 720,
+   "page": "page-5",
+   "text": "HOME PAGE v3 — drafted 11 Dec 2026 for sign-off, before any code.\nPurpose: turn a solo builder who has never heard of Friday into someone who pastes their URL. Each section answers one question a visitor has before doing that:\n1 Hero: what is it, and try it (the URL box). The product is visible on the right, above the fold.\n2 'You ship. Nobody hears about it.': is it for me?\n3 'Thirty seconds a day.': how it works.\n4 'See which post sent people to your product.': the difference (clicks, not views).\n5 'One pick. Every market.': what you get (3 formats, 14 languages).\n6 'Your accounts. Your call.': can I trust it with my accounts?\n7 'Start free. Pay when it works.': what it costs. Founding 100 is a band under the plans, no longer the only price on the page.\n8 Questions: the six people ask before signing up. 9 A last URL box. 10 A fuller footer.\nvs v2 (10 Sep): two-column layouts use the full 1160px width; the video mocks show the product's own screens under a caption, as Friday renders them; header links jump to sections; pain, trust, pricing, questions and a closing call to action are new.\nPhone: same order; how it works swipes sideways; all three language cards fit; plans are rows. About 5,500px tall, against 6,400px today, with four more sections.\nAt build: the hero phone plays a real Friday render of the Loopnote sample (worker output), with this frame as its poster. Light mode follows the site's tokens. Loopnote and every number are illustrative, as before."
   }
  ],
  "launch": {
   "view": "canvas",
-  "page": "page-4"
+  "page": "page-5"
  }
 }

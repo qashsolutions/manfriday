@@ -1,0 +1,286 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=Instrument+Sans:wght@400;500;600&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap">
+  <style>
+    body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; background: #0C0B10; color: #F4F3F7; -webkit-font-smoothing: antialiased; }
+    a { color: #FF4D6D; text-decoration: none; }
+    .wrap { width: 1160px; margin: 0 auto; }
+    .disp { font-family: Archivo, "Arial Black", sans-serif; font-stretch: 125%; font-weight: 900; letter-spacing: -0.01em; }
+    .mono { font-family: "Spline Sans Mono", monospace; }
+    .eyebrow { font-family: "Spline Sans Mono", monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; }
+    .h2 { font-family: Archivo, "Arial Black", sans-serif; font-stretch: 125%; font-weight: 900; font-size: 44px; line-height: 1.06; letter-spacing: -0.01em; margin: 0; }
+    .sub { font-size: 18px; line-height: 1.55; color: #A5A1B2; margin: 0; }
+    .muted { color: #A5A1B2; } .faint { color: #8D89A0; }
+    .sec { padding: 96px 0; border-top: 1px solid #1A1922; }
+    .band { background: #100F15; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #FF4D6D; color: #14060B; font-weight: 600; font-size: 15px; padding: 13px 22px; border-radius: 999px; white-space: nowrap; }
+    .ghost { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #2E2C3A; color: #F4F3F7; font-weight: 500; font-size: 15px; padding: 12px 20px; border-radius: 999px; }
+    .card { background: #14131A; border: 1px solid #22202C; border-radius: 20px; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; background: #1A1922; border: 1px solid #262430; border-radius: 999px; padding: 6px 12px; font-family: "Spline Sans Mono", monospace; font-size: 11px; color: #A5A1B2; }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: #45E0B0; box-shadow: 0 0 10px #45E0B0; }
+    /* URL row */
+    .url { display: flex; align-items: center; gap: 10px; width: 560px; background: #14131A; border: 1px solid #2E2C3A; border-radius: 999px; padding: 7px 7px 7px 20px; box-shadow: 0 0 0 6px rgba(255,77,109,0.06); }
+    .url .ph { flex: 1; font-size: 16px; color: #8D89A0; }
+    /* phone video mock: the product's own screens + caption, like the worker renders */
+    .phone { position: relative; border-radius: 30px; background: #08070B; border: 1px solid #2E2C3A; padding: 8px; box-shadow: 0 30px 80px rgba(0,0,0,0.55); }
+    .screen { position: relative; overflow: hidden; border-radius: 23px; height: 100%; background: #F6F5F2; }
+    .bars { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 3; }
+    .bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.35); display: block; }
+    .bars i.on { background: #fff; }
+    .handle { position: absolute; top: 20px; left: 14px; z-index: 3; font-family: "Spline Sans Mono", monospace; font-size: 10px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+    .app { position: absolute; inset: 0; padding: 46px 16px 0; color: #1D1B22; font-size: 12px; }
+    .app .top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+    .app .mic { width: 30px; height: 30px; border-radius: 999px; background: #6B4EFF; display: flex; align-items: center; justify-content: center; }
+    .app .todo { display: flex; align-items: center; gap: 9px; background: #fff; border: 1px solid #E8E5EE; border-radius: 10px; padding: 9px 10px; margin-bottom: 7px; }
+    .app .box { width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid #B9B4C6; flex: none; }
+    .app .box.done { background: #6B4EFF; border-color: #6B4EFF; }
+    .app .wave { display: flex; align-items: center; gap: 3px; background: #EFEBFF; border-radius: 999px; padding: 8px 12px; margin-top: 10px; color: #4B33D6; font-weight: 600; font-size: 11px; }
+    .app .wave b { display: block; width: 3px; border-radius: 2px; background: #6B4EFF; }
+    .app.sm { right: auto; bottom: auto; width: 222px; height: 480px; transform-origin: 0 0; }
+    .scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(180deg, rgba(10,9,14,0) 0%, rgba(10,9,14,0.82) 55%, rgba(10,9,14,0.95) 100%); z-index: 2; }
+    .cap { position: absolute; left: 16px; right: 16px; bottom: 26px; z-index: 3; font-family: Archivo, sans-serif; font-weight: 800; color: #fff; line-height: 1.18; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    .cap small { display: block; margin-top: 8px; font-family: "Spline Sans Mono", monospace; font-weight: 500; font-size: 10px; color: #FF9BB0; letter-spacing: 0.06em; text-shadow: none; }
+    /* sections */
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .tick { width: 22px; height: 22px; border-radius: 999px; flex: none; display: flex; align-items: center; justify-content: center; }
+    .row { display: flex; gap: 14px; align-items: flex-start; }
+    .step { font-family: "Spline Sans Mono", monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #FF4D6D; }
+    .bar { height: 10px; border-radius: 999px; background: #45E0B0; }
+    .q { border-top: 1px solid #22202C; padding: 20px 0; }
+    .q h4 { margin: 0; font-size: 17px; font-weight: 600; display: flex; justify-content: space-between; gap: 16px; }
+    .q p { margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #A5A1B2; }
+    .price { font-family: Archivo, sans-serif; font-stretch: 125%; font-weight: 900; font-size: 44px; line-height: 1; }
+    /* videos a month as dots out of 100 (5 rows of 20), as on /pricing */
+    .d100 { position: relative; width: 240px; height: 60px; background: radial-gradient(circle, #26242F 3.5px, transparent 4px) 0 0 / 12px 12px; }
+    .d100 b { position: absolute; left: 0; top: 0; display: block; background: radial-gradient(circle, #FF4D6D 3.5px, transparent 4px) 0 0 / 12px 12px; }
+    .d100 b.m { background-image: radial-gradient(circle, #45E0B0 3.5px, transparent 4px); }
+    .seg { display: inline-flex; background: #14131A; border: 1px solid #262430; border-radius: 999px; padding: 4px; gap: 4px; }
+    .seg span { white-space: nowrap; padding: 8px 16px; border-radius: 999px; font-size: 14px; color: #A5A1B2; }
+    .seg span.on { background: #F4F3F7; color: #0C0B10; font-weight: 600; }
+    .seg span em { font-style: normal; font-family: "Spline Sans Mono", monospace; font-size: 10.5px; color: #45E0B0; margin-left: 6px; }
+    /* phone overrides */
+    .wrap { width: auto; margin: 0; padding: 0 20px; }
+    .h2 { font-size: 30px; line-height: 1.08; }
+    .sub { font-size: 16px; }
+    .sec { padding: 44px 0; }
+    .eyebrow { font-size: 11px; }
+    .url { width: auto; flex-direction: column; align-items: stretch; background: transparent; border: 0; box-shadow: none; padding: 0; gap: 10px; }
+    .url .field { display: flex; align-items: center; gap: 10px; background: #14131A; border: 1px solid #2E2C3A; border-radius: 999px; padding: 15px 18px; }
+    .url .btn { padding: 15px; font-size: 16px; box-shadow: 0 0 34px rgba(255,77,109,0.4); }
+    .rail { display: flex; gap: 12px; overflow: hidden; margin-right: -20px; }
+    .q { padding: 16px 0; }
+    .q h4 { font-size: 16px; }
+    .q p { font-size: 14.5px; }
+    .price { font-size: 34px; }
+  </style>
+</helmet>
+<div style="width: 390px; background: #0C0B10;">
+
+  <!-- Header -->
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #1A1922;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#FF4D6D"></path></svg>
+      <div class="disp" style="font-size: 14px; letter-spacing: 0.04em;">MAN FRIDAY</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 16px; font-size: 14px;">
+      <span>Log in</span>
+      <span class="btn" style="padding: 9px 16px; font-size: 14px;">Start free</span>
+    </div>
+  </div>
+
+  <!-- 1 · Hero: the URL box is on the first screen, the demo right under it -->
+  <div class="wrap" style="display: flex; flex-direction: column; gap: 16px; padding-top: 36px; padding-bottom: 28px;">
+    <div class="eyebrow" style="color: #FF4D6D;">SHORT VIDEOS FOR SOLO BUILDERS</div>
+    <div class="disp" style="font-size: 42px; line-height: 1.02;">You build.<br>Friday posts.</div>
+    <p class="sub">Paste your product's URL. Friday turns it into short videos, posts them to TikTok and YouTube Shorts, and shows you which ones sent people to your product.</p>
+    <div class="url">
+      <div class="field">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8D89A0" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
+        <span class="ph">https://yourproduct.com</span>
+      </div>
+      <span class="btn">Friday, read my site →</span>
+    </div>
+    <div class="mono faint" style="font-size: 11.5px; text-align: center;">3 videos free · no card · brief in ~30 seconds</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
+      <span class="chip" style="font-family: 'Instrument Sans', sans-serif; font-size: 12.5px; color: #F4F3F7;"><span style="color: #45E0B0;">✓</span> You approve every post</span>
+      <span class="chip" style="font-family: 'Instrument Sans', sans-serif; font-size: 12.5px; color: #F4F3F7;"><span style="color: #45E0B0;">✓</span> TikTok + Shorts</span>
+      <span class="chip" style="font-family: 'Instrument Sans', sans-serif; font-size: 12.5px; color: #F4F3F7;"><span style="color: #45E0B0;">✓</span> 14 languages</span>
+    </div>
+  </div>
+  <div style="position: relative; height: 446px; margin: 0 20px 36px;">
+    <div class="chip" style="position: absolute; left: 50%; transform: translateX(-50%); top: 0; white-space: nowrap; font-size: 10px;"><span class="dot"></span>LIVE PICKS · 3 OF 10 TODAY · SWIPE</div>
+    <div style="position: absolute; left: 0; top: 64px; transform: rotate(-6deg); display: flex; flex-direction: column; gap: 6px;">
+      <div class="mono faint" style="font-size: 9.5px; letter-spacing: 0.1em;">MODELED ON · 2.9M</div>
+      <div class="phone" style="width: 128px; height: 244px; padding: 5px; border-radius: 20px; opacity: 0.85;">
+        <div class="screen" style="border-radius: 15px; background: linear-gradient(170deg, #3B3742, #17161D);">
+          <div class="cap" style="font-size: 12px; left: 10px; right: 10px; bottom: 14px;">my side project made $0 for a year. then one change</div>
+        </div>
+      </div>
+    </div>
+    <div style="position: absolute; right: 0; top: 40px; display: flex; flex-direction: column; gap: 6px; align-items: center;">
+      <div class="mono" style="font-size: 9.5px; letter-spacing: 0.1em; color: #FF9BB0;">FRIDAY'S PICK</div>
+      <div class="phone" style="width: 196px; height: 360px; padding: 6px; border-radius: 26px; border-color: #FF4D6D; box-shadow: 0 0 0 1px rgba(255,77,109,0.4), 0 0 44px rgba(255,77,109,0.3);">
+        <div class="screen" style="border-radius: 20px;">
+          <div class="bars"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="app sm" style="transform: scale(0.83); padding-top: 34px;"><div class="top"><span>Today</span><span class="mic"></span></div><div class="todo"><span class="box done"></span>Fix onboarding copy</div><div class="todo"><span class="box"></span>Email Priya about the beta</div><div class="todo"><span class="box"></span>Record the launch demo</div><div class="todo"><span class="box"></span>Reply to the 3 support notes</div></div>
+          <div class="scrim"></div>
+          <div class="cap" style="font-size: 17px; left: 14px; right: 14px; bottom: 16px;">Loopnote made $0 for 6 months. Then I changed one thing.<small>SLIDESHOW · 6 SLIDES · VOICED</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="position: absolute; left: 0; top: 344px; width: 150px; padding: 12px 14px; border-color: rgba(69,224,176,0.4); box-shadow: 0 16px 40px rgba(0,0,0,0.5);">
+      <div class="mono" style="font-size: 9px; letter-spacing: 0.08em; color: #45E0B0;">CLICKED TO LOOPNOTE</div>
+      <div class="disp" style="font-size: 28px; color: #45E0B0; margin-top: 2px;">41</div>
+      <div class="faint" style="font-size: 11px;">from yesterday's post</div>
+    </div>
+  </div>
+  <!-- 2 · For me? problem → what changes, as pairs -->
+  <div class="sec band">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="eyebrow" style="color: #F5C044;">FOR SOLO BUILDERS</div>
+      <h2 class="h2">You ship. Nobody hears about it.</h2>
+      <div class="card" style="padding: 6px 18px;">
+        <div style="padding: 14px 0; border-bottom: 1px solid #22202C;"><div class="faint" style="font-size: 14px; text-decoration: line-through; text-decoration-color: #4A4757;">An hour a video: script, record, edit</div><div style="font-size: 15px; margin-top: 6px;"><span style="color: #45E0B0;">✓</span> Ten picks every morning, from your own site</div></div>
+        <div style="padding: 14px 0; border-bottom: 1px solid #22202C;"><div class="faint" style="font-size: 14px; text-decoration: line-through; text-decoration-color: #4A4757;">Guessing what works in your niche</div><div style="font-size: 15px; margin-top: 6px;"><span style="color: #45E0B0;">✓</span> Each modeled on a post that's working</div></div>
+        <div style="padding: 14px 0;"><div class="faint" style="font-size: 14px; text-decoration: line-through; text-decoration-color: #4A4757;">Views, but no idea who signed up</div><div style="font-size: 15px; margin-top: 6px;"><span style="color: #45E0B0;">✓</span> A tracked link on every post</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 · How it works: a swipeable row, the next step peeking -->
+  <div class="sec">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 20px;">
+      <div class="eyebrow faint">HOW IT WORKS</div>
+      <h2 class="h2">Thirty seconds a day.</h2>
+      <div class="rail">
+        <div class="card" style="flex: none; width: 280px; padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="background: #0F0E13; border: 1px solid #22202C; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 7px; font-size: 11.5px;">
+            <div class="mono" style="font-size: 9.5px; color: #FF4D6D;">FRIDAY'S BRIEF ON LOOPNOTE</div>
+            <div><span class="mono faint" style="font-size: 9px; display: inline-block; width: 62px;">PRODUCT</span>Voice notes → to-dos</div>
+            <div><span class="mono faint" style="font-size: 9px; display: inline-block; width: 62px;">AUDIENCE</span>Indie founders</div>
+            <div><span class="mono faint" style="font-size: 9px; display: inline-block; width: 62px;">PROOF</span>Free plan · works offline</div>
+          </div>
+          <div class="step">STEP 1 OF 3</div>
+          <div style="font-size: 18px; font-weight: 600; margin-top: -4px;">Paste your URL</div>
+          <div class="muted" style="font-size: 14px; line-height: 1.5;">Friday writes a brief you can edit. Videos only say what your site says.</div>
+        </div>
+        <div class="card" style="flex: none; width: 280px; padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="background: #0F0E13; border: 1px solid #22202C; border-radius: 12px; height: 104px;"></div>
+          <div class="step">STEP 2 OF 3</div>
+          <div style="font-size: 18px; font-weight: 600; margin-top: -4px;">Swipe your picks</div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 6px; justify-content: center;"><i style="width: 18px; height: 6px; border-radius: 9px; background: #FF4D6D; display: block;"></i><i style="width: 6px; height: 6px; border-radius: 9px; background: #2E2C3A; display: block;"></i><i style="width: 6px; height: 6px; border-radius: 9px; background: #2E2C3A; display: block;"></i></div>
+    </div>
+  </div>
+
+  <!-- 4 · Clicks, not views -->
+  <div class="sec band">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="eyebrow" style="color: #45E0B0;">THE ONLY NUMBER THAT PAYS RENT</div>
+      <h2 class="h2">See which post sent people to your product.</h2>
+      <p class="sub">Every caption carries a tracked link. Friday makes more of whatever sent people your way.</p>
+      <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; gap: 10px; align-items: center;"><span class="chip" style="color: #45E0B0; border-color: rgba(69,224,176,0.4); padding: 3px 9px; font-size: 10px;"><span class="dot"></span>LIVE · TIKTOK</span><span class="mono faint" style="font-size: 10.5px;">TUE 17:30</span></div>
+        <div style="font-size: 14.5px; line-height: 1.45;">"Loopnote made $0 for 6 months. Then I changed one thing."</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px;">
+          <div><div class="mono faint" style="font-size: 9.5px;">VIEWS</div><div class="disp" style="font-size: 20px; margin-top: 3px;">12.4K</div></div>
+          <div><div class="mono faint" style="font-size: 9.5px;">WATCHED</div><div class="disp" style="font-size: 20px; margin-top: 3px;">61%</div></div>
+          <div style="background: rgba(69,224,176,0.1); border: 1px solid rgba(69,224,176,0.4); border-radius: 10px; padding: 6px 9px;"><div class="mono" style="font-size: 9px; color: #45E0B0;">CLICKED THROUGH</div><div class="disp" style="font-size: 22px; color: #45E0B0;">41</div></div>
+        </div>
+        <div class="muted" style="font-size: 12.5px; line-height: 1.45;"><span style="color: #FF4D6D;">⚡</span> The "$0 → one change" hook wins. Friday drafted 3 more like it.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 · Every market: all three cards visible at phone width -->
+  <div class="sec">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="eyebrow" style="color: #FF4D6D;">ANY FORMAT · ANY LANGUAGE</div>
+      <h2 class="h2">One pick. Every market you sell to.</h2>
+      <p class="sub">Keep a pick, and one tap makes it for your other markets: rewritten and voiced.</p>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: center;"><span class="mono" style="font-size: 10px;">हिन्दी</span><div class="phone" style="width: 108px; height: 180px; padding: 4px; border-radius: 16px; border-color: #FF4D6D;"><div class="screen" style="border-radius: 12px;"><div class="app sm" style="transform: scale(0.45); padding-top: 20px;"><div class="top"><span>Today</span><span class="mic"></span></div><div class="todo"><span class="box done"></span>Fix onboarding copy</div><div class="todo"><span class="box"></span>Email Priya</div><div class="todo"><span class="box"></span>Record the demo</div></div><div class="scrim" style="height: 70%;"></div><div class="cap" style="font-size: 10.5px; left: 8px; right: 8px; bottom: 10px;">6 months tak Loopnote ne $0 kamaya…</div></div></div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: center;"><span class="mono" style="font-size: 10px;">Español</span><div class="phone" style="width: 108px; height: 180px; padding: 4px; border-radius: 16px;"><div class="screen" style="border-radius: 12px;"><div class="app sm" style="transform: scale(0.45); padding-top: 20px;"><div class="top"><span>Today</span><span class="mic"></span></div><div class="todo"><span class="box done"></span>Fix onboarding copy</div><div class="todo"><span class="box"></span>Email Priya</div><div class="todo"><span class="box"></span>Record the demo</div></div><div class="scrim" style="height: 70%;"></div><div class="cap" style="font-size: 10.5px; left: 8px; right: 8px; bottom: 10px;">Loopnote ganó $0 durante 6 meses…</div></div></div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px; align-items: center;"><span class="mono" style="font-size: 10px;">Bahasa</span><div class="phone" style="width: 108px; height: 180px; padding: 4px; border-radius: 16px;"><div class="screen" style="border-radius: 12px;"><div class="app sm" style="transform: scale(0.45); padding-top: 20px;"><div class="top"><span>Today</span><span class="mic"></span></div><div class="todo"><span class="box done"></span>Fix onboarding copy</div><div class="todo"><span class="box"></span>Email Priya</div><div class="todo"><span class="box"></span>Record the demo</div></div><div class="scrim" style="height: 70%;"></div><div class="cap" style="font-size: 10.5px; left: 8px; right: 8px; bottom: 10px;">Loopnote dapat $0 selama 6 bulan…</div></div></div></div>
+      </div>
+      <div style="font-size: 13px; color: #A5A1B2; text-align: center; line-height: 1.7;">English · Español · Português · Bahasa Indonesia · हिन्दी · বাংলা · தமிழ் · తెలుగు · मराठी · ಕನ್ನಡ · മലയാളം · ગુજરાતી · ਪੰਜਾਬੀ · ଓଡ଼ିଆ</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
+        <span class="chip" style="font-size: 10.5px;">SLIDESHOW</span><span class="chip" style="font-size: 10.5px;">HOOK VIDEO</span><span class="chip" style="font-size: 10.5px;">PRESENTER · YOUR PHOTO</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 · Trust, 2 × 2 -->
+  <div class="sec band">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="eyebrow faint">YOU STAY IN CONTROL</div>
+      <h2 class="h2">Your accounts. Your call.</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="card" style="padding: 14px; border-radius: 16px;"><div style="color: #45E0B0; font-size: 18px;">✓</div><div style="font-size: 14.5px; font-weight: 600; margin-top: 6px;">Nothing posts without you</div><div class="muted" style="font-size: 12.5px; line-height: 1.45; margin-top: 4px;">Each post waits for your Approve.</div></div>
+        <div class="card" style="padding: 14px; border-radius: 16px;"><div style="color: #45E0B0; font-size: 18px;">✉</div><div style="font-size: 14.5px; font-weight: 600; margin-top: 6px;">TikTok in your inbox</div><div class="muted" style="font-size: 12.5px; line-height: 1.45; margin-top: 4px;">You tap post in the app.</div></div>
+        <div class="card" style="padding: 14px; border-radius: 16px;"><div style="color: #45E0B0; font-size: 18px;">◎</div><div style="font-size: 14.5px; font-weight: 600; margin-top: 6px;">No AI faces</div><div class="muted" style="font-size: 12.5px; line-height: 1.45; margin-top: 4px;">Your real screens; your photo if you add one.</div></div>
+        <div class="card" style="padding: 14px; border-radius: 16px;"><div style="color: #45E0B0; font-size: 18px;">↩</div><div style="font-size: 14.5px; font-weight: 600; margin-top: 6px;">Leave any time</div><div class="muted" style="font-size: 12.5px; line-height: 1.45; margin-top: 4px;">Disconnect, or delete everything.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 · Pricing: real plans first, Founding as a strip -->
+  <div class="sec">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="eyebrow faint">PRICING</div>
+      <h2 class="h2">Start free. Pay when it works.</h2>
+      <div class="seg" style="align-self: flex-start;"><span class="on" style="padding: 7px 12px; font-size: 13px;">Monthly</span><span style="padding: 7px 12px; font-size: 13px;">3 months</span><span style="padding: 7px 12px; font-size: 13px;">Yearly</span></div>
+      <div class="card" style="padding: 16px 18px; display: flex; align-items: center; gap: 14px;"><div style="flex: 1;"><div style="font-size: 17px; font-weight: 600;">Free</div><div class="muted" style="font-size: 13px; margin-top: 2px;">3 videos, once · no card</div></div><span class="price">$0</span></div>
+      <div class="card" style="padding: 16px 18px; display: flex; align-items: center; gap: 14px;"><div style="flex: 1;"><div style="font-size: 17px; font-weight: 600;">Solo</div><div class="muted" style="font-size: 13px; margin-top: 2px;">20 videos a month · $1 a video</div></div><div style="text-align: right;"><span class="price">$20</span><div class="faint" style="font-size: 11px;">a month</div></div></div>
+      <div class="card" style="padding: 16px 18px; display: flex; align-items: center; gap: 14px; border-color: #FF4D6D; box-shadow: 0 0 34px rgba(255,77,109,0.14);"><div style="flex: 1;"><div style="font-size: 17px; font-weight: 600;">Studio <span class="mono" style="font-size: 9.5px; color: #FF4D6D; margin-left: 4px;">MOST VIDEOS</span></div><div class="muted" style="font-size: 13px; margin-top: 2px;">100 videos a month · 40¢ a video</div></div><div style="text-align: right;"><span class="price">$40</span><div class="faint" style="font-size: 11px;">a month</div></div></div>
+      <div style="padding: 16px 18px; border-radius: 18px; border: 1px solid rgba(245,192,68,0.45); background: rgba(245,192,68,0.06); display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;"><span class="mono" style="font-size: 10.5px; color: #F5C044; letter-spacing: 0.1em;">✦ FOUNDING 100</span><span class="mono faint" style="font-size: 10.5px;">100 of 100 left</span></div>
+        <div style="font-size: 16px; font-weight: 600;">3 years. Pay for 2.</div>
+        <div class="muted" style="font-size: 13.5px; line-height: 1.45;">Solo $300 or Studio $500, paid once. Leave early and the unused part comes back. <span style="color: #F5C044;">See Founding →</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8 · FAQ -->
+  <div class="sec band">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 8px;">
+      <div class="eyebrow faint">QUESTIONS</div>
+      <h2 class="h2" style="margin-bottom: 8px;">Before you paste your URL.</h2>
+      <div class="q"><h4>Does Friday post without me? <span class="faint">−</span></h4><p>No. Each video goes out only after you tap Approve on that post.</p></div>
+      <div class="q"><h4>Do I have to show my face? <span class="faint">+</span></h4></div>
+      <div class="q"><h4>Where does it post? <span class="faint">+</span></h4></div>
+      <div class="q"><h4>What happens after 3 free videos? <span class="faint">+</span></h4></div>
+      <div class="q"><h4>Which languages? <span class="faint">+</span></h4></div>
+      <div class="q" style="border-bottom: 1px solid #22202C;"><h4>Can I leave? <span class="faint">+</span></h4></div>
+    </div>
+  </div>
+
+  <!-- 9 · Last call -->
+  <div class="wrap" style="padding-top: 64px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 16px; text-align: center; border-top: 1px solid #1A1922;">
+    <h2 class="h2">See your first picks today.</h2>
+    <div class="url" style="text-align: left;">
+      <div class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8D89A0" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg><span class="ph">https://yourproduct.com</span></div>
+      <span class="btn">Friday, read my site →</span>
+    </div>
+    <div class="mono faint" style="font-size: 11.5px;">3 videos free · no card</div>
+  </div>
+
+  <!-- 10 · Footer -->
+  <div class="wrap" style="border-top: 1px solid #1A1922; padding-top: 32px; padding-bottom: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; font-size: 14px;">
+    <div style="display: flex; flex-direction: column; gap: 9px;"><div class="mono faint" style="font-size: 10.5px; letter-spacing: 0.12em;">PRODUCT</div><span class="muted">How it works</span><span class="muted">Pricing</span><span class="muted">Founding 100</span><span class="muted">Blog</span></div>
+    <div style="display: flex; flex-direction: column; gap: 9px;"><div class="mono faint" style="font-size: 10.5px; letter-spacing: 0.12em;">COMPANY</div><span class="muted">Privacy Policy</span><span class="muted">Terms of Service</span><span class="muted">admin@manfriday.app</span></div>
+    <div class="mono faint" style="font-size: 11px; grid-column: span 2;">© 2026 Man Friday · manfriday.app</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
