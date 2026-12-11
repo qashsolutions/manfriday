@@ -149,7 +149,13 @@
 .willHead { display: block; font-weight: 600; font-size: 15px; line-height: 1.35; }
 .willDetail { display: block; font-size: 14px; color: var(--dim); line-height: 1.4; margin-top: 2px; }
 .input { flex: 1; min-width: 220px; background: var(--panel-2); border: 1px solid var(--edge-2); border-radius: 10px; padding: 9px 12px; color: var(--ink); font-family: var(--font-mono); font-size: 13.5px; }
-.error { color: var(--accent); font-size: 13px; margin: 0; }
+.error { color: var(--accent); font-size: 13.5px; margin: 0; }
+.landError { display: flex; align-items: center; gap: 8px; color: var(--accent); font-size: 14px; font-weight: 600; margin: 0; }
+.landError span {
+  width: 20px; height: 20px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 800;
+}
+.landRow input[aria-invalid="true"] { border-color: var(--accent); }
 
 /* Today */
 .today { width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 18px; }

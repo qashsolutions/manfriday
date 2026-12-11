@@ -99,7 +99,8 @@ export function GoalSettings() {
   const setLanding = useMutation(api.goals.setLanding);
   const setMarkets = useMutation(api.goals.setMarkets);
   const setPostTime = useMutation(api.goals.setPostTime);
-  const [error, setError] = useState<string | null>(null);
+  // An error shows where it happened: in the tile, or under the landing box.
+  const [error, setError] = useState<{ at: string; text: string } | null>(null);
   const [saved, setSaved] = useState(0);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -122,14 +123,14 @@ export function GoalSettings() {
     );
   }
 
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (fn: () => Promise<unknown>, at = "top") => {
     setError(null);
     try {
       await fn();
       setSaved(Date.now());
       return true;
     } catch (err) {
-      setError(errorText(err));
+      setError({ at, text: errorText(err) });
       return false;
     }
   };
@@ -153,7 +154,7 @@ export function GoalSettings() {
   );
   const results = adding ? searchLanguages(query).filter((l) => l.code !== mine.language && !markets.includes(l.code)) : [];
   const addMarket = (code: string) =>
-    void run(() => setMarkets({ markets: [...markets, code] })).then(() => {
+    void run(() => setMarkets({ markets: [...markets, code] }), "markets").then(() => {
       setAdding(false);
       setQuery("");
     });
@@ -185,7 +186,11 @@ export function GoalSettings() {
           {saved ? "✓ Saved" : ""}
         </span>
       </div>
-      {error && <p className={styles.error}>{error}</p>}
+      {error?.at === "top" && (
+        <p className={styles.error} role="alert">
+          {error.text}
+        </p>
+      )}
 
       <div className={styles.tiles}>
         {GOALS.map((g) => {
@@ -216,7 +221,7 @@ export function GoalSettings() {
                           const picked = mine.launch?.when === c.when;
                           const day = picked ? mine.launch?.day : launchDayFor(c.when, mine.todayKey);
                           return (
-                            <button key={c.when} type="button" className={styles.chip} aria-pressed={picked} onClick={() => void run(() => setLaunch({ when: c.when }))}>
+                            <button key={c.when} type="button" className={styles.chip} aria-pressed={picked} onClick={() => void run(() => setLaunch({ when: c.when }), "launch")}>
                               {picked && day ? `${c.label} · ${shortDay(day)}` : c.label}
                             </button>
                           );
@@ -236,14 +241,14 @@ export function GoalSettings() {
                             className={styles.chip}
                             aria-pressed
                             aria-label={`${languageMeta(m).name}: tap to remove`}
-                            onClick={() => void run(() => setMarkets({ markets: markets.filter((x) => x !== m) }))}
+                            onClick={() => void run(() => setMarkets({ markets: markets.filter((x) => x !== m) }), "markets")}
                           >
                             <span lang={m}>{languageMeta(m).native}</span> ✕
                           </button>
                         ))}
                         {markets.length === 0 &&
                           mine.marketsProposed.map((m) => (
-                            <button key={m} type="button" className={styles.chip} onClick={() => void run(() => setMarkets({ markets: [...markets, m] }))}>
+                            <button key={m} type="button" className={styles.chip} onClick={() => void run(() => setMarkets({ markets: [...markets, m] }), "markets")}>
                               + <span lang={m}>{languageMeta(m).native}</span>
                             </button>
                           ))}
@@ -289,7 +294,7 @@ export function GoalSettings() {
                       <span className={styles.askLabel}>What time should it post?</span>
                       <div className={styles.chips} role="group" aria-label="Posting time">
                         {POST_TIME_CHIPS.map((c) => (
-                          <button key={c.minutes} type="button" className={styles.chip} aria-pressed={mine.postMinutes === c.minutes} onClick={() => void run(() => setPostTime({ minutes: c.minutes }))}>
+                          <button key={c.minutes} type="button" className={styles.chip} aria-pressed={mine.postMinutes === c.minutes} onClick={() => void run(() => setPostTime({ minutes: c.minutes }), "everyDay")}>
                             {c.label}
                           </button>
                         ))}
@@ -297,6 +302,11 @@ export function GoalSettings() {
                     </div>
                   )}
 
+                  {error?.at === g.key && (
+                    <p className={styles.error} role="alert">
+                      {error.text}
+                    </p>
+                  )}
                   {rank > 0 && (
                     <button type="button" className={styles.makeFirst} onClick={() => void save([g.key, ...goals.filter((x) => x !== g.key)])}>
                       Make it number 1
@@ -316,14 +326,33 @@ export function GoalSettings() {
             className={styles.landRow}
             onSubmit={(e) => {
               e.preventDefault();
-              void run(() => setLanding({ url: draft })).then((ok) => ok && setEditing(false));
+              void run(() => setLanding({ url: draft }), "landing").then((ok) => ok && setEditing(false));
             }}
           >
-            <input className={styles.input} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus spellCheck={false} aria-label="Where people go" />
+            <input
+              className={styles.input}
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (error?.at === "landing") setError(null);
+              }}
+              autoFocus
+              spellCheck={false}
+              aria-label="Where people go"
+              aria-invalid={error?.at === "landing"}
+              aria-describedby={error?.at === "landing" ? "landing-error" : undefined}
+            />
             <button type="submit" className={panel.accentBtn}>
               Save
             </button>
-            <button type="button" className={panel.ghostBtn} onClick={() => setEditing(false)}>
+            <button
+              type="button"
+              className={panel.ghostBtn}
+              onClick={() => {
+                setEditing(false);
+                setError(null);
+              }}
+            >
               Cancel
             </button>
           </form>
@@ -345,13 +374,19 @@ export function GoalSettings() {
               </button>
             )}
             {mine.landingSource === "chosen" && (
-              <button type="button" className={panel.ghostBtn} onClick={() => void run(() => setLanding({ url: "" }))}>
+              <button type="button" className={panel.ghostBtn} onClick={() => void run(() => setLanding({ url: "" }), "landing")}>
                 Use Friday&apos;s pick
               </button>
             )}
           </div>
         )}
-        <p className={styles.landNote}>{landingNote}</p>
+        {error?.at === "landing" ? (
+          <p id="landing-error" className={styles.landError} role="alert">
+            <span aria-hidden>!</span> {error.text}
+          </p>
+        ) : (
+          <p className={styles.landNote}>{landingNote}</p>
+        )}
       </div>
 
       {goals.length > 0 && (
