@@ -11,7 +11,7 @@ Status key: `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocke
 ## Phase 0 — unblock the current week
 
 - [x] Site favicon + app icons, same artwork as the TikTok app icon (TikTok rejected the update over this)
-- [ ] Resubmit the TikTok app with `design/manfriday-icon-1024.png` — **user action**
+- [x] Resubmit the TikTok app with `design/manfriday-icon-1024.png` — **resubmitted 12 Dec 2026** (user approved; icon re-uploaded, since returning to Draft drops it), after the site logo became the same tile (commit 3b72d65). Waiting on TikTok's review.
       *Accept: TikTok review shows "in review", not rejected.*
 - [x] **Railway credit runs out ~7 Oct** — it did; worker was down 7 Oct–21 Nov. Upgraded to Hobby ($5/mo) 21 Nov; smoke render passed the same day. Was: (dashboard showed "2 days or $4.40 left" on 5 Oct). When it does, the `manfriday` worker stops and every brief and render stops with it, mid-pilot. Hobby plan is ~$5/mo on project man-friday. — **user action, now time-critical**
 - [x] Resend account + API key, with `ALERT_EMAIL` and `ALERT_FROM` set. Verified 4 Oct: alert delivered.

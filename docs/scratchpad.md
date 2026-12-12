@@ -5,7 +5,7 @@ what is being worked on, what was decided, what is open.
 
 ## Now
 
-- Phase 0 closing out: icons shipped; TikTok resubmission and Resend key are with the user.
+- Phase 0 closing out: icons shipped; TikTok app resubmitted 12 Dec (waiting on review); Resend key is with the user.
 - Next build: Phase 1, beta invites (Clerk invitations), then product email.
 
 ## Decisions log
@@ -52,6 +52,12 @@ never marks an item done on code alone — the acceptance test decides.
 Run it any time with: `/agents` → eod-checkpoint, or ask for "an EOD checkpoint".
 
 ## Running notes
+
+### 12 Dec 2026 — one icon everywhere; TikTok app resubmitted
+- **Why prod TikTok was "Not approved":** rejected 17 Sep, one item: the app icon must match on TikTok, the website and the browser tab. The favicon was fixed 4 Oct, but the app was never resubmitted, and the site's header still showed a bare bolt instead of the icon tile.
+- **Fix (commit 3b72d65, live):** `AppIcon` (components/ui/Logo.tsx) draws `public/brand/app-icon.png` (128px, from `design/manfriday-icon-1024.png`) in the header (30px, 24 on phones, 22 under 390px), footer, app bar, share card (/api/og) and link-page badge. Same commit fixed a sideways scroll at 375–389px that was already live (small-phone header sizes now start at 389px; home width test covers 375/380/414). Checks: tsc, vitest 330, compliance, 67/67 desktop + 36/36 iPhone, six pages fit 320–2560, live icon byte-identical to the repo file, live share card shows the tile. Link-page badge not seen live: no brand has a link page yet.
+- **Resubmitted (user approved):** Return to Draft → the App icon field came back EMPTY (re-uploaded the 1024 file) → added a revision line to the review explanation → Save → Submit with reason "Fixed app icon: manfriday.app now shows the same icon as Basic Info in its header, footer and browser tab." TikTok: "submitted for review", banner says reviews are slower than usual. A **Recall** button exists while it is in review.
+- Artboards re-captured (phone 5,654px); screens artifact version 1797087417-4ee2.
 
 ### 12 Dec 2026 — Man Friday's own brief fixed; sign-up open to everyone
 - **Briefs (live, through brands:updateBrief as each owner):** your brief j573d59 (11 Dec) said "Founding 200: 3 years for $200 … no cancellation"; now Founding 100 (Solo $300 / Studio $500, pay for 2 years, 3rd free) plus the leave-early rule. The team account's brief j5738nx3 (23 Nov) said "Friday makes more of what sent people", "Thirty seconds a day", "First 200 customers", "Posts to TikTok"; rewritten from today's site. Brief versions bumped (3 and 2); trend space unchanged.
