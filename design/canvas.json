@@ -235,7 +235,7 @@
    "x": 0,
    "y": 0,
    "w": 1440,
-   "h": 6119,
+   "h": 6227,
    "title": "Home v3 · desktop (as built)",
    "page": "page-5"
   },
@@ -244,7 +244,7 @@
    "x": 1560,
    "y": 0,
    "w": 390,
-   "h": 5626,
+   "h": 5646,
    "title": "Home v3 · phone (as built)",
    "page": "page-5"
   }
@@ -303,7 +303,7 @@
    "y": -640,
    "w": 720,
    "page": "page-5",
-   "text": "HOME PAGE v3 — signed off 11 Dec 2026 (user), built the same day, then reworked the same evening to the user's standard: user first, headline-led, visual, grade-5 English, flagship polish. Both artboards are now captures of the built page (dark mode), so they can't drift from the code; the signed-off mock-ups are in git at 878e75a.\nWhat changed from the mock-up:\n1 Hero: a real video. Friday's actual pick for Man Friday (our own product), rendered by the worker from this website, plays in the phone: 'Shipped the product but posted nothing? Do this FIRST'. Beside it, the real TikTok post it was modelled on ('Got a business idea?? Do this FIRST', @lissalumutenga, 2.8M views), credited by handle with a plain link. No embeds and no frames of anyone else's video. Pause and sound buttons; still under reduced motion.\n2 'You ship. Nobody hears about it.' now heads How it works (the separate problem section is gone): Man Friday's real brief, real pick frames, the approve queue.\n3 New 'It starts with a video that worked.': three more real pairs (TikTok post → Friday's real pick, one in Spanish with an English line). The library's real-view references are TikTok; its one YouTube Short stays (kept for its hook shape).\n4 Clicks: the Loopnote sample is marked EXAMPLE; 'watched %' and 'makes more of what sent people / retires what didn't' were removed (not true of the product); the week total is computed.\n5 Languages, 6 trust, 7 plans, 8 questions, 9 closing box: shorter, plainer words. Leaving early now says what the code does: pay for the months used, at the monthly price (lib/site LEAVE_EARLY).\nPhone: 5,626px (was 7,304 at first build). No sideways scroll from 320 to 2560. Tests: tests/e2e/home.spec.ts."
+   "text": "HOME PAGE v3 — signed off 11 Dec 2026 (user), built the same day, then reworked the same evening to the user's standard: user first, headline-led, visual, grade-5 English, flagship polish. Both artboards are now captures of the built page (dark mode), so they can't drift from the code; the signed-off mock-ups are in git at 878e75a.\nWhat changed from the mock-up:\n1 Hero: a real video. Friday's actual pick for Man Friday (our own product), rendered by the worker from this website, plays in the phone: 'Shipped the product but posted nothing? Do this FIRST'. Beside it, the real TikTok post it was modelled on ('Got a business idea?? Do this FIRST', @lissalumutenga, 2.8M views), credited by handle with a plain link. No embeds and no frames of anyone else's video. Pause and sound buttons; still under reduced motion.\n2 'You ship. Nobody hears about it.' now heads How it works (the separate problem section is gone): Man Friday's real brief, real pick frames, the approve queue.\n3 New 'It starts with a video that worked.': four real pairs (post → Friday's real pick for Man Friday). 12 Dec: a YouTube pair leads it, 'The hardest part about making an indie game isn't the art' (Hollow Beak Games, 43K views, 13x the channel's usual; found with vidIQ, added to the trend library) → 'The hardest part of marketing a solo SaaS isn't the video', picked by Friday's own matcher in a normal batch. Then three TikTok pairs, one in Spanish with an English line. YouTube channels are named as YouTube shows them (no @handle). The subtitle no longer says 'millions of views'; view counts are dated September (TikTok) or December (YouTube).\n4 Clicks: the Loopnote sample is marked EXAMPLE; 'watched %' and 'makes more of what sent people / retires what didn't' were removed (not true of the product); the week total is computed.\n5 Languages, 6 trust, 7 plans, 8 questions, 9 closing box: shorter, plainer words. Leaving early now says what the code does: pay for the months used, at the monthly price (lib/site LEAVE_EARLY).\nPhone: 5,646px (was 7,304 at first build). No sideways scroll from 320 to 2560. Tests: tests/e2e/home.spec.ts."
   }
  ],
  "launch": {

@@ -30,18 +30,35 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
-/* Wide screens: the three cards share rows, so every arrow sits on one line. */
+/* Wide screens: cards in a row share rows, so every arrow sits on one line. */
 @media (min-width: 861px) {
+  /* No row gap inside a card (it would show as a band at the arrow); the
+     space between two rows of cards is a margin instead. */
   .rail {
     grid-template-rows: auto auto auto;
+    row-gap: 0;
   }
-  .card {
+  .rail > .card:nth-child(n + 3) {
+    margin-top: 20px;
+  }
+  /* .rail > .card outranks the plain .card rule below, which would undo this. */
+  .rail > .card {
     grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: 0;
+  }
+}
+
+/* Four pairs: four across on wide screens, two by two below that. */
+@media (min-width: 1180px) {
+  .rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rail > .card:nth-child(n + 3) {
+    margin-top: 0;
   }
 }
 

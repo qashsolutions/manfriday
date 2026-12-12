@@ -24,7 +24,7 @@ CAND = TDIR / "curation" / "candidates.jsonl"
 OUT = TDIR / "lib"
 LIB = TDIR / "library.json"
 # When each curation pass captured its references (the reviewer tag says which pass).
-CAPTURED = {"claude-session-23nov": "2026-11-23"}
+CAPTURED = {"claude-session-23nov": "2026-11-23", "claude-session-12dec": "2026-12-12"}
 
 # ---- base structures -------------------------------------------------------
 # Hook-pattern guidance is the creative constraint; format decides the render plan.

@@ -93,11 +93,13 @@ export function WhySheet({
   useEscape(onClose);
   const shape = patternWhy(why.pattern);
   const platform = PLATFORM_NAME[why.refPlatform] ?? why.refPlatform;
+  // A YouTube reference is credited by channel name, as YouTube shows it: no "@".
+  const youtube = why.refPlatform === "youtube";
   const x = outlierLine(why.outlierX) ? why.outlierX! : null;
   const stats = [
     why.refViews ? { num: compact(why.refViews), label: "views" } : null,
     x ? { num: `${x >= 1000 ? compact(x) : x >= 10 ? Math.round(x) : x.toFixed(1)}×`, label: "its creator's usual" } : null,
-    why.followers ? { num: compact(why.followers), label: "followers" } : null,
+    why.followers ? { num: compact(why.followers), label: youtube ? "subscribers" : "followers" } : null,
   ].filter(Boolean) as { num: string; label: string }[];
   const served = launch ? "launch" : (goal ?? null);
 
@@ -152,7 +154,7 @@ export function WhySheet({
               <a href={why.refUrl} target="_blank" rel="noopener noreferrer" className={styles.original}>
                 {why.refHook && <span className={styles.originalHook}>“{why.refHook}”</span>}
                 <span className={styles.originalMeta}>
-                  {why.refHandle ? `@${why.refHandle} · ` : ""}
+                  {why.refHandle ? `${youtube ? "" : "@"}${why.refHandle} · ` : ""}
                   {platform} · <span className={styles.watch}>Watch it ↗</span>
                 </span>
               </a>

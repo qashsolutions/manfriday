@@ -61,9 +61,9 @@ export function Hero() {
             </p>
             <blockquote className={styles.quote}>“{ref.hook}”</blockquote>
             <a className={styles.watch} href={ref.url} target="_blank" rel="noopener noreferrer nofollow">
-              {ref.handle} on TikTok
+              {ref.handle} on {ref.platform}
               <span aria-hidden="true"> ↗</span>
-              <span className="sr-only"> (opens TikTok)</span>
+              <span className="sr-only"> (opens {ref.platform})</span>
             </a>
           </div>
 

@@ -13,8 +13,8 @@ export function RealPicks() {
             It starts with a video that worked.
           </h2>
           <p className={styles.sub}>
-            Friday studies short videos with millions of views. It keeps the idea and makes it about your
-            product.
+            Friday studies short videos that did much better than usual. It keeps the idea and makes it
+            about your product.
           </p>
         </div>
 
@@ -27,9 +27,9 @@ export function RealPicks() {
                 </p>
                 <p className={styles.hook}>“{ref.hook}”</p>
                 <a className={styles.watch} href={ref.url} target="_blank" rel="noopener noreferrer nofollow">
-                  {ref.handle} on TikTok
+                  {ref.handle} on {ref.platform}
                   <span aria-hidden="true"> ↗</span>
-                  <span className="sr-only"> (opens TikTok)</span>
+                  <span className="sr-only"> (opens {ref.platform})</span>
                 </a>
               </div>
               <span className={styles.arrow} aria-hidden="true">
@@ -49,7 +49,8 @@ export function RealPicks() {
         </ol>
 
         <p className={styles.note}>
-          These are real. Friday made them for Man Friday, our own product. View counts are from November 2026.
+          These are real. Friday made them for Man Friday, our own product. View counts are from the day
+          Friday saved each video, in September or December 2026.
         </p>
       </div>
     </section>

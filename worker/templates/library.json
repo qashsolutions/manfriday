@@ -1698,5 +1698,29 @@
     "engagementScore": 75,
     "refHandle": "amorebty",
     "refCapturedAt": "2026-11-23"
+  },
+  "curiosity-gap-reveal-hook-video-hollow-beak-games": {
+    "refUrl": "https://www.youtube.com/shorts/K-zdWt2aVtI",
+    "platform": "youtube",
+    "views": 43363,
+    "engagementScore": 43,
+    "refHandle": "Hollow Beak Games",
+    "refCapturedAt": "2026-12-12"
+  },
+  "pov-hook-video-riftwars": {
+    "refUrl": "https://www.youtube.com/shorts/QYa-wr28gqM",
+    "platform": "youtube",
+    "views": 14058,
+    "engagementScore": 40,
+    "refHandle": "RiftWars",
+    "refCapturedAt": "2026-12-12"
+  },
+  "unpopular-opinion-avatar-luna-vega": {
+    "refUrl": "https://www.youtube.com/shorts/EaYRjrQuxEk",
+    "platform": "youtube",
+    "views": 125752,
+    "engagementScore": 58,
+    "refHandle": "Luna Vega",
+    "refCapturedAt": "2026-12-12"
   }
 }

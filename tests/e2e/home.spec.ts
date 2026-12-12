@@ -33,6 +33,8 @@ const RETIRED_CLAIMS = [
   /makes more of what/i,
   /unused part comes back/i,
   /Founding 200/i,
+  /millions of views/i,
+  /View counts are from November/i, // they were captured in September (TikTok) and December (YouTube)
   /\[[A-Z][A-Z _-]{3,}\]/, // a bracketed placeholder
 ];
 
@@ -72,12 +74,19 @@ test.describe("home page · what it says", () => {
       const rel = (await link.getAttribute("rel")) ?? "";
       expect(rel, `${ref.url} rel`).toContain("noopener");
       expect(rel, `${ref.url} rel`).toContain("noreferrer");
-      await expect(link).toContainText(ref.handle);
-      expect(new URL(ref.url).hostname, "links point at TikTok only").toBe("www.tiktok.com");
+      await expect(link).toContainText(`${ref.handle} on ${ref.platform}`);
+      // Links go to the post itself, on the platform the card names, and nowhere else.
+      const host = new URL(ref.url).hostname;
+      expect(host, ref.url).toBe(ref.platform === "YouTube" ? "www.youtube.com" : "www.tiktok.com");
+      if (ref.platform === "YouTube") expect(new URL(ref.url).pathname, "a Short, not a channel").toMatch(/^\/shorts\/[\w-]{11}$/);
       // The hook of the post and of Friday's pick are both shown, word for word.
       await expect(page.getByText(`“${ref.hook}”`).first()).toBeAttached();
       if (pick !== HERO_PICK.pick) await expect(page.getByText(`“${pick.hook}”`).first()).toBeAttached();
     }
+    // Both platforms are there, and the section's claims fit every card.
+    expect(REAL_PICKS.some((p) => p.ref.platform === "YouTube"), "a YouTube pair").toBe(true);
+    expect(REAL_PICKS.some((p) => p.ref.platform === "TikTok"), "a TikTok pair").toBe(true);
+    await expect(page.locator("#how-friday-picks")).not.toContainText("millions of views");
     // No one else's video is embedded: no iframes, and the only video is ours.
     await expect(page.locator("iframe")).toHaveCount(0);
     const sources = await page.locator("video").evaluateAll((vs) => vs.map((v) => (v as HTMLVideoElement).getAttribute("src")));
