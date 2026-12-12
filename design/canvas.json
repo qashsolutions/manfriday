@@ -276,8 +276,8 @@
    "x": 1020,
    "y": 0,
    "w": 390,
-   "h": 844,
-   "title": "3 · One question per screen (3 of 4, phone)"
+   "h": 920,
+   "title": "3 · One question per screen: tap options or write your own (phone)"
   },
   {
    "file": "IdeaPitchesPhone.dc.html",
@@ -285,8 +285,8 @@
    "x": 1530,
    "y": 0,
    "w": 390,
-   "h": 1010,
-   "title": "4 · Three ways to pitch it: tick, edit, make videos (phone)"
+   "h": 1130,
+   "title": "4 · Three ways to pitch it, each with videos in that style that did well (phone)"
   },
   {
    "file": "IdeaPicksPhone.dc.html",
@@ -304,7 +304,7 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "6 · The idea page a viewer sees: Join the list (public, phone)"
+   "title": "6 · The idea page a viewer sees: Not built yet, Join the list (public, phone)"
   },
   {
    "file": "IdeaTodayPhone.dc.html",
@@ -312,14 +312,14 @@
    "x": 3060,
    "y": 0,
    "w": 390,
-   "h": 840,
-   "title": "7 · Today: is your idea working? A leader named (phone)"
+   "h": 930,
+   "title": "7 · Today: is your idea working? How sure Friday is (phone)"
   },
   {
    "file": "IdeaForkDesktop.dc.html",
    "page": "page-6",
    "x": 0,
-   "y": 1180,
+   "y": 1280,
    "w": 1440,
    "h": 740,
    "title": "Desktop · first day with the “No website yet?” section"
@@ -328,16 +328,16 @@
    "file": "IdeaPitchesDesktop.dc.html",
    "page": "page-6",
    "x": 1560,
-   "y": 1180,
+   "y": 1280,
    "w": 1440,
-   "h": 760,
+   "h": 820,
    "title": "Desktop · I know a problem → three ideas, one unticked"
   },
   {
    "file": "IdeaTodayDesktop.dc.html",
    "page": "page-6",
    "x": 3120,
-   "y": 1180,
+   "y": 1280,
    "w": 1440,
    "h": 560,
    "title": "Desktop · Today early on: too early to name a winner; a TikTok-only idea"
@@ -405,7 +405,7 @@
    "y": -720,
    "w": 900,
    "page": "page-6",
-   "text": "IDEA START — for people with no website yet (plan approved 12 Dec 2026; this page is the design gate: nothing is built until the user signs off).\nWho: builders with only an idea, or only a problem they know well, who want to see if it has wheels before they build.\nFlow: home link → sign up → fork (idea / problem) → 3–4 short questions (plain code, one per screen) → ONE Claude call writes 2–3 pitches (idea) or 2–3 product ideas (problem) → tick / edit → ten picks shared across the ticked pitches → each video links to the idea page (manfriday.app/p/<handle>) with Join the list → Today shows taps and sign-ups per pitch.\nNot an agent: the questions are code; the one Claude call is call site 1 (the brief), fed from answers instead of a website; slot-fill stays call site 2.\nHonest videos: the product does not exist yet, so videos say the maker is building it and invite people to join the list; never that it is ready, has users or results. No facts → no numbers. Tool-demo, before/after and proof styles are left out (119 of 210 curated templates remain). No screenshots → Friday's gradients; no generated images.\nVerdict (user, 12 Dec): a pitch below IDEA_MIN_VIEWS says “Too early to tell”; a leader is named only when two or more pitches are past it; a TikTok-only pitch says Friday can't see TikTok views yet.\nTO SIGN OFF: (a) IDEA_MIN_VIEWS = 1,000; (b) the question words on artboard 3's notes; (c) “Pitch” for the idea start and “Idea” for the problem start; (d) the idea page leads with Join the list, videos below; (e) BEING BUILT tag on the page.\nTalkBill, Polite Nudge and every number here are made-up examples for the design only."
+   "text": "IDEA START — for people with no website yet (plan approved 12 Dec 2026; this page is the design gate: nothing is built until the user signs off). Revised after the user's first review the same day.\nWho: builders just starting out, with only an idea or only a problem they know well, who want to see which idea sticks before they build. (Someone with 100,000 views doesn't need us; someone starting out needs all the help we can give.)\nFlow: home link → sign up → fork (idea / problem) → 3–4 short questions, each with tap-to-choose options AND the person's own words (fixed lists in code) → ONE Claude call writes 2–3 pitches (idea) or 2–3 product ideas (problem) → each pitch shows real videos in that style that did well (our library; YouTube search is not allowed) → tick / edit → ten picks shared across the ticked pitches → each video links to the idea page (manfriday.app/p/<handle>) with Join the list → Today shows taps, sign-ups and how sure Friday is, per pitch.\nNot an agent: the questions are code; the one Claude call is call site 1 (the brief), fed from answers instead of a website; slot-fill stays call site 2.\nNever mislead a viewer (user): the page says NOT BUILT YET (\"doesn't exist yet; join the list to hear first if it gets built\"); videos say \"I want to build this. Would you use it?\" — never built, being built, ready, users or results. No facts → no numbers. Tool-demo, before/after and proof styles are left out (119 of 210 curated templates remain). No screenshots → Friday's gradients; no generated images.\nHow sure (user, 12 Dec): below 1,000 views a pitch says \"Too early to tell\". Past it, Friday shows the chance the leader really gets more sign-ups per view, rounded DOWN to X in 10: under 7 \"Too close to call\", 7–8 \"Leaning\", 9+ \"Clear winner\". A TikTok-only pitch says Friday can't see TikTok views yet. Plain maths, no AI.\nNot in this build: Instagram (not connected yet; the next platform), live per-idea video search.\nTalkBill, Polite Nudge and every number here are made-up examples for the design only."
   }
  ],
  "launch": {
