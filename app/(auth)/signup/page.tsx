@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { SignUp, Waitlist } from "@clerk/nextjs";
 import { RememberUrl } from "@/components/marketing/RememberUrl";
 import { FoundingSpots } from "@/components/marketing/FoundingSpots";
-import { TIERS, FREE, FOUNDING, LEAVE_EARLY, foundingLine } from "@/lib/site";
+import { FREE, FOUNDING, LEAVE_EARLY, SIGNUP_OPEN, foundingLine } from "@/lib/site";
 import styles from "../auth.module.css";
 
 export const metadata: Metadata = {
@@ -14,20 +14,20 @@ export const metadata: Metadata = {
 
 const PITCH = [
   {
-    title: "Every format that wins",
-    body: "Slideshows, faceless hooks, and a presenter who says it to camera — the same one every time, so your account gets a face.",
+    title: "Videos about your product",
+    body: "Friday reads your site and makes short videos from it: slides, a strong first line, or your own photo. No camera needed.",
   },
   {
-    title: "Modeled on receipts",
-    body: "Every option is built from a trend that already worked — the proof sits right next to it.",
+    title: "Built on videos that worked",
+    body: "Friday\u2019s ideas follow videos that already worked. Tap \u201cWhy it works\u201d on a pick to see the proof.",
   },
   {
-    title: "Posts while you ship",
-    body: "Scheduled natively to TikTok and Shorts, in your market's language. Friday picks the times; you approve with a swipe.",
+    title: "Nothing posts without you",
+    body: "You keep the ones you like and tap Approve. YouTube Shorts post for you; TikTok videos go to your TikTok inbox.",
   },
   {
-    title: "Counts what pays",
-    body: "Every post carries a tracked link — you see clicks to your product, not vanity views.",
+    title: "See who came",
+    body: "Every video gets its own link, so you see which videos bring people to your product.",
   },
 ] as const;
 
@@ -36,12 +36,12 @@ export default async function SignupPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [solo] = TIERS;
-  // An invited tester arrives with a ticket. Only <SignUp/> can redeem it; the
-  // public still meets the waitlist, so this does not open registration. Who may
-  // actually register is Clerk's instance setting, not which component renders.
+  // An invited guest arrives with a ticket, which only <SignUp/> can redeem.
+  // Everyone else gets <SignUp/> too while sign-up is open (SIGNUP_OPEN), else
+  // the waitlist. Who may register is Clerk's Access mode; keep the two in step.
   const raw = (await searchParams).__clerk_ticket;
   const invited = typeof raw === "string" && raw.length > 0;
+  const form = invited || SIGNUP_OPEN;
   return (
     <div className={styles.grid}>
       <Suspense fallback={null}>
@@ -51,8 +51,8 @@ export default async function SignupPage({
         <p className="eyebrow">Hire Friday</p>
         <h1 className={`display ${styles.title}`}>Friday starts today.</h1>
         <p className={styles.sub}>
-          Create the account free — no card. Friday learns your product, makes your first{" "}
-          {FREE.videosTotal} videos on the house, and you upgrade only when you want volume.
+          Make your account. It&apos;s free, with no card. Friday learns your product and makes
+          your first {FREE.videosTotal} videos free. Pay only when you want more.
         </p>
         <div className={styles.points}>
           {PITCH.map((p) => (
@@ -72,23 +72,27 @@ export default async function SignupPage({
         <div className={`panel ${styles.card}`}>
           <div>
             <h2 className={styles.cardTitle}>
-              {invited ? "You\u2019re invited" : "Create your account"}
+              {invited ? "You\u2019re invited" : form ? "Create your account" : "Join the waitlist"}
             </h2>
             <p className={styles.cardSub}>
               {invited
                 ? `Finish your account and Friday gets to work \u00b7 no card`
-                : `Start free \u00b7 ${FREE.videosTotal} videos on us \u00b7 from $${solo.monthly}/mo when ready`}
+                : form
+                  ? `Free \u00b7 ${FREE.videosTotal} videos on us \u00b7 no card`
+                  : `Friday is letting people in a few at a time. Leave your email and we\u2019ll write when it\u2019s your turn.`}
             </p>
           </div>
-          {invited ? (
+          {form ? (
             <SignUp routing="hash" signInUrl="/login" fallbackRedirectUrl="/onboarding" />
           ) : (
             <Waitlist />
           )}
           <p className={styles.cardFine}>
             {invited
-              ? "Your beta place is held for this address. Pick any sign-in method \u2014 passkey, Google, GitHub, or a password."
-              : `Friday is onboarding the ${FOUNDING.label} in small batches \u2014 join the list and founding pricing is locked for the first ${FOUNDING.cap}.`}
+              ? "Your place is held for this address. Sign in any way you like: passkey, Google, GitHub, or a password."
+              : form
+                ? "Sign in any way you like: passkey, Google, GitHub, or your email."
+                : "Your link is saved on this device, so Friday can start on it once you\u2019re in."}
           </p>
           <div className={`mono ${styles.steps}`}>
             <span className={styles.stepDone}>1 ACCOUNT</span>
@@ -105,9 +109,12 @@ export default async function SignupPage({
         <p className={`mono ${styles.security}`}>
           Secured by Clerk · passkeys · Google · GitHub · any email · 2FA in Settings → Security
         </p>
-        <p className={styles.signin}>
-          Already hired Friday? <Link href="/login">Sign in</Link>
-        </p>
+        {/* Clerk's form carries its own "Sign in" link; the waitlist doesn't. */}
+        {!form && (
+          <p className={styles.signin}>
+            Already hired Friday? <Link href="/login">Sign in</Link>
+          </p>
+        )}
       </section>
     </div>
   );

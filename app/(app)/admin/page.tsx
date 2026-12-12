@@ -110,7 +110,7 @@ export default function AdminPage() {
         Every invite is a guest: {GUEST.videos} videos, and the account — data and sign-in — is
         deleted {GUEST.days} days after their first sign-in. At most {GUEST.cap} guests at once;
         revoking an unused invite frees its slot, and the link stops working after{" "}
-        {GUEST.inviteDays} days. Sign-up must stay invite-only in the Clerk dashboard.
+        {GUEST.inviteDays} days. Anyone can also sign up on their own: that is a normal free account, not a guest.
       </p>
 
       {guests && (guests.guests.length > 0 || guests.invited.length > 0) && (

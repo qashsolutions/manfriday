@@ -96,7 +96,16 @@ export function clerkAppearanceFor(mode: ClerkMode): Appearance {
   // (nav rail + detail panel) that needs ~850px — capped at 520px the columns
   // overlapped and the labels clipped to "oogl" / "Co…".
   signIn: { elements: authCard(c) },
-  signUp: { elements: authCard(c) },
+  // <SignUp/> lives only on /signup, inside our own panel, whose title already
+  // says "Create your account": no second card, border or heading inside it.
+  signUp: {
+    elements: {
+      rootBox: { width: "100%" },
+      cardBox: { width: "100%", minWidth: 0, boxShadow: "none", border: "0" },
+      card: { minWidth: 0, padding: "0 0 8px", gap: "18px", background: "transparent", boxShadow: "none" },
+      header: { display: "none" },
+    },
+  },
   // The waitlist sits inside our own panel on /signup. Left at its natural
   // width it pushed the page 13px wider than a phone screen.
   waitlist: {

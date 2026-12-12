@@ -211,12 +211,15 @@
   .grid {
     grid-template-columns: 1fr;
   }
+  /* One column: the form first. People on these pages came to sign up or in;
+     the pitch follows for anyone still deciding. */
   .pitch {
     border-right: 0;
-    border-bottom: 1px solid var(--edge);
+    border-top: 1px solid var(--edge);
     padding: 48px 28px;
   }
   .authCol {
+    order: -1;
     padding: 40px 20px;
   }
   .card {

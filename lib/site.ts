@@ -18,6 +18,11 @@ export const FREE = {
   videosTotal: 3, // any format
 } as const;
 
+/** Anyone can make an account (user, 12 Dec 2026; was invite-only). Keep it in
+ *  step with Clerk › Configure › Restrictions › Access mode: true = Open; false =
+ *  Waitlist (then /signup shows Clerk's waitlist to anyone without an invite). */
+export const SIGNUP_OPEN: boolean = true;
+
 /** Guest accounts for friends testing the product (21 Nov 2026): invite-only,
  *  at most `cap` at a time, deleted — data and sign-in — `days` after first
  *  sign-in. The invite link itself lapses after `inviteDays`. */

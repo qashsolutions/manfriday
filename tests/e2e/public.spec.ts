@@ -113,8 +113,10 @@ test.describe("invitation flow", () => {
     await expect(page.getByText(/you.re invited/i)).toBeVisible();
   });
 
-  test("without a ticket sign-up still shows the waitlist", async ({ page }) => {
+  test("without a ticket sign-up is open: the form, not the waitlist", async ({ page }) => {
     await page.goto("/signup", { waitUntil: "domcontentloaded" });
     await expect(page.getByText(/you.re invited/i)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+    await expect(page.getByText(/join the waitlist/i)).toHaveCount(0);
   });
 });
