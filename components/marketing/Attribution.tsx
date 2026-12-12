@@ -1,7 +1,11 @@
 import { PhoneMock } from "./PhoneMock";
 import styles from "./Attribution.module.css";
 
-/* Sample numbers are illustrative and constant (docs/landing-v2.md). */
+/* An EXAMPLE, marked as one: Loopnote is a made-up product and its numbers are
+   illustrative (docs/landing-v2.md). Only claims the product keeps: a tracked
+   link per post, clicks counted, views from YouTube. No watch time (we store
+   view counts only, CLAUDE.md YouTube rule 4) and no "Friday makes more of
+   what worked" (picks follow the founder's goals, not clicks). */
 const WEEK = [
   { clicks: 41, hook: "“$0 for 6 months”" },
   { clicks: 31, hook: "“replaced my $2k editor”" },
@@ -9,23 +13,25 @@ const WEEK = [
   { clicks: 12, hook: "“stop posting”" },
 ] as const;
 const TOP = WEEK[0].clicks;
+const TOTAL = WEEK.reduce((n, w) => n + w.clicks, 0);
 
 export function Attribution() {
   return (
     <section className={styles.section}>
       <div className={`wrap ${styles.inner}`}>
         <div className={styles.head}>
-          <p className={`eyebrow ${styles.eyebrow}`}>The only number that pays rent</p>
-          <h2 className={`display ${styles.title}`}>See which post sent people to your product.</h2>
+          <p className={`eyebrow ${styles.eyebrow}`}>Clicks, not just views</p>
+          <h2 className={`display ${styles.title}`}>See which video sent people to you.</h2>
           <p className={styles.sub}>
-            Every caption carries a tracked link. Views are vanity; clicks are the signal. Friday makes more
-            of whatever sent people your way, and quietly retires what didn&apos;t.
+            Every video gets its own link. Friday counts each tap on it, so you can see which videos bring
+            people to your product.
           </p>
-          <p className={`mono ${styles.fine}`}>Your own link page too: manfriday.app/p/yourname</p>
+          <p className={`mono ${styles.fine}`}>Plus a free page with all your videos: manfriday.app/p/yourname</p>
         </div>
 
         <div className={styles.cards}>
-          <article className={`panel ${styles.post}`}>
+          <article className={`panel ${styles.post}`} aria-label="Example post">
+            <span className={`mono ${styles.example}`}>EXAMPLE</span>
             <div className={styles.postTop}>
               <div className={styles.thumb}>
                 <PhoneMock caption="Loopnote made $0 for 6 months…" />
@@ -49,21 +55,17 @@ export function Attribution() {
                 <dt className="mono">VIEWS</dt>
                 <dd className="display">12.4K</dd>
               </div>
-              <div className={styles.metric}>
-                <dt className="mono">WATCHED</dt>
-                <dd className="display">61%</dd>
-              </div>
               <div className={`${styles.metric} ${styles.metricClicks}`}>
-                <dt className="mono">CLICKED THROUGH</dt>
+                <dt className="mono">TAPPED THE LINK</dt>
                 <dd className="display">41</dd>
               </div>
             </dl>
           </article>
 
-          <article className={`panel ${styles.week}`}>
+          <article className={`panel ${styles.week}`} aria-label="Example week">
             <div className={styles.weekHead}>
-              <span className={`mono ${styles.weekLabel}`}>THIS WEEK · BY CLICKS</span>
-              <span className={`mono ${styles.weekTotal}`}>113 TOTAL</span>
+              <span className={`mono ${styles.weekLabel}`}>THIS WEEK · TAPS PER VIDEO</span>
+              <span className={`mono ${styles.weekTotal}`}>{TOTAL} TOTAL</span>
             </div>
             <ol className={styles.bars}>
               {WEEK.map((w, i) => (
@@ -99,7 +101,7 @@ export function Attribution() {
               >
                 <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" />
               </svg>
-              The “$0 → one change” hook wins for you. Friday drafted 3 more like it for tomorrow.
+              Your “$0 for 6 months” video sent the most people this week.
             </p>
           </article>
         </div>

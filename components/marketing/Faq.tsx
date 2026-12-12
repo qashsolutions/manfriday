@@ -8,27 +8,27 @@ const [solo, studio] = TIERS;
 const QUESTIONS = [
   {
     q: "Does Friday post without me?",
-    a: "No. Friday schedules each video at a good time, and it goes out only after you tap Approve on that post. On TikTok you post it yourself, from your inbox.",
+    a: "No. Each video waits until you tap Approve. On TikTok, Friday puts the video in your inbox and you post it.",
   },
   {
-    q: "Do I have to show my face?",
-    a: "No. Videos are built from your product's own screens, with a voice over. If you'd like, add your photo in Settings and Friday opens some videos with it. No AI faces.",
+    q: "Do I have to be on camera?",
+    a: "No. Videos show your product's real screens, with a voice. You can add your own photo if you want. Friday never makes fake faces.",
   },
   {
-    q: "Where does it post?",
-    a: "TikTok and YouTube Shorts. Slideshows go to TikTok only; every other format can go to both, and posting one video to both counts once.",
+    q: "Where do the videos go?",
+    a: "TikTok and YouTube Shorts. Slideshows go to TikTok only. One video on both counts as one.",
   },
   {
     q: `What happens after ${FREE.videosTotal} free videos?`,
-    a: `Previews stay free, so you can keep swiping. To keep more videos, choose ${solo.name} (${solo.videos} a month) or ${studio.name} (${studio.videos} a month). Your card is asked for only then.`,
+    a: `You can still see every idea Friday makes. To keep more, pick ${solo.name} (${solo.videos} a month) or ${studio.name} (${studio.videos} a month). We ask for a card only then.`,
   },
   {
     q: "Which languages?",
-    a: `${LANGUAGES.length}, on every plan: English, Spanish, Portuguese, Indonesian and ten Indian languages, Hinglish included. Friday writes in your site's language; each extra language of a video you keep uses one more video.`,
+    a: `${LANGUAGES.length}, on every plan: English, Spanish, Portuguese, Indonesian and ten Indian languages, Hinglish too. A video in one more language counts as one more video.`,
   },
   {
     q: "Can I leave?",
-    a: "Any time. A monthly plan stops at the end of the month you paid for. On 3-month, yearly and Founding plans, each month you've had is charged at the monthly price and the rest comes back. You can delete your account from Settings.",
+    a: "Yes, any time. A monthly plan stops at the end of its month. On longer plans, you pay the monthly price for the months you used, and the rest comes back. You can delete your account in Settings.",
   },
 ] as const;
 
@@ -41,17 +41,17 @@ export function Faq() {
         <div className={styles.head}>
           <p className="eyebrow eyebrow--dim">Questions</p>
           <h2 id="questions-title" className={`display ${styles.title}`}>
-            Before you paste your URL.
+            Before you start.
           </h2>
           <p className={styles.sub}>
-            Anything else: <a href="mailto:admin@manfriday.app">admin@manfriday.app</a>
+            Something else? Write to <a href="mailto:admin@manfriday.app">admin@manfriday.app</a>
           </p>
         </div>
         <div className={styles.cols}>
           {[QUESTIONS.slice(0, HALF), QUESTIONS.slice(HALF)].map((col, c) => (
             <div key={c} className={styles.col}>
-              {col.map((x, i) => (
-                <details key={x.q} className={styles.item} open={(c === 0 && i === 0) || undefined}>
+              {col.map((x) => (
+                <details key={x.q} className={styles.item}>
                   <summary className={styles.q}>
                     {x.q}
                     <span className={styles.sign} aria-hidden="true" />

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { noteError } from "@/lib/report-context";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { FOUNDING, POLICY, TIERS, TOPUP } from "@/lib/site";
+import { FOUNDING, LEAVE_EARLY, POLICY, TIERS, TOPUP } from "@/lib/site";
 import { parseBillingError } from "@/lib/billing-copy";
 import { useBilling } from "./useBilling";
 import { PlanMoves } from "./PlanMoves";
@@ -176,7 +176,7 @@ export function BillingSection() {
               </tbody>
             </table>
             <p className={styles.planFine}>
-              {FOUNDING.label}: first {FOUNDING.cap} customers · pay for 2 years, the 3rd is free · leave early and the unused part comes back
+              {FOUNDING.label}: first {FOUNDING.cap} customers · pay for 2 years, the 3rd is free · {LEAVE_EARLY}
               {spots ? ` · ${spots.left === 0 ? "all spots taken" : `${spots.left} of ${spots.cap} spots left`}` : ""}
             </p>
           </div>

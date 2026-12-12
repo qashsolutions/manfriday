@@ -138,3 +138,32 @@
     transition: none;
   }
 }
+
+@media (max-width: 560px) {
+  .section {
+    padding: 36px 0;
+  }
+  .q {
+    padding: 14px 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .q {
+    padding: 13px 0;
+  }
+  .head {
+    margin-bottom: 4px;
+  }
+}
+
+/* Phone headlines: one size across the page, two lines where it can. */
+@media (max-width: 420px) {
+  .title {
+    font-size: 27px;
+  }
+  .section {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+}

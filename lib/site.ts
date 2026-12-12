@@ -72,6 +72,11 @@ export const TOPUP = { videos: 10, price: 5 } as const;
  *  Leaving early follows convex/leave.ts. */
 export const FOUNDING = { cap: 100, label: "Founding 100", months: 36 } as const;
 
+/** Leaving a 3-month, yearly or Founding plan early (convex/leave.ts): every
+ *  month had is charged at the monthly price, the rest is refunded. Not "the
+ *  unused part": a year left after one month returns less than eleven twelfths. */
+export const LEAVE_EARLY = "leave early and pay only for the months you used, at the monthly price";
+
 /** The tiers that carry a founding plan, in TIERS order. */
 export const FOUNDING_TIERS = TIERS.filter((t): t is Tier & { threeYear: number } => t.threeYear !== null);
 

@@ -86,3 +86,39 @@
     line-height: 1.45;
   }
 }
+
+@media (max-width: 560px) {
+  .section {
+    padding: 36px 0;
+  }
+  .head {
+    margin-bottom: 18px;
+  }
+}
+
+/* Phone: the headlines alone; the questions below give the detail. */
+@media (max-width: 560px) {
+  .tileLine {
+    display: none;
+  }
+  .tile {
+    padding: 14px 14px 16px;
+  }
+}
+
+/* Phone headlines: one size across the page, two lines where it can. */
+@media (max-width: 420px) {
+  .title {
+    font-size: 27px;
+  }
+  .section {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .head > :global(.eyebrow) {
+    display: none;
+  }
+}

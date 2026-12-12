@@ -119,3 +119,43 @@
     margin-bottom: 20px;
   }
 }
+
+@media (max-width: 560px) {
+  .section {
+    padding: 36px 0;
+  }
+  .foundingLeave {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .founding {
+    gap: 10px;
+  }
+  .foundingCta {
+    padding: 0;
+    border: 0;
+    min-height: 0;
+    background: none;
+    color: var(--accent-soft);
+    font-size: 14.5px;
+  }
+}
+
+/* Phone headlines: one size across the page, two lines where it can. */
+@media (max-width: 420px) {
+  .title {
+    font-size: 27px;
+  }
+  .section {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .head > :global(.eyebrow) {
+    display: none;
+  }
+}

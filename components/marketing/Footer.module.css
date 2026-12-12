@@ -77,3 +77,20 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Phone: the brand on one row, then the three link lists side by side. */
+@media (max-width: 560px) {
+  .inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 12px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .col {
+    gap: 9px;
+    font-size: 13.5px;
+  }
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FOUNDING, FOUNDING_TIERS, POLICY, TOPUP } from "@/lib/site";
+import { FOUNDING, FOUNDING_TIERS, LEAVE_EARLY, POLICY, TOPUP } from "@/lib/site";
 import { foundingView, money } from "@/lib/pricing";
 import { FoundingSpots } from "./FoundingSpots";
 import { PlanCards } from "./PlanCards";
@@ -37,8 +37,10 @@ export function HomePricing() {
                     {t.name} <strong>{money(t.threeYear)}</strong>
                   </span>
                 ))}
-                , paid once{twoForThree ? ": the third year is free" : ""}. Leave early and the unused part
-                comes back.
+                , paid once.{twoForThree ? " The third year is free." : ""}{" "}
+                <span className={styles.foundingLeave}>
+                  {LEAVE_EARLY[0].toUpperCase() + LEAVE_EARLY.slice(1)}.
+                </span>
               </p>
             </div>
             <Link href="/pricing#founding" className={`btn btn--ghost ${styles.foundingCta}`}>
@@ -48,7 +50,7 @@ export function HomePricing() {
         )}
 
         <p className={`mono ${styles.fine}`}>
-          Every plan has every feature · top up {TOPUP.videos} videos for ${TOPUP.price} · pause up to{" "}
+          Every plan has every feature · add {TOPUP.videos} videos for ${TOPUP.price} · pause up to{" "}
           {POLICY.pauseMaxDays} days · <Link href="/pricing">compare plans →</Link>
         </p>
       </div>

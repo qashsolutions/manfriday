@@ -7,7 +7,7 @@ import styles from "./Trust.module.css";
 const TILES = [
   {
     title: "Nothing posts without you",
-    line: "Friday schedules. Each post waits for your Approve. No bulk posting, ever.",
+    line: "Each video waits until you tap Approve. There is no “post all” button.",
     icon: (
       <>
         <path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z" />
@@ -16,8 +16,8 @@ const TILES = [
     ),
   },
   {
-    title: "TikTok lands in your inbox",
-    line: "Friday sends the video to your TikTok inbox. Copy the caption, and post it from the app.",
+    title: "TikTok goes to your inbox",
+    line: "Friday sends the video to your TikTok inbox. You copy the caption and post it.",
     icon: (
       <>
         <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -26,8 +26,8 @@ const TILES = [
     ),
   },
   {
-    title: "No AI faces",
-    line: "Videos use your product's real screens, and your own photo only if you add one.",
+    title: "No fake faces",
+    line: "Videos show your product's real screens. Add your own photo only if you want to.",
     icon: (
       <>
         <circle cx="12" cy="8" r="4" />
@@ -36,8 +36,8 @@ const TILES = [
     ),
   },
   {
-    title: "Leave whenever you like",
-    line: "Disconnect any account, or delete everything from Settings in one step.",
+    title: "Leave any time",
+    line: "Unlink an account, or delete everything in Settings with one step.",
     icon: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   },
 ] as const;
@@ -47,8 +47,8 @@ export function Trust() {
     <section className={styles.section}>
       <div className="wrap">
         <div className={styles.head}>
-          <p className="eyebrow eyebrow--dim">You stay in control</p>
-          <h2 className={`display ${styles.title}`}>Your accounts. Your call. Every time.</h2>
+          <p className="eyebrow eyebrow--dim">You stay in charge</p>
+          <h2 className={`display ${styles.title}`}>Your accounts. Your call.</h2>
         </div>
         <ul className={styles.grid}>
           {TILES.map((t) => (

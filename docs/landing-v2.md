@@ -1,6 +1,6 @@
 # Landing v2 — spec
 
-> **Superseded on the home page by Home v3 (11 Dec 2026):** see `design/HomeV3.dc.html` and the Landing v2 note in CLAUDE.md. Kept for its reasoning.
+> **Superseded on the home page by Home v3 (11 Dec 2026):** see `design/HomeV3.dc.html` and the Landing v2 note in CLAUDE.md. Kept for its reasoning. The "live Picks demo" below is now real: the hero plays Friday's actual pick for Man Friday beside the TikTok post it was modelled on, and three more real pairs follow (`components/marketing/pickPairs.ts`, scratchpad 11 Dec 2026).
 
 Design approved 10 Sep 2026 (artboards: design canvas → page "Landing v2 + home": `LandingV2.dc.html`, `LandingV2Mobile.dc.html`). This document is the build contract for `app/(marketing)/page.tsx` and `components/marketing/*`.
 

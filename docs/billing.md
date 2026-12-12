@@ -19,7 +19,7 @@ Rules the code enforces:
 - **Plan state is written only by webhooks.** Checkout and the portal are Stripe-hosted; the app never sees a card.
 - **A keep costs one video** (and each "also in" variant). At zero the keep opens a choice; skipping and browsing stay free. A render or variant that fails for good gives the video back — unless its month has already reset.
 - **Monthly allowances reset on the plan's start day**, no rollover. Top-up videos are used after the monthly ones and keep while the plan is active. Top-ups need a paid plan.
-- **Founding 200:** one-time price, three years from purchase, number assigned on payment. Checkout refuses when 200 are taken; two buyers racing for the last spot are both honoured.
+- **Founding 100:** one-time price, three years from purchase, number assigned on payment. Checkout refuses when 100 are taken; two buyers racing for the last spot are both honoured.
 - **Pause:** paid plans, 1–3 days, once every 30 days. Subscriptions: the next charge moves out by the paused days (`trial_end`, no proration). Founding: access end moves out. Scheduled posts are held and go out when the pause ends; "Resume now" releases them.
 - **Account deletion cancels the subscription at Stripe immediately.**
 

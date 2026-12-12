@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { SignUp, Waitlist } from "@clerk/nextjs";
 import { RememberUrl } from "@/components/marketing/RememberUrl";
 import { FoundingSpots } from "@/components/marketing/FoundingSpots";
-import { TIERS, FREE, FOUNDING, foundingLine } from "@/lib/site";
+import { TIERS, FREE, FOUNDING, LEAVE_EARLY, foundingLine } from "@/lib/site";
 import styles from "../auth.module.css";
 
 export const metadata: Metadata = {
@@ -99,7 +99,7 @@ export default async function SignupPage({
           </div>
           <p className={styles.cardFine}>
             No card until you subscribe. The 3-year {FOUNDING.label} plan is paid today, for the
-            first {FOUNDING.cap} customers; leave early and the unused part comes back.
+            first {FOUNDING.cap} customers; {LEAVE_EARLY}.
           </p>
         </div>
         <p className={`mono ${styles.security}`}>

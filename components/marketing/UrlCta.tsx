@@ -31,6 +31,10 @@ export function UrlCta({ compact = false, align = "center" }: { compact?: boolea
       setError("That doesn't look like a URL yet.");
       return;
     }
+    if (url.username || url.password) {
+      setError("Leave out the user name and password.");
+      return;
+    }
     setError(null);
     router.push(`/signup?url=${encodeURIComponent(url.toString())}`);
   };
@@ -51,6 +55,7 @@ export function UrlCta({ compact = false, align = "center" }: { compact?: boolea
           type="url"
           inputMode="url"
           autoComplete="url"
+          maxLength={2048}
           placeholder="https://yourproduct.com"
           aria-label="Your product's URL"
           aria-invalid={error ? true : undefined}
@@ -65,7 +70,7 @@ export function UrlCta({ compact = false, align = "center" }: { compact?: boolea
         </button>
       </div>
       <p className={`mono ${styles.fine}`} role={error ? "alert" : undefined}>
-        {error ?? `${FREE.videosTotal} videos free · no card · your brand brief in about 30 seconds`}
+        {error ?? `${FREE.videosTotal} free videos · no card needed`}
       </p>
     </form>
   );

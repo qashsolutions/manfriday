@@ -1,5 +1,6 @@
 import { LANGUAGES } from "@/lib/site";
-import { PhoneMock } from "./PhoneMock";
+import { HeroVideo } from "./HeroVideo";
+import { HERO_PICK } from "./pickPairs";
 import { UrlCta } from "./UrlCta";
 import styles from "./Hero.module.css";
 
@@ -11,35 +12,39 @@ function Tick() {
   );
 }
 
-/* Home v3 (design/HomeV3.dc.html, signed off 11 Dec 2026): what it is and the
-   URL box on the left, the product working on the right. Loopnote and its
-   numbers are illustrative, as on the rest of the page. */
+/* What the video says, for screen readers (the words are also burned in). */
+const TRANSCRIPT =
+  "Shipped the product but posted nothing? Do this first. Copy your product URL. Paste it in. It reads your site and writes a brand brief, and you approve that once. Then the concepts come in, each one sitting beside the trending video it copies. Swipe left to skip, right to keep. Thirty seconds. Man Friday posts it to TikTok and YouTube Shorts.";
+
+/* Home v3, rewritten 11 Dec 2026 to the user's standard (simple words, the
+   product shown, nothing invented): the right side is a real pick Friday made
+   for Man Friday, beside the real post it was modeled on. */
 export function Hero() {
+  const { ref, pick } = HERO_PICK;
   return (
     <section className={styles.hero}>
       <div className={styles.glow} aria-hidden="true" />
       <div className={`wrap ${styles.inner}`}>
         <div className={styles.copy}>
-          <p className="eyebrow">Short videos for solo builders</p>
+          <p className="eyebrow">Short videos for your product</p>
           <h1 className={`display ${styles.title}`}>
             You build.
             <br />
             Friday posts.
           </h1>
           <p className={styles.sub}>
-            Paste your product&apos;s URL. Friday turns it into short videos modeled on what&apos;s
-            already working in your niche, posts them to TikTok and YouTube Shorts, and shows you which
-            ones sent people to your product.
+            Paste your link. Friday makes short videos about your product. You keep the ones you like, and
+            Friday posts them to TikTok and YouTube&nbsp;Shorts.
           </p>
           <UrlCta align="start" />
           <ul className={styles.facts}>
             <li>
               <Tick />
-              You approve every post
+              Nothing posts without your OK
             </li>
             <li>
               <Tick />
-              TikTok + YouTube Shorts
+              No camera needed
             </li>
             <li>
               <Tick />
@@ -49,42 +54,38 @@ export function Hero() {
         </div>
 
         <div className={styles.stage}>
-          <p className={`mono ${styles.live}`}>
-            <span className={styles.liveDot} aria-hidden="true" />
-            LIVE PICKS · MADE FOR LOOPNOTE
-          </p>
-
-          <div className={styles.trend}>
-            <p className={`mono ${styles.label}`}>MODELED ON · 2.9M VIEWS</p>
-            <PhoneMock
-              kind="trend"
-              handle="@somebody · slideshow"
-              slides={5}
-              caption="my side project made $0 for a year. then one change"
-              meta="5 SLIDES · 2.9M VIEWS"
-              label="A trending slideshow with 2.9 million views: “my side project made $0 for a year. then one change”"
-            />
-            <p className={`mono ${styles.same}`}>
-              <span>
-                SAME FORMAT,
-                <br />
-                YOUR PRODUCT
-              </span>
-              <svg width="26" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M2 7h22" />
-                <path d="m19 2 5 5-5 5" />
-              </svg>
+          <div className={styles.them}>
+            <p className={`mono ${styles.themLabel}`}>IT WORKED FOR THEM</p>
+            <p className={`display ${styles.views}`}>
+              {ref.views} <span>views</span>
             </p>
+            <blockquote className={styles.quote}>“{ref.hook}”</blockquote>
+            <a className={styles.watch} href={ref.url} target="_blank" rel="noopener noreferrer nofollow">
+              {ref.handle} on TikTok
+              <span aria-hidden="true"> ↗</span>
+              <span className="sr-only"> (opens TikTok)</span>
+            </a>
           </div>
 
+          <p className={`mono ${styles.same}`} aria-hidden="true">
+            <span>
+              SAME IDEA,
+              <br />
+              YOUR PRODUCT
+            </span>
+            <svg width="26" height="14" viewBox="0 0 28 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 7h22" />
+              <path d="m19 2 5 5-5 5" />
+            </svg>
+          </p>
+
           <div className={styles.pick}>
-            <p className={`mono ${styles.label} ${styles.labelAccent}`}>FRIDAY&apos;S PICK · READY TO POST</p>
-            <PhoneMock
-              handle="@loopnote · slide 1 of 6"
-              slides={6}
-              caption="Loopnote made $0 for 6 months. Then I changed one thing."
-              meta="SLIDESHOW · YOUR SITE'S OWN SCREENS · VOICED"
-              label="Friday's pick for Loopnote: the app's own screen with the caption “Loopnote made $0 for 6 months. Then I changed one thing.”"
+            <p className={`mono ${styles.pickLabel}`}>FRIDAY&apos;S PICK FOR MAN FRIDAY</p>
+            <HeroVideo
+              src="/home/friday-pick.mp4"
+              poster="/home/friday-pick.jpg"
+              label={`Friday's pick for Man Friday: “${pick.hook}”`}
+              transcript={TRANSCRIPT}
             />
             <div className={styles.swipe} aria-hidden="true">
               <span className={styles.skip}>
@@ -92,7 +93,7 @@ export function Hero() {
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </span>
-              <span className="mono">3 OF 10</span>
+              <span className="mono">SKIP · KEEP</span>
               <span className={styles.keep}>
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.3 5 6.6 5c2 0 3.6 1.1 5.4 3 1.8-1.9 3.4-3 5.4-3 3.3 0 5.5 3.3 4.1 6.7C19.5 16.4 12 21 12 21z" />
@@ -101,11 +102,13 @@ export function Hero() {
             </div>
           </div>
 
-          <div className={styles.clicks}>
-            <p className="mono">CLICKED TO LOOPNOTE</p>
-            <p className="display">41</p>
-            <p>from yesterday&apos;s post</p>
-          </div>
+          <p className={styles.real}>
+            <span className={`mono ${styles.realTag}`}>
+              <span className={styles.realDot} aria-hidden="true" />
+              REAL, NOT A MOCK-UP
+            </span>
+            Friday made this video for Man Friday, our own product, from this website.
+          </p>
         </div>
       </div>
     </section>

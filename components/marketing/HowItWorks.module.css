@@ -105,7 +105,7 @@
   text-overflow: ellipsis;
 }
 
-.briefRow > .mono:first-child {
+.briefRow > span:first-child {
   font-size: 10px;
   color: var(--faint);
   width: 72px;
@@ -150,6 +150,23 @@
   top: 7px;
   width: 82px;
   transform: rotate(5deg);
+}
+
+.miniBack img,
+.miniFront img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #2e2c3a;
+  background: #0c0b10;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.miniFront img {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 26px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .swipeHints {
@@ -226,5 +243,56 @@
     flex: none;
     width: min(300px, 80vw);
     scroll-snap-align: start;
+  }
+}
+
+/* The one-liner gets two lines instead of being cut mid-word. */
+.briefWrap {
+  align-items: flex-start;
+}
+.briefWrap > span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .section {
+    padding: 36px 0;
+  }
+  .card {
+    padding: 16px;
+    gap: 8px;
+  }
+  .visual {
+    height: 158px;
+    padding: 14px;
+    gap: 8px;
+  }
+  .cardTitle {
+    font-size: 18px;
+  }
+  .cardBody {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .visual {
+    height: 176px;
+  }
+}
+
+/* Phone headlines: one size across the page, two lines where it can. */
+@media (max-width: 420px) {
+  .title {
+    font-size: 27px;
+  }
+  .section {
+    padding-top: 32px;
+    padding-bottom: 32px;
   }
 }

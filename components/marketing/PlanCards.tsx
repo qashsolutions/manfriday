@@ -30,12 +30,13 @@ function valueLine(t: Tier): string {
 }
 
 /** `compact` (the home page) drops the dots and the top-up line on narrow
- *  screens, where three full cards stacked would be a page of their own. */
+ *  screens, where three full cards stacked would be a page of their own; on a
+ *  phone the cards become rows and the switch fits one line. */
 export function PlanCards({ compact = false }: { compact?: boolean }) {
   const [term, setTerm] = useState<Term>("monthly");
   return (
     <>
-      <div className={styles.toggleWrap}>
+      <div className={styles.toggleWrap} data-compact={compact || undefined}>
         <div className={styles.toggle} role="radiogroup" aria-label="How you pay">
           {TERMS.map((x) => {
             const save = savingLabel(x.key);

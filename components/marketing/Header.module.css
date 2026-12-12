@@ -84,3 +84,42 @@
     font-size: 14px;
   }
 }
+
+/* The smallest phones (320–374px): the same row, a size smaller, so nothing
+   pushes the page sideways. */
+@media (max-width: 374px) {
+  .header .inner {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .brand {
+    gap: 6px;
+    --wordmark: 13px;
+  }
+  .nav {
+    gap: 9px;
+  }
+  .link {
+    font-size: 13px;
+  }
+  .cta {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 340px) {
+  .header .inner {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .brand {
+    --wordmark: 12px;
+  }
+  .nav {
+    gap: 8px;
+  }
+  .cta {
+    padding: 7px 11px;
+  }
+}

@@ -7,6 +7,7 @@ import {
   POLICY,
   FOUNDING,
   FOUNDING_TIERS,
+  LEAVE_EARLY,
   SHARED_FEATURES,
   LANGUAGES,
   VIDEO_RULES,
@@ -76,7 +77,7 @@ export default function PricingPage() {
                 : `Lock in founding pricing for ${FOUNDING.months} months. No renewals, no price rises.`}
             </p>
             <p className={`mono ${styles.foundingFine}`}>
-              Paid today · leave early and the unused part comes back · first {FOUNDING.cap} customers
+              Paid today · {LEAVE_EARLY} · first {FOUNDING.cap} customers
             </p>
           </div>
 

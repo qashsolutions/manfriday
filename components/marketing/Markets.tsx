@@ -5,9 +5,9 @@ import styles from "./Markets.module.css";
 /* What you get: the three formats (D2, D1 for where each posts) and the same
    pick in three markets. Copy grounded in docs/language-ux.md §6. */
 const FORMATS = [
-  { name: "SLIDESHOW", line: "Narrated slides over your product's screens", where: "TikTok" },
-  { name: "HOOK VIDEO", line: "A strong first line, then your product in use", where: "TikTok + Shorts" },
-  { name: "PRESENTER", line: "Opens on your own photo, in the voice you choose", where: "TikTok + Shorts" },
+  { name: "SLIDESHOW", line: "Slides from your site, with a voice", where: "TikTok" },
+  { name: "HOOK VIDEO", line: "A strong first line, then your product", where: "TikTok + Shorts" },
+  { name: "WITH YOUR PHOTO", line: "Starts with your photo, then your product", where: "TikTok + Shorts" },
 ] as const;
 
 const CARDS = [
@@ -21,11 +21,11 @@ export function Markets() {
     <section className={styles.section}>
       <div className={`wrap ${styles.inner}`}>
         <div className={styles.head}>
-          <p className="eyebrow">Any format · any language · every plan</p>
-          <h2 className={`display ${styles.title}`}>One pick. Every market you sell to.</h2>
+          <p className="eyebrow">{LANGUAGES.length} languages · every plan</p>
+          <h2 className={`display ${styles.title}`}>Talk to buyers in their own language.</h2>
           <p className={styles.sub}>
-            Friday writes in your site&apos;s language. Keep a pick, and one tap makes it for your other
-            markets too: rewritten and voiced, not translated word for word.
+            Friday writes in your site&apos;s language. Keep a video, and one tap makes it in another language
+            too.
           </p>
           <ul className={styles.formats}>
             {FORMATS.map((f) => (
@@ -39,7 +39,8 @@ export function Markets() {
           </ul>
         </div>
 
-        <div className={styles.show}>
+        <div className={styles.show} aria-label="Example: one video idea in three languages">
+          <p className={`mono ${styles.example}`}>EXAMPLE · ONE IDEA, THREE LANGUAGES</p>
           <div className={styles.cards}>
             {CARDS.map((c, i) => (
               <div key={c.chip} className={styles.col}>

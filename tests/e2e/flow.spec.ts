@@ -35,7 +35,7 @@ test.describe("keep, schedule, approve", () => {
     await expect(page.getByText(/E2E fixture concept/)).toHaveCount(1);
 
     // Every pick carries the proof that it is modelled on something real, and a way to see why.
-    await expect(page.getByRole("button", { name: /(TREND · .* VIEWS|PROVEN SHAPE).*WHY\?/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /(views on the original|A proven shape).*Why it works/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /skip/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Keep/ })).toBeVisible();
   });

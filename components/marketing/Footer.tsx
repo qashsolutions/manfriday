@@ -48,7 +48,7 @@ export function Footer() {
                 {l.label}
               </Link>
             ))}
-            {c.title === "Company" && <a href="mailto:admin@manfriday.app">admin@manfriday.app</a>}
+            {c.title === "Company" && <a href="mailto:admin@manfriday.app">Email us</a>}
           </nav>
         ))}
       </div>

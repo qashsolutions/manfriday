@@ -48,3 +48,15 @@
     font-size: 16px;
   }
 }
+
+@media (max-width: 560px) {
+  .section {
+    padding: 44px 0 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .section {
+    padding: 40px 0 36px;
+  }
+}

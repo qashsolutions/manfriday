@@ -660,7 +660,24 @@
   }
 }
 
-@media (max-width: 560px) {
+/* Home page on a tablet: the three plans side by side, not a tall stack. */
+@media (min-width: 700px) and (max-width: 980px) {
+  .grid[data-compact] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: none;
+    gap: 12px;
+  }
+  .grid[data-compact] .price {
+    font-size: 34px;
+  }
+  .grid[data-compact] .billed,
+  .grid[data-compact] .meterNote {
+    display: none;
+  }
+}
+
+/* Home page below 700px: each plan is one row. */
+@media (max-width: 699px) {
   .grid[data-compact] {
     gap: 10px;
   }
@@ -704,6 +721,26 @@
     left: 18px;
     font-size: 9.5px;
     padding: 3px 10px;
+  }
+  /* Home page on a phone: name, videos and price per row; the full story is
+     one tap away on /pricing. */
+  .grid[data-compact] .value,
+  .grid[data-compact] .perVideo {
+    display: none;
+  }
+  .grid[data-compact] .meter {
+    grid-column: 1;
+    margin-top: 2px;
+  }
+  .toggleWrap[data-compact] {
+    margin-bottom: 18px;
+  }
+  .toggleWrap[data-compact] .save {
+    display: none;
+  }
+  .toggleWrap[data-compact] .toggleBtn {
+    font-size: 13.5px;
+    padding: 9px 13px;
   }
 }
 
