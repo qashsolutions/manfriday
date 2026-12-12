@@ -19,6 +19,10 @@
   {
    "id": "page-5",
    "name": "Home page v3 (11 Dec)"
+  },
+  {
+   "id": "page-6",
+   "name": "Idea start (12 Dec)"
   }
  ],
  "artboards": [
@@ -247,6 +251,96 @@
    "h": 5654,
    "title": "Home v3 · phone (as built)",
    "page": "page-5"
+  },
+  {
+   "file": "IdeaHomeLink.dc.html",
+   "page": "page-6",
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 680,
+   "title": "1 · Home page: “No website yet? Test your idea →” (phone)"
+  },
+  {
+   "file": "IdeaForkPhone.dc.html",
+   "page": "page-6",
+   "x": 510,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · The fork: I have an idea / I know a problem (phone)"
+  },
+  {
+   "file": "IdeaQuestionPhone.dc.html",
+   "page": "page-6",
+   "x": 1020,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · One question per screen (3 of 4, phone)"
+  },
+  {
+   "file": "IdeaPitchesPhone.dc.html",
+   "page": "page-6",
+   "x": 1530,
+   "y": 0,
+   "w": 390,
+   "h": 1010,
+   "title": "4 · Three ways to pitch it: tick, edit, make videos (phone)"
+  },
+  {
+   "file": "IdeaPicksPhone.dc.html",
+   "page": "page-6",
+   "x": 2040,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Picks: the pitch chip on the card (phone)"
+  },
+  {
+   "file": "IdeaPagePhone.dc.html",
+   "page": "page-6",
+   "x": 2550,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · The idea page a viewer sees: Join the list (public, phone)"
+  },
+  {
+   "file": "IdeaTodayPhone.dc.html",
+   "page": "page-6",
+   "x": 3060,
+   "y": 0,
+   "w": 390,
+   "h": 840,
+   "title": "7 · Today: is your idea working? A leader named (phone)"
+  },
+  {
+   "file": "IdeaForkDesktop.dc.html",
+   "page": "page-6",
+   "x": 0,
+   "y": 1180,
+   "w": 1440,
+   "h": 740,
+   "title": "Desktop · first day with the “No website yet?” section"
+  },
+  {
+   "file": "IdeaPitchesDesktop.dc.html",
+   "page": "page-6",
+   "x": 1560,
+   "y": 1180,
+   "w": 1440,
+   "h": 760,
+   "title": "Desktop · I know a problem → three ideas, one unticked"
+  },
+  {
+   "file": "IdeaTodayDesktop.dc.html",
+   "page": "page-6",
+   "x": 3120,
+   "y": 1180,
+   "w": 1440,
+   "h": 560,
+   "title": "Desktop · Today early on: too early to name a winner; a TikTok-only idea"
   }
  ],
  "annotations": [
@@ -304,10 +398,18 @@
    "w": 720,
    "page": "page-5",
    "text": "HOME PAGE v3 — signed off 11 Dec 2026 (user), built the same day, then reworked the same evening to the user's standard: user first, headline-led, visual, grade-5 English, flagship polish. Both artboards are now captures of the built page (dark mode), so they can't drift from the code; the signed-off mock-ups are in git at 878e75a.\nWhat changed from the mock-up:\n1 Hero: a real video. Friday's actual pick for Man Friday (our own product), rendered by the worker from this website, plays in the phone: 'Shipped the product but posted nothing? Do this FIRST'. Beside it, the real TikTok post it was modelled on ('Got a business idea?? Do this FIRST', @lissalumutenga, 2.8M views), credited by handle with a plain link. No embeds and no frames of anyone else's video. Pause and sound buttons; still under reduced motion.\n2 'You ship. Nobody hears about it.' now heads How it works (the separate problem section is gone): Man Friday's real brief, real pick frames, the approve queue.\n3 New 'It starts with a video that worked.': four real pairs (post → Friday's real pick for Man Friday). 12 Dec: a YouTube pair leads it, 'The hardest part about making an indie game isn't the art' (Hollow Beak Games, 43K views, 13x the channel's usual; found with vidIQ, added to the trend library) → 'The hardest part of marketing a solo SaaS isn't the video', picked by Friday's own matcher in a normal batch. Then three TikTok pairs, one in Spanish with an English line. YouTube channels are named as YouTube shows them (no @handle). The subtitle no longer says 'millions of views'; view counts are dated September (TikTok) or December (YouTube).\n4 Clicks: the Loopnote sample is marked EXAMPLE; 'watched %' and 'makes more of what sent people / retires what didn't' were removed (not true of the product); the week total is computed.\n5 Languages, 6 trust, 7 plans, 8 questions, 9 closing box: shorter, plainer words. Leaving early now says what the code does: pay for the months used, at the monthly price (lib/site LEAVE_EARLY).\nLogo (12 Dec, TikTok review): the header, footer, app bar, share card and link-page badge show the app icon tile itself (public/brand/app-icon.png, from the TikTok app icon file), the same picture as the favicon. Never a bare bolt.\nPhone: 5,654px (was 7,304 at first build). No sideways scroll from 320 to 2560. Tests: tests/e2e/home.spec.ts."
+  },
+  {
+   "id": "idea-start-brief",
+   "x": 0,
+   "y": -720,
+   "w": 900,
+   "page": "page-6",
+   "text": "IDEA START — for people with no website yet (plan approved 12 Dec 2026; this page is the design gate: nothing is built until the user signs off).\nWho: builders with only an idea, or only a problem they know well, who want to see if it has wheels before they build.\nFlow: home link → sign up → fork (idea / problem) → 3–4 short questions (plain code, one per screen) → ONE Claude call writes 2–3 pitches (idea) or 2–3 product ideas (problem) → tick / edit → ten picks shared across the ticked pitches → each video links to the idea page (manfriday.app/p/<handle>) with Join the list → Today shows taps and sign-ups per pitch.\nNot an agent: the questions are code; the one Claude call is call site 1 (the brief), fed from answers instead of a website; slot-fill stays call site 2.\nHonest videos: the product does not exist yet, so videos say the maker is building it and invite people to join the list; never that it is ready, has users or results. No facts → no numbers. Tool-demo, before/after and proof styles are left out (119 of 210 curated templates remain). No screenshots → Friday's gradients; no generated images.\nVerdict (user, 12 Dec): a pitch below IDEA_MIN_VIEWS says “Too early to tell”; a leader is named only when two or more pitches are past it; a TikTok-only pitch says Friday can't see TikTok views yet.\nTO SIGN OFF: (a) IDEA_MIN_VIEWS = 1,000; (b) the question words on artboard 3's notes; (c) “Pitch” for the idea start and “Idea” for the problem start; (d) the idea page leads with Join the list, videos below; (e) BEING BUILT tag on the page.\nTalkBill, Polite Nudge and every number here are made-up examples for the design only."
   }
  ],
  "launch": {
   "view": "canvas",
-  "page": "page-5"
+  "page": "page-6"
  }
 }
