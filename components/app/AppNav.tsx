@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Bolt, Wordmark } from "@/components/ui/Logo";
+import { AppIcon, Wordmark } from "@/components/ui/Logo";
 import { PlanMeter } from "./PlanMeter";
 import styles from "./AppNav.module.css";
 
@@ -37,7 +37,7 @@ export function AppNav() {
   return (
     <header className={styles.bar}>
       <Link href="/" aria-label="Man Friday home" className={styles.brand}>
-        <Bolt size={18} />
+        <AppIcon size={26} />
         <span className={styles.wordmark}>
           <Wordmark size={15} />
         </span>

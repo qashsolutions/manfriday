@@ -323,7 +323,7 @@ test.describe("home page · the URL box under attack", () => {
 
 test.describe("home page · hard conditions", () => {
   test("no width from 320 to 2560 scrolls sideways", async ({ page }) => {
-    for (const width of [320, 360, 390, 430, 600, 768, 820, 1024, 1280, 1440, 1920, 2560]) {
+    for (const width of [320, 360, 375, 380, 390, 414, 430, 600, 768, 820, 1024, 1280, 1440, 1920, 2560]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/", { waitUntil: "load" });
       const { scrollW, clientW } = await page.evaluate(() => ({

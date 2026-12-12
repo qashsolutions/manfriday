@@ -76,6 +76,12 @@
     gap: 8px;
     --wordmark: 15px;
   }
+  /* The app icon tile (the same picture as the TikTok app icon and the
+     favicon), a size smaller so the row still fits. */
+  .brand img {
+    width: 24px;
+    height: 24px;
+  }
   .link {
     font-size: 14px;
   }
@@ -85,9 +91,9 @@
   }
 }
 
-/* The smallest phones (320–374px): the same row, a size smaller, so nothing
-   pushes the page sideways. */
-@media (max-width: 374px) {
+/* Small phones (320–389px, iPhone SE/mini at 375 included): the same row, a
+   size smaller, so nothing pushes the page sideways. */
+@media (max-width: 389px) {
   .header .inner {
     padding-left: 14px;
     padding-right: 14px;
@@ -95,6 +101,10 @@
   .brand {
     gap: 6px;
     --wordmark: 13px;
+  }
+  .brand img {
+    width: 22px;
+    height: 22px;
   }
   .nav {
     gap: 9px;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Show } from "@clerk/nextjs";
-import { Bolt, Wordmark } from "@/components/ui/Logo";
+import { AppIcon, Wordmark } from "@/components/ui/Logo";
 import { ModeToggle } from "@/components/ui/ModeToggle";
 import styles from "./Header.module.css";
 
@@ -9,7 +9,7 @@ export function Header() {
     <header className={styles.header}>
       <div className={`wrap ${styles.inner}`}>
         <Link href="/" className={styles.brand} aria-label="Man Friday home">
-          <Bolt />
+          <AppIcon size={30} />
           <Wordmark />
         </Link>
         <nav className={styles.nav} aria-label="Main">

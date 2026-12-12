@@ -153,9 +153,9 @@ export default async function LinkPage({ params, searchParams }: Params) {
 
       <footer className={styles.foot}>
         <a href="/?ref=linkpage">
-          <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor" />
-          </svg>
+          {/* The Man Friday app icon, the same picture as the favicon and the TikTok app icon. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/app-icon.png" width={16} height={16} alt="" aria-hidden="true" style={{ borderRadius: 4 }} />
           Made with Man Friday
         </a>
       </footer>

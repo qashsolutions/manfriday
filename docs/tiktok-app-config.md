@@ -15,7 +15,7 @@ values below. The Sandbox has no such rule (Apply changes works) and is already 
 
 | Field | Value |
 |---|---|
-| App icon | `design/manfriday-icon-1024.png` — the SAME artwork as the site favicon (`app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`, generated from this file). TikTok rejected the 4 Oct update because the site served no favicon; they check the app icon against the website and browser tab. Never let these drift. |
+| App icon | `design/manfriday-icon-1024.png` — the SAME artwork as the site favicon (`app/favicon.ico`, `app/icon.png`, `app/apple-icon.png`, generated from this file). TikTok rejected the update (17 Sep) because the site served no favicon; they check the app icon against the website and browser tab. Since 12 Dec 2026 the site's logo is that same tile too, `public/brand/app-icon.png` (128px, from the same file) via `AppIcon` in components/ui/Logo.tsx: header, footer, app bar, the share card (/api/og) and the link-page badge. Never a bare bolt as the logo. Never let these drift. |
 | App name | Man Friday |
 | Category | Business |
 | Description | Man Friday turns your product's website into short videos you schedule and post to TikTok. You build. Friday posts. |

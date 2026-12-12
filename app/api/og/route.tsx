@@ -22,9 +22,9 @@ export function GET(request: Request) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <svg width="30" height="30" viewBox="0 0 24 24">
-            <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#FF4D6D" />
-          </svg>
+          {/* The app icon itself (the TikTok app icon and favicon artwork), not a bare bolt. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={new URL("/brand/app-icon.png", request.url).toString()} width={44} height={44} alt="" style={{ borderRadius: 10 }} />
           <span style={{ fontSize: 26, fontWeight: 900, letterSpacing: 2 }}>MAN FRIDAY</span>
         </div>
         <div style={{ fontSize: 64, fontWeight: 900, lineHeight: 1.1, maxWidth: 950 }}>

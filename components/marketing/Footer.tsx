@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FOUNDING } from "@/lib/site";
-import { Bolt, Wordmark } from "@/components/ui/Logo";
+import { AppIcon, Wordmark } from "@/components/ui/Logo";
 import styles from "./Footer.module.css";
 
 const COLUMNS = [
@@ -34,7 +34,7 @@ export function Footer() {
       <div className={`wrap ${styles.inner}`}>
         <div className={styles.brand}>
           <Link href="/" className={styles.logo}>
-            <Bolt size={16} />
+            <AppIcon size={24} />
             <Wordmark size={15} />
           </Link>
           <p className={styles.tagline}>You build. Friday posts.</p>

@@ -53,6 +53,7 @@ Marketing copy leads with click attribution ("see which post sent people to your
 - The swipe screen is **"Picks"** — never "Blitz" (a competitor's term; deliberately renamed).
 - **No competitor names in any doc, artifact, or commit message** — refer to "the category leader" / "the market leader" generically (user directive, 4 Sep 2026).
 - The product is personified as **"Friday"** in all user-facing copy ("You build. Friday posts.", "Hire Friday", "Friday suggests 17:30"). Use "Friday", never gendered pronouns. Functional/security copy (MFA, billing mechanics) stays straight.
+- **One icon everywhere (TikTok review, 12 Dec 2026):** the TikTok app icon (`design/manfriday-icon-1024.png`, pink bolt on the dark tile) is also the favicon/app icons (app/favicon.ico, icon.png, apple-icon.png) and the site's logo (`AppIcon`, public/brand/app-icon.png) in the header, footer, app bar, share card and link-page badge. TikTok rejected the app on 17 Sep because these didn't match; change one, change all.
 - Visual identity: **"Broadcast"** — graphite #0C0B10, panels #14131A, accent #FF4D6D, live mint #45E0B0, queued amber #F5C044; Archivo (expanded) display, Instrument Sans body, Spline Sans Mono labels. One flagship theme + light/dark; no user-selectable themes.
 
 ## Build milestones (start only after design gate)
