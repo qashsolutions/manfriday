@@ -249,6 +249,7 @@ export const claimPipelineRequest = mutation({
       conceptId: req.conceptId ?? null,
       language: req.language ?? null,
       languageStyle: req.languageStyle ?? null,
+      idea: req.idea ?? null,
     };
   },
 });
@@ -282,7 +283,8 @@ export const completePipelineRequest = mutation({
     token: v.string(),
     requestId: v.id("pipelineRequests"),
     brandId: v.id("brands"),
-    batchId: v.string(),
+    // Absent for an idea request: it writes pitches, not videos.
+    batchId: v.optional(v.string()),
     workerId: v.string(),
   },
   handler: async (ctx: MutationCtx, args) => {

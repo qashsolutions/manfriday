@@ -65,6 +65,14 @@ HONESTY_RULES = """Honesty rules — these override every slot's guidance:
 3. The speaker is the team that makes the product, talking to the people in the brief's audience. Never speak as one of the product's customers (a product for schools must not say "our school").
 4. Only describe features the brief says the product has."""
 
+# Idea brands (no website yet, lib/idea.ts): the product isn't built. Viewers
+# must never come away thinking it exists (user, 12 Dec 2026: "absolutely not
+# mislead any viewer"). Added to the honesty rules; these win over everything.
+IDEA_RULES = """Idea rules — the product does NOT exist yet; these override every slot's guidance and every template's angle:
+5. The maker speaks, testing an idea: "I want to build this. Would you use it?" Never say or imply that it exists, is built, is being built, is ready, is available, launches soon, has users, has results or has a price.
+6. Never describe using it or show it working ("I tried it", "it saved me", "here's how it works"). Talk about the problem the audience has and what the idea would do: "What if…", "Imagine…", "I want to make…".
+7. Every closing card invites viewers to join the list to hear first if it gets built. Never "try it", "download", "sign up now", "link to buy"."""
+
 
 def _prompt(
     brief: dict,
@@ -72,6 +80,7 @@ def _prompt(
     batch: list[tuple[dict, int]],
     notes: list[str | None] | None = None,
     goal_lines: list[str] | None = None,
+    idea: bool = False,
 ) -> str:
     lang = LANGUAGE_NAMES.get(language, "English")
     style = brief.get("languageStyle")
@@ -84,7 +93,7 @@ def _prompt(
     if goal_lines:
         # What the founder told Friday they want (lib/goals.ts, via Convex).
         parts.append("What the founder wants from these videos (the honesty rules below still win):\n" + "\n".join(f"- {line}" for line in goal_lines))
-    parts += [HONESTY_RULES, ""]
+    parts += [HONESTY_RULES + ("\n" + IDEA_RULES if idea else ""), ""]
     for i, (template, variant) in enumerate(batch):
         st = template["structure"]
         parts.append(
@@ -117,10 +126,12 @@ def fill_batch(
     batch: list[tuple[dict, int]],
     notes: list[str | None] | None = None,
     goal_lines: list[str] | None = None,
+    idea: bool = False,
 ) -> tuple[list[dict | None], int]:
     """Returns (slot dicts aligned with batch — None = dropped, cost_cents).
-    notes: one extra instruction per concept (a launch-run role), or None.
-    goal_lines: the founder's goals as Convex phrased them."""
+    notes: one extra instruction per concept (a launch-run role, or the pitch
+    a video tests), or None. goal_lines: the founder's goals as Convex phrased
+    them. idea: the product isn't built yet (IDEA_RULES)."""
     client = anthropic.Anthropic()
     system = (
         "You are Friday, a short-form content engine's creative writer. You fill "
@@ -142,7 +153,7 @@ def fill_batch(
         cents = int(round((u.input_tokens * 5 + u.output_tokens * 25) / 1_000_000 * 100))
         return response.parsed_output, cents
 
-    result, cost = call(_prompt(brief, language, batch, notes, goal_lines))
+    result, cost = call(_prompt(brief, language, batch, notes, goal_lines, idea))
     by_index = {f.concept_index: f for f in result.concepts}
 
     out: list[dict | None] = []
@@ -161,7 +172,7 @@ def fill_batch(
         retry_notes = [notes[i] if notes and i < len(notes) else None for i in retry]
         prompt = (
             "Your previous fills violated limits; rewrite ONLY these concepts, shorter and within every limit:\n\n"
-            + _prompt(brief, language, retry_batch, retry_notes, goal_lines)
+            + _prompt(brief, language, retry_batch, retry_notes, goal_lines, idea)
         )
         result2, cost2 = call(prompt)
         cost += cost2

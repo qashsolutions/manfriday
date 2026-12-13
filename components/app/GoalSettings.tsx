@@ -134,6 +134,43 @@ export function GoalSettings() {
       return false;
     }
   };
+  // Testing an idea (no website yet): Friday writes for the pitches and sends
+  // viewers to the idea page, so goals don't apply. The posting time still does.
+  if (mine.idea) {
+    return (
+      <div className={`${panel.panel} ${styles.gs}`}>
+        <p className={styles.gsTitle}>You&apos;re testing an idea</p>
+        <p className={styles.gsSub}>
+          Friday writes for your pitches and sends viewers to your idea page
+          {mine.landingUrl ? (
+            <>
+              {" "}
+              (<a href={mine.landingUrl} target="_blank" rel="noopener noreferrer">{mine.landingUrl.replace(/^https:\/\//, "")}</a>)
+            </>
+          ) : null}
+          . Goals come back when you add your website.
+        </p>
+        <div className={styles.ask}>
+          <span className={styles.askLabel}>What time should it post?</span>
+          <div className={styles.chips} role="group" aria-label="Posting time">
+            {POST_TIME_CHIPS.map((c) => (
+              <button key={c.minutes} type="button" className={styles.chip} aria-pressed={mine.postMinutes === c.minutes} onClick={() => void run(() => setPostTime({ minutes: c.minutes }), "idea")}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error.text}
+          </p>
+        )}
+        <p className={styles.gsSub}>
+          Built it? <a href="/onboarding?start=site">Add your website →</a>
+        </p>
+      </div>
+    );
+  }
   const goals = mine.goals;
   const save = (next: GoalKey[]) => run(() => setGoals({ goals: next }));
   const markets = mine.markets;

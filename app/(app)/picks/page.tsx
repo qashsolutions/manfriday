@@ -159,6 +159,12 @@ export default function PicksPage() {
                 For {top.earlierProduct} · an earlier product
               </span>
             )}
+            {!top.earlierProduct && top.pitch && (
+              // Idea start: which pitch this video tests.
+              <span className={styles.productTag} data-kind="pitch">
+                Pitch {top.pitch.n} · {top.pitch.name}
+              </span>
+            )}
             <div className={styles.cardMeta}>
               {/* The thumbnail already carries the hook, burned in by the render
                   worker. Repeating it here printed the line twice, the overlay

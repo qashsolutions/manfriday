@@ -48,7 +48,9 @@ function failOnDialog(page: Page) {
 }
 
 const urlBox = (page: Page) => page.getByRole("textbox", { name: "Your product's URL" }).first();
-const fine = (page: Page) => page.locator("form").first().locator("p").last();
+// The fine-print line under the box (it also carries the refusal). Not "the last
+// paragraph": the "No website yet?" link sits below it.
+const fine = (page: Page) => page.locator("form").first().locator("p.mono");
 
 test.describe("home page · what it says", () => {
   test("every section is there, in order", async ({ page }) => {

@@ -3,10 +3,16 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { env } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { adoptPage } from "./linkPage";
+import { adoptPage, freeHandle, ideaPageUrl } from "./linkPage";
+import { ideaAnswers, ideaMode } from "./schema";
 import { knownTimezone } from "./users";
 import { launchRole } from "./schema";
+import { MAX_PITCHES, PITCH_LIMITS, cleanText, pitchNumber } from "../lib/idea";
+import { toHandle } from "../lib/link-page";
 import {
+  IDEA_GOAL,
+  ideaPromptLines,
+  pitchNote,
   LAUNCH_ROLE_PATTERNS,
   goalPromptLines,
   landingFor,
@@ -125,6 +131,88 @@ export const upsertBrand = mutation({
   },
 });
 
+/** Idea start: the brief and 2–3 pitches Friday wrote from the founder's
+ *  answers (one Claude call, worker/pipeline/idea.py). Always a new brand: a
+ *  new idea is the founder's product now. Its address is its own idea page,
+ *  manfriday.app/p/<handle>, with Join the list on; no goal cards (an idea
+ *  brand tests pitches instead) and no facts (nothing exists to state yet). */
+export const upsertIdeaBrand = mutation({
+  args: {
+    token: v.string(),
+    userId: v.id("users"),
+    name: v.string(),
+    oneLiner: v.string(),
+    audience: v.array(v.string()),
+    tone: v.array(v.string()),
+    niche: v.string(),
+    language: v.string(),
+    trendNiche: v.optional(v.string()),
+    mode: ideaMode,
+    answers: ideaAnswers,
+    pitches: v.array(v.object({ name: v.string(), promise: v.string(), audience: v.string() })),
+  },
+  handler: async (ctx: MutationCtx, args) => {
+    requireWorker(args.token);
+    if (!(await accountLive(ctx, args.userId))) throw new Error("account gone");
+    if (!LANGUAGE_CODES.includes(args.language)) throw new Error("unsupported language");
+    const pitches = args.pitches
+      .slice(0, MAX_PITCHES)
+      .map((p, i) => ({
+        id: `p${i + 1}`,
+        name: cleanText(p.name, PITCH_LIMITS.name),
+        promise: cleanText(p.promise, PITCH_LIMITS.promise),
+        audience: cleanText(p.audience, PITCH_LIMITS.audience),
+        on: true,
+      }))
+      .filter((p) => p.name && p.promise);
+    if (pitches.length === 0) throw new Error("no pitches");
+    const name = cleanText(args.name, 60) || "My idea";
+    const brandId = await ctx.db.insert("brands", {
+      userId: args.userId,
+      url: SITE_URL,
+      name,
+      oneLiner: cleanText(args.oneLiner, 200),
+      audience: args.audience.map((a) => cleanText(a, 80)).filter(Boolean).slice(0, 4),
+      tone: args.tone.map((t) => cleanText(t, 40)).filter(Boolean).slice(0, 3),
+      niche: cleanText(args.niche, 60) || "build-in-public",
+      language: args.language,
+      screenshotIds: [],
+      pageShotIds: [],
+      facts: [],
+      trendNiche: args.trendNiche,
+      status: "ready",
+      briefVersion: 1,
+      linkEmails: true,
+      goals: [],
+      goalsAt: Date.now(),
+      idea: { mode: args.mode, answers: args.answers, pitches },
+    });
+    // The address: from the idea's name. When the founder's page already
+    // carries that name (an earlier take on the same idea) the page simply
+    // moves to this brand; otherwise this idea gets its own address and the
+    // old one redirects to it (adoptPage, one product per account).
+    let brand = (await ctx.db.get("brands", brandId))!;
+    const base = toHandle(name) || "idea";
+    const holder = (await ctx.db.query("brands").withIndex("by_userId", (q) => q.eq("userId", args.userId)).order("desc").take(50)).find(
+      (b) => b._id !== brandId && b.linkHandle,
+    );
+    const sameName = !!holder?.linkHandle && (holder.linkHandle === base || holder.linkHandle.startsWith(`${base}-`));
+    if (!sameName) {
+      const handle = await freeHandle(ctx, base, brand);
+      await ctx.db.patch("brands", brandId, { linkHandle: handle });
+      const back = await ctx.db.query("retiredHandles").withIndex("by_handle", (q) => q.eq("handle", handle)).first();
+      if (back) await ctx.db.delete("retiredHandles", back._id);
+      brand = (await ctx.db.get("brands", brandId))!;
+    }
+    await adoptPage(ctx, brand);
+    brand = (await ctx.db.get("brands", brandId))!;
+    await ctx.db.patch("brands", brandId, { url: ideaPageUrl(brand.linkHandle!), linkEmails: true });
+    return { brandId, briefVersion: 1 };
+  },
+});
+
+const SITE_URL = "https://manfriday.app";
+
 /** The brief already made for this user's URL, if any (determinism-first: one
  *  brief call per URL, then the stored — possibly user-edited — brief is reused).
  *  A brand still "analyzing" (a run that failed mid-way) doesn't count. */
@@ -135,6 +223,7 @@ export const cachedBrand = query({
     const brands = await ctx.db
       .query("brands")
       .withIndex("by_userId", (q) => q.eq("userId", args.userId))
+      .order("desc")
       .take(20);
     const brand = brands.find((b) => b.url === args.url && b.status === "ready");
     if (!brand) return null;
@@ -155,6 +244,8 @@ export const cachedBrand = query({
       hasPageShots: (brand.pageShotIds ?? []).length > 0,
       // Briefed before sign-up/pricing pages were looked for: find them now.
       hasSiteLinks: brand.siteLinks !== undefined,
+      // Made from an idea: there is no site to capture or search.
+      idea: !!brand.idea,
     };
   },
 });
@@ -188,6 +279,28 @@ export const goalContext = query({
     requireWorker(args.token);
     const brand = await ctx.db.get("brands", args.brandId);
     if (!brand) return null;
+    if (brand.idea) {
+      // An idea brand tests its pitches instead of goals: each video is for one
+      // ticked pitch, and styles that need a working product are left out.
+      const mode = brand.idea.mode;
+      const all = brand.idea.pitches;
+      return {
+        answered: true,
+        goals: [],
+        patternWeights: IDEA_GOAL.patternWeights,
+        excludePatterns: IDEA_GOAL.excludePatterns,
+        preferAvatar: false,
+        launchRoles: [],
+        launchRolePatterns: {},
+        markets: [],
+        promptLines: ideaPromptLines({ pageUrl: brand.url }),
+        landingUrl: brand.url,
+        idea: {
+          mode,
+          pitches: all.filter((p) => p.on).map((p) => ({ id: p.id, note: pitchNote(mode, pitchNumber(all, p.id) ?? 1, p) })),
+        },
+      };
+    }
     const user = await ctx.db.get("users", brand.userId);
     const timezone = knownTimezone(user?.timezone);
     const today = localDayKey(timezone, Date.now());
@@ -361,12 +474,14 @@ export const createConcepts = mutation({
         language: v.optional(v.string()),
         languageStyle: v.optional(v.union(v.literal("code-mixed"), v.literal("native"), v.literal("roman"))),
         launchRole: v.optional(launchRole),
+        pitchId: v.optional(v.string()),
       }),
     ),
   },
   handler: async (ctx: MutationCtx, args) => {
     requireWorker(args.token);
     if (!(await accountLive(ctx, args.userId))) throw new Error("account gone");
+    const pitchIds = new Set(((await ctx.db.get("brands", args.brandId))?.idea?.pitches ?? []).map((p) => p.id));
     for (const c of args.concepts) {
       if (c.language !== undefined && !LANGUAGE_CODES.includes(c.language)) throw new Error("unsupported language");
     }
@@ -382,6 +497,7 @@ export const createConcepts = mutation({
         languageStyle: c.language !== undefined ? c.languageStyle : args.languageStyle,
         variantOf: c.variantOf,
         launchRole: c.launchRole,
+        ...(c.pitchId && pitchIds.has(c.pitchId) ? { pitchId: c.pitchId } : {}),
         // a variant of a kept concept goes straight to its final render
         status: c.variantOf ? "render_queued" : "draft",
         slots: c.slots,
@@ -490,6 +606,17 @@ export const variantContext = query({
       },
       sourceSlots: concept.slots,
       sourceLanguage: concept.language,
+      // An idea brand's video: its pitch, and the rules for an unbuilt product.
+      idea: brand.idea
+        ? {
+            pitchId: concept.pitchId ?? null,
+            note: (() => {
+              const p = brand.idea.pitches.find((x) => x.id === concept.pitchId);
+              return p ? pitchNote(brand.idea.mode, pitchNumber(brand.idea.pitches, p.id) ?? 1, p) : null;
+            })(),
+            promptLines: ideaPromptLines({ pageUrl: brand.url }),
+          }
+        : null,
     };
   },
 });

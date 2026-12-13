@@ -9,7 +9,10 @@ import styles from "../app.module.css";
 import { LanguageChip } from "@/components/app/LanguageChip";
 import { BriefEditor, BriefLine } from "@/components/app/BriefEditor";
 import { GoalCards } from "@/components/app/GoalCards";
+import { IdeaFork, IdeaPitches, IdeaQuestions, IdeaWriting } from "@/components/app/IdeaStart";
+import ideaStyles from "@/components/app/IdeaStart.module.css";
 import { previewLine, stageIndex } from "@/lib/onboarding-copy";
+import type { IdeaAnswers, IdeaMode } from "@/lib/idea";
 
 // Each stage says what Friday is doing AND roughly how long it takes, so the
 // wait never looks like a hang. Times are the observed p50 of a real batch.
@@ -26,8 +29,16 @@ const STATUS_COPY: Record<string, string> = {
   drafting: "Brief done. Friday is writing your first ten concepts, about a minute.",
 };
 
+// Idea start (no website yet): the first stage is the pitches already chosen.
+const IDEA_FIRST_STAGE = { key: "analyzing", label: "Getting your pitches ready", eta: "a few seconds" };
+
+type View = null | "url" | "fork" | "pitches" | { mode: IdeaMode; start?: IdeaAnswers };
+
 export default function OnboardingPage() {
   const [url, setUrl] = useState("");
+  // What the person chose to see; null = follow their latest request.
+  const [view, setView] = useState<View>(null);
+  const [wantIdea, setWantIdea] = useState(false);
   const goals = useQuery(api.goals.mine);
   const [error, setError] = useState<string | null>(null);
   const submit = useMutation(api.onboarding.submitUrl);
@@ -39,7 +50,10 @@ export default function OnboardingPage() {
   const closeGoals = useCallback(() => setGoalsClosedFor(requestId), [requestId]);
   useEffect(() => noteError(error), [error]);
   useEffect(() => {
-    if (request?.status === "failed") noteError(`Friday couldn't read ${request.url}${request.error ? `: ${request.error}` : ""}`);
+    if (request?.status === "failed") {
+      const what = request.kind === "idea" ? "write the pitches" : request.idea ? "make the videos" : `read ${request.url}`;
+      noteError(`Friday couldn't ${what}${request.error ? `: ${request.error}` : ""}`);
+    }
   }, [request?.status, request?.url, request?.error]);
   const brand = useQuery(api.brands.myBrand);
   const setBrandLanguage = useMutation(api.brands.setLanguage);
@@ -48,7 +62,8 @@ export default function OnboardingPage() {
   const previews = request?.previews ?? { ready: 0, total: 0 };
   const stage = stageIndex(request?.status, previews);
 
-  // The landing hero's URL rides through signup in localStorage (see RememberUrl).
+  // The landing hero's URL rides through signup in localStorage (see RememberUrl),
+  // and so does "No website yet? Test your idea" (?start=idea).
   useEffect(() => {
     try {
       const pending = localStorage.getItem("mf-pending-url");
@@ -56,7 +71,15 @@ export default function OnboardingPage() {
         setUrl((u) => u || pending);
         localStorage.removeItem("mf-pending-url");
       }
+      if (localStorage.getItem("mf-pending-start") === "idea") {
+        setWantIdea(true);
+        localStorage.removeItem("mf-pending-start");
+      }
     } catch {}
+    const start = new URLSearchParams(window.location.search).get("start");
+    if (start === "idea") setWantIdea(true);
+    // "Built it? Add your website" (Settings, idea brands): the URL form.
+    if (start === "site") setView("url");
   }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -64,6 +87,8 @@ export default function OnboardingPage() {
     setError(null);
     try {
       await submit({ url });
+      setWantIdea(false);
+      setView(null);
     } catch (err) {
       setError(err instanceof Error ? err.message.replace(/^.*Error: /, "") : "Something went wrong");
     }
@@ -72,13 +97,105 @@ export default function OnboardingPage() {
   // Plan step 1b: while Friday reads the site and drafts (dead time today),
   // ask what the founder wants. Shown until answered or skipped; a brand that
   // doesn't exist yet (still reading) counts as not answered.
+  const ideaRequest = request?.kind === "idea";
+  const ideaBrand = !!request?.idea;
   const askGoals =
+    !ideaRequest &&
+    !ideaBrand &&
+    !goals?.idea &&
     goalsClosedFor !== requestId &&
     goals !== undefined &&
     (goals === null || !goals.answered) &&
     !!request &&
     request.status !== "failed" &&
     (busy || request.status === "done");
+  // ── idea start (no website yet) ──
+  const toQuestions = (mode: IdeaMode, start?: IdeaAnswers) => setView({ mode, start });
+  if (view && typeof view === "object") {
+    return (
+      <div className={styles.wrap}>
+        <IdeaQuestions
+          key={view.mode}
+          mode={view.mode}
+          start={view.start}
+          onBack={() => setView("fork")}
+          onSent={() => {
+            setWantIdea(false);
+            setView(null);
+          }}
+        />
+      </div>
+    );
+  }
+  if (view === "pitches")
+    return (
+      <div className={styles.wrap}>
+        <IdeaPitches onChangeAnswers={(m, a) => toQuestions(m, a)} onChosen={() => setView(null)} />
+      </div>
+    );
+  if (view === "fork" || (view === null && wantIdea && !busy)) {
+    return (
+      <div className={styles.wrap}>
+        <IdeaFork
+          onPick={(mode) => toQuestions(mode)}
+          onWebsite={() => {
+            setWantIdea(false);
+            setView("url");
+          }}
+        />
+      </div>
+    );
+  }
+  if (view === null && ideaRequest && request) {
+    const mode = (request.ideaMode ?? "idea") as IdeaMode;
+    if (busy)
+      return (
+        <div className={styles.wrap}>
+          <IdeaWriting mode={mode} />
+        </div>
+      );
+    if (request.status === "failed")
+      return (
+        <div className={styles.wrap}>
+          <div className={ideaStyles.screen}>
+            <h1 className={`display ${ideaStyles.title}`}>Friday couldn&apos;t write your pitches</h1>
+            <p className={ideaStyles.lead}>{request.error ?? "Something went wrong on Friday's side."} Your answers are kept. Try again.</p>
+            <div className={ideaStyles.nextBar}>
+              <button type="button" className="btn btn--accent" onClick={() => toQuestions(mode)}>
+                Back to my answers
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    if (request.status === "done" && request.idea && !request.idea.chosen)
+      return (
+        <div className={styles.wrap}>
+          <IdeaPitches onChangeAnswers={(m, a) => toQuestions(m, a)} />
+        </div>
+      );
+  }
+
+  // Making the videos for an idea failed: say so, and one tap back to the
+  // pitches tries again. (The site wording below would send them to a URL box
+  // an idea doesn't have.)
+  if (view === null && !ideaRequest && ideaBrand && request?.status === "failed")
+    return (
+      <div className={styles.wrap}>
+        <div className={ideaStyles.screen}>
+          <h1 className={`display ${ideaStyles.title}`}>Friday couldn&apos;t make your videos</h1>
+          <p className={ideaStyles.lead}>
+            {request.error ?? "Something went wrong on Friday's side."} Your pitches are kept. Try again.
+          </p>
+          <div className={ideaStyles.nextBar}>
+            <button type="button" className="btn btn--accent" onClick={() => setView("pitches")}>
+              Back to my pitches
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+
   if (askGoals) {
     const step = Math.min(stage + 1, 3);
     const fraction = Math.min(1, (stage + (stage === 2 && previews.total ? previews.ready / previews.total : 0.5)) / 3);
@@ -104,13 +221,25 @@ export default function OnboardingPage() {
   return (
     <div className={`${styles.wrap} ${styles.wrapRoomy}`}>
       <p className="eyebrow">Friday&apos;s first day</p>
-      <h1 className={`display ${styles.title}`}>Where does your product live?</h1>
-      <p className={styles.sub}>
-        Friday reads your site to learn the product, audience, voice, and language — then
-        drafts your first ten videos. Everything Friday makes starts from this.
-      </p>
+      {ideaBrand && view === null ? (
+        <>
+          <h1 className={`display ${styles.title}`}>Making videos for your pitches</h1>
+          <p className={styles.sub}>
+            Ten videos to choose from, shared across your pitches. Each one says it is an idea and asks people to join
+            the list.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className={`display ${styles.title}`}>Where does your product live?</h1>
+          <p className={styles.sub}>
+            Friday reads your site to learn the product, audience, voice, and language — then
+            drafts your first ten videos. Everything Friday makes starts from this.
+          </p>
+        </>
+      )}
 
-      {!busy && (
+      {!busy && (!ideaBrand || view === "url") && (
         <form className={styles.urlRow} onSubmit={onSubmit}>
           <input
             className={styles.urlInput}
@@ -124,6 +253,14 @@ export default function OnboardingPage() {
           </button>
         </form>
       )}
+      {!busy && (!ideaBrand || view === "url") && (
+        <p className={ideaStyles.aside}>
+          No website yet?{" "}
+          <button type="button" className={ideaStyles.textBtn} onClick={() => setView("fork")}>
+            Test your idea →
+          </button>
+        </p>
+      )}
       {error && <p className={styles.error}>{error}</p>}
 
       {(busy || request?.status === "done") && (
@@ -135,7 +272,7 @@ export default function OnboardingPage() {
               : (STATUS_COPY[request!.status] ?? request!.status)}
           </p>
           <ol className={styles.stageList}>
-            {STAGES.map((s, i) => (
+            {(ideaBrand ? [IDEA_FIRST_STAGE, ...STAGES.slice(1)] : STAGES).map((s, i) => (
               <li key={s.key} className={styles.stage} data-state={i < stage ? "done" : i === stage ? "active" : "todo"}>
                 <span className={styles.stageDot} />
                 <span className={styles.stageLabel}>{s.label}</span>
@@ -153,14 +290,14 @@ export default function OnboardingPage() {
         </div>
       )}
 
-      {request?.status === "failed" && (
+      {request?.status === "failed" && !ideaBrand && (
         <p className={styles.error}>
           Friday hit a wall reading that site{request.error ? ` (${request.error})` : ""} — try
           another URL.
         </p>
       )}
 
-      {request?.brand && (
+      {request?.brand && !ideaBrand && (
         <div className={styles.briefCard}>
           {/* Friday's take: correctable once the first batch is drafted. */}
           <BriefEditor

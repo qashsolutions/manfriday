@@ -177,14 +177,15 @@ test.describe("signed in", () => {
 
   test("a pick explains why it could work", async ({ page }) => {
     await page.goto("/picks", { waitUntil: "load" });
-    const chip = page.getByRole("button", { name: /WHY\?/ });
+    const chip = page.getByRole("button", { name: /Why it works/ });
     await expect(chip).toBeVisible({ timeout: 15_000 });
     await chip.click();
-    const sheet = page.getByRole("dialog", { name: "Why this pick" });
+    // The sheet is titled by the video's shape, under a WHY THIS PICK label.
+    const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText(/^THE SHAPE · /)).toBeVisible();
+    await expect(sheet.getByText("WHY THIS PICK")).toBeVisible();
     // Either a linked original with its numbers, or an honest "starter shape" line.
-    await expect(sheet.getByText(/Watch the original on|starter shapes/)).toBeVisible();
+    await expect(sheet.getByText(/Watch it|starter shapes/)).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   });
@@ -207,10 +208,10 @@ test.describe("signed in", () => {
   test("the brief is readable and editable in Settings", async ({ page }) => {
     await page.goto("/settings", { waitUntil: "load" });
     await expect(page.getByRole("heading", { name: "YOUR PRODUCT" })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText("FACTS FRIDAY MAY USE")).toBeVisible();
-    await page.getByRole("button", { name: "Edit the brief" }).click();
+    await expect(page.getByText("FRIDAY'S TAKE ON YOUR PRODUCT")).toBeVisible();
+    await page.getByRole("button", { name: "Fix it", exact: true }).click();
     await expect(page.getByRole("radiogroup", { name: "Trends from" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByRole("button", { name: "Edit the brief" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Fix it", exact: true })).toBeVisible();
   });
 });

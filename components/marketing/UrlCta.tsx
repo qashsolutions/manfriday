@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FREE } from "@/lib/site";
 import styles from "./UrlCta.module.css";
@@ -71,6 +72,10 @@ export function UrlCta({ compact = false, align = "center" }: { compact?: boolea
       </div>
       <p className={`mono ${styles.fine}`} role={error ? "alert" : undefined}>
         {error ?? `${FREE.videosTotal} free videos · no card needed`}
+      </p>
+      {/* Idea start: no website yet (design/IdeaHomeLink, signed off 12 Dec 2026). */}
+      <p className={styles.noSite}>
+        No website yet? <Link href="/signup?start=idea">Test your idea →</Link>
       </p>
     </form>
   );

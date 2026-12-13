@@ -48,6 +48,8 @@ async function needBrand(ctx: MutationCtx): Promise<Doc<"brands">> {
   if (!(await currentUserId(ctx))) throw new ConvexError(SIGNED_OUT);
   const brand = await myBrandDoc(ctx);
   if (!brand) throw new ConvexError("Add your product first.");
+  // An idea brand tests pitches; goals come back when it has a website.
+  if (brand.idea) throw new ConvexError("You're testing an idea, so Friday writes for your pitches. Goals come back when you add your website.");
   return brand;
 }
 
@@ -86,6 +88,8 @@ export const mine = query({
       linkEmails: brand.linkEmails === true,
       timezone,
       todayKey: localDayKey(timezone, Date.now()),
+      // Testing an idea: it has pitches instead of goals (Settings says so).
+      idea: !!brand.idea,
     };
   },
 });

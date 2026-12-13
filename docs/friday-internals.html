@@ -480,4 +480,35 @@ export type PublishError = {
   <p>The redirect endpoint lives on the Next.js app (edge route: log click → 302 to the user's URL). PostHog instruments the app-side funnel (concepts seen → swiped → published) so both halves of the north star are measurable from day one of beta.</p>
 </section>
 
+<!-- ============ ADDENDUM: IDEA START ============ -->
+<section>
+  <p class="eyebrow">Addendum · 12 Dec 2026</p>
+  <h2>Idea start — testing an idea before there is a website</h2>
+  <p>A founder with no website answers 3–4 fixed questions (tap-to-choose chips plus their own words; lists in <code>lib/idea.ts</code>). The answers replace the scraped site as the input to <strong>call site 1</strong> (<code>worker/pipeline/idea.py</code>): one Opus call returns the usual brief, with <strong>facts forced empty</strong>, plus 2–3 pitches. There is no new call site, agent or chat. Identical answers reuse the last result, and there is a cap of 5 idea briefs a day.</p>
+  <p>The founder ticks and edits the pitches, and the normal generate path runs on the cached brief. Plan items are shared round-robin across the ticked pitches. Each concept carries <code>pitchId</code> and a per-concept note naming its pitch. Styles that need a working product (tool-demo, before-after, bold-claim-receipts) are left out, and call site 2 adds <code>IDEA_RULES</code>:</p>
+  <ul>
+    <li>the product does not exist;</li>
+    <li>the maker asks "I want to build this. Would you use it?";</li>
+    <li>never built, ready, available, or with users.</li>
+  </ul>
+<pre><code>  users.ideaBriefs        { day, count }                       // 5 a day
+  brands.idea             { mode: "idea" | "problem", answers,
+                            pitches: [{ id: "p1".."p3", name, promise, audience, on }],
+                            chosenAt? }
+  brands.url              https://manfriday.app/p/&lt;handle&gt;        // the idea page IS the product URL
+  concepts.pitchId        "p1".."p3"
+  pipelineRequests.kind   + "idea"   (url "", idea { mode, answers }; completes with no batch)
+  linkSignups.linkSlug    the tracked link the visitor came through
+  linkSignups.pitchId     resolved on the server, never trusted from the browser</code></pre>
+  <p><strong>Attribution.</strong> A tracked link to an idea page carries <code>?from=&lt;slug&gt;</code>. Before the page shows that video's pitch, or a sign-up is credited to it, the server checks that the slug belongs to this founder's post for this brand's concept with a pitch. A forged or foreign <code>from</code> counts for no pitch. The page says <strong>NOT BUILT YET</strong> and puts Join the list before the videos. A tile on the page shows its pitch and counts no tap.</p>
+  <p><strong>How sure Friday is</strong> (plain arithmetic, <code>chanceLeaderBest</code>):</p>
+  <ul>
+    <li>each pitch's sign-up rate gets a Beta(1+s, 1+v−s) posterior;</li>
+    <li>P(leader is best) is integrated on a fixed grid, so the same counts always give the same number;</li>
+    <li>it is shown as "X in 10" rounded down, and only once two pitches have each passed 1,000 YouTube views;</li>
+    <li>under 7 is "too close to call", 7–8 is "leaning", 9 is "clear winner".</li>
+  </ul>
+</section>
+
 </div>
+

@@ -66,11 +66,19 @@ export const myFeed = query({
         earlierProduct: brand && current && brand._id !== current._id ? brand.name : null,
         // The goal this pick serves ("Why this pick" leads with it).
         forGoal: servesGoal((brand?.goals ?? []) as GoalKey[], template?.hookPattern, c.launchRole),
+        // Testing an idea: the pitch this video tests ("Pitch 2 · Stop chasing late payments").
+        pitch: pitchOf(brand, c.pitchId),
       });
     }
     return { concepts, kept: keptRows.length + renderedRows.length, pending: draftRows.length };
   },
 });
+
+function pitchOf(brand: Doc<"brands"> | null, pitchId: string | undefined) {
+  const pitches = brand?.idea?.pitches ?? [];
+  const i = pitches.findIndex((p) => p.id === pitchId);
+  return i >= 0 ? { n: i + 1, name: pitches[i].name } : null;
+}
 
 /** "Today's ten are sorted by your goals": within each batch (batches stay
  *  newest first), picks the top goal asked for come first, then #2's, then

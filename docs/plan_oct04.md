@@ -246,6 +246,17 @@ Effort figures are rough guesses.
       *Accept: a new account ranks goals during the first render, and its next batch, its video endings, its link target and its Today screen all differ from an account that ranked differently. Measured: keep rate on goal-matched picks against the rest.*
 - Settled 10 Dec (user): TikTok bio website is optional (9 Dec); privacy line = tailoring + aggregate improvement; launch runs are booked on their chosen days.
 
+**Step 1c — idea start: test an idea before you have a website** (user, 12 Dec 2026). Plan + design signed off by the user 12 Dec (artboards design/Idea*.dc.html, canvas page 6; commits eeb9cd5, 6e75965). **Status 12 Dec: built and tested locally; not deployed.**
+- [x] "No website yet? Test your idea →" under the home URL boxes and on onboarding; the choice rides through sign-up (`?start=idea`).
+- [x] Fork (idea / problem) → 3–4 questions with tap-to-choose chips and own words → ONE brief call writes 2–3 pitches (call site 1; 5 a day; same answers reuse it).
+- [x] Pitch cards: tick, edit, "Videos in this style did well" from the curated library (real posts only).
+- [x] Ten picks shared across the ticked pitches; no styles that need a working product; `IDEA_RULES` (never says it exists); pitch chip on each card.
+- [x] Idea page: NOT BUILT YET, the visitor's pitch from `?from=<slug>`, Join the list first; sign-ups keep their pitch.
+- [x] Today "Is your idea working?": per pitch; too early until two pitches pass 1,000 views; then X in 10, rounded down.
+- [x] Settings for an idea (posting time; goals come back with a website); privacy page lines.
+- [ ] Deploy (Convex, then push), then one live run on a test account the user makes and names.
+      *Accept: on the test account, the pitches read true, no video says the product exists, a sign-up from a video's link counts for that video's pitch, and Today shows it.*
+
 **Step 2 — sign-ups and sales per video** (review #1). Needs step 1. About 3–4 days.
 - [ ] The redirect passes a click ID. A one-line snippet on the founder's site keeps it and reports sign-up and purchase events back to us.
 - [ ] Later option: a Stripe connection. Still to research: what access Stripe grants, and whether the click ID can ride in checkout metadata.

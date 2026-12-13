@@ -26,6 +26,7 @@ def plan_batch(
     pattern_weights: dict[str, int] | None = None,
     prefer_avatar: bool = False,
     exclude: set[str] | None = None,
+    exclude_patterns: list[str] | set[str] | None = None,
 ) -> list[tuple[dict, int]]:
     """Pick (template, variant_index) pairs, guaranteeing all three formats
     appear, weighted toward slideshows (cheap) per the format mix.
@@ -38,13 +39,15 @@ def plan_batch(
     pipeline:goalContext): about 60% of each format's slots go to those
     patterns, higher weight first. prefer_avatar (Build in public with a
     photo) gives presenter videos the biggest share. exclude = template ids
-    already taken by the launch run."""
+    already taken by the launch run. exclude_patterns = hook patterns never
+    used (an idea brand: no demo, before/after or proof — nothing is built)."""
     used = used or {}
     weights = pattern_weights or {}
     exclude = exclude or set()
+    banned = set(exclude_patterns or [])
     by_format: dict[str, list[dict]] = {"slideshow": [], "hook_video": [], "avatar": []}
     for t in sorted(templates, key=lambda t: (used.get(t.get("id", ""), 0), -score(t, niche))):
-        if _usable(t) and t.get("id") not in exclude:
+        if _usable(t) and t.get("id") not in exclude and t.get("hookPattern") not in banned:
             by_format.setdefault(t["format"], []).append(t)
 
     if not allow_avatar:

@@ -96,7 +96,9 @@ describe("the link page", () => {
     expect(page.siteHost).toBe("example.com");
     expect(page.pageSlug).toBeTruthy();
     // Only what the founder already published: no ids, emails, tokens or settings.
-    expect(Object.keys(page).sort()).toEqual(["emails", "name", "oneLiner", "pageSlug", "siteHost", "tiles"]);
+    expect(Object.keys(page).sort()).toEqual(["emails", "idea", "name", "oneLiner", "pageSlug", "siteHost", "tiles"]);
+    // A website brand's page has no idea part (idea pages: tests/convex/idea.test.ts).
+    expect(page.idea).toBeNull();
     expect(Object.keys(page.tiles[0]).sort()).toEqual(["day", "hook", "slug", "thumbUrl"]);
     // A private YouTube upload isn't something a viewer saw.
     await t.run((ctx) => ctx.db.patch("posts", post._id, { youtubeVisibility: "private" }));

@@ -122,7 +122,7 @@ def test_batch_wiring_launch_roles_and_market_languages(monkeypatch):
             sent.update(args)
         return None
 
-    def fake_fill(brief, language, batch, notes=None, goal_lines=None):
+    def fake_fill(brief, language, batch, notes=None, goal_lines=None, idea=False):
         calls.append((language, len(batch), list(notes or []), brief.get("languageStyle"), goal_lines))
         return [{"hook": f"{language}-{i}"} for i in range(len(batch))], 2
 

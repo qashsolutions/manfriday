@@ -11,6 +11,7 @@ import { noteError } from "@/lib/report-context";
 import { LAUNCH_ROLE_LABEL, daysBetween, goalSpec, shortDay, type GoalKey } from "@/lib/goals";
 import { languageMeta } from "@/lib/languages";
 import { compact } from "@/lib/pick-why";
+import { IdeaToday } from "@/components/app/IdeaStart";
 import app from "../app.module.css";
 import styles from "@/components/app/Goals.module.css";
 
@@ -43,9 +44,14 @@ export default function TodayPage() {
   const [drafting, setDrafting] = useState(false);
   useEffect(() => noteError(error), [error]);
 
-  // No product yet: Friday's first day comes first.
+  // No product yet: Friday's first day comes first. So does "Test your idea"
+  // chosen on the home page by someone already signed in.
   useEffect(() => {
-    if (data && data.brand === null) router.replace("/onboarding");
+    let ideaStart = false;
+    try {
+      ideaStart = localStorage.getItem("mf-pending-start") === "idea";
+    } catch {}
+    if ((data && data.brand === null) || ideaStart) router.replace("/onboarding");
   }, [data, router]);
 
   if (data === undefined || data === null || data.brand === null) {
@@ -120,7 +126,19 @@ export default function TodayPage() {
             {yesterdayLine}
           </h1>
           <div className={styles.tuned}>
-            {tuned.length > 0 ? (
+            {data.idea ? (
+              <>
+                <span>Testing your idea</span>
+                <strong style={{ color: "var(--ink)", fontWeight: 600 }}>
+                  {data.idea.pitches.length} {data.idea.pitches.length === 1 ? "pitch" : "pitches"}
+                </strong>
+                {data.idea.handle && (
+                  <a href={`/p/${data.idea.handle}`} target="_blank" rel="noopener noreferrer">
+                    See your idea page
+                  </a>
+                )}
+              </>
+            ) : tuned.length > 0 ? (
               <>
                 <span>Tuned for</span>
                 <strong style={{ color: "var(--ink)", fontWeight: 600 }}>{tuned.join(" · ")}</strong>
@@ -299,6 +317,7 @@ export default function TodayPage() {
           </div>
 
           <div className={styles.col}>
+            {data.idea && <IdeaToday idea={data.idea} name={data.brand.name} />}
             <section className={styles.block} aria-label="Yesterday">
               <p className={styles.blockTitle}>Yesterday{data.goals.length ? ` · ${goalSpec(data.goals[0] as GoalKey).short}` : ""}</p>
               {y.lead === "views" ? (

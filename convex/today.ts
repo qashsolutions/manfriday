@@ -15,6 +15,7 @@ import {
   type LaunchRole,
 } from "../lib/goals";
 import { tiktokCaption } from "../lib/link-page";
+import { IDEA_MIN_VIEWS, ideaVerdict } from "../lib/idea";
 import { addLocalDays, localDayKey, zonedTimeToUtc } from "../lib/schedule";
 
 /** Home = Today (design/HomeToday.dc.html; plan Phase 7 step 1b): what to do
@@ -172,6 +173,59 @@ export const myToday = query({
       }
     }
 
+    // ── testing an idea: per pitch, what went out and what it brought ──
+    let idea = null;
+    if (brand.idea) {
+      const all = brand.idea.pitches;
+      const rows = new Map(
+        all.map((pitch, i) => [
+          pitch.id,
+          { id: pitch.id, n: i + 1, name: pitch.name, promise: pitch.promise, audience: pitch.audience, on: pitch.on, posted: 0, views: 0, taps: 0, signups: 0, youtube: false, tiktok: false },
+        ]),
+      );
+      for (const p of posts) {
+        const c = await conceptOf(p.conceptId);
+        if (!c || c.brandId !== brand._id || !c.pitchId) continue;
+        const row = rows.get(c.pitchId);
+        if (!row) continue;
+        // Out = public somewhere: live, or a TikTok draft the founder said they posted.
+        const out = (pubsOf.get(p._id) ?? []).filter(
+          (x) => x.status === "live" || (x.platform === "tiktok" && x.status === "draft_fallback" && x.postedAt !== undefined),
+        );
+        if (out.length === 0) continue;
+        row.posted += 1;
+        for (const x of out) {
+          if (x.platform === "youtube") {
+            row.youtube = true;
+            const latest = await ctx.db
+              .query("metrics")
+              .withIndex("by_publicationId_and_capturedAt", (q) => q.eq("publicationId", x._id))
+              .order("desc")
+              .first();
+            row.views += latest?.views ?? 0;
+          } else row.tiktok = true;
+        }
+        row.taps += linkOf.get(p._id)?.clickCount ?? 0;
+      }
+      let fromPage = 0;
+      for (const r of signupRows) {
+        const row = r.pitchId ? rows.get(r.pitchId) : undefined;
+        if (row) row.signups += 1;
+        else fromPage += 1;
+      }
+      const list = [...rows.values()].filter((r) => r.on || r.posted > 0);
+      idea = {
+        mode: brand.idea.mode,
+        chosen: brand.idea.chosenAt !== undefined,
+        handle: brand.linkHandle ?? null,
+        minViews: IDEA_MIN_VIEWS,
+        pitches: list,
+        verdict: ideaVerdict(list),
+        signups: signupRows.length,
+        fromPage,
+      };
+    }
+
     // ── the launch run ──
     // A batch being drafted right now: launch roles with nothing yet say so.
     const request = await ctx.db.query("pipelineRequests").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").first();
@@ -262,6 +316,7 @@ export const myToday = query({
         youtubeViews,
       },
       launch,
+      idea,
       picks: {
         count: fresh.length,
         forGoals,

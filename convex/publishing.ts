@@ -194,7 +194,7 @@ async function createPost(ctx: MutationCtx, userId: Id<"users">, conceptId: Id<"
     const brand = await ctx.db.get("brands", concept.brandId);
     if (brand?.url) {
       // Where the tap lands: the top goal's page (sign-up, pricing), else the site.
-      const short = await createTrackedLink(ctx, postId, withUtm(landingFor(brand)));
+      const short = await createTrackedLink(ctx, postId, withUtm(landingFor(brand)), !!brand.idea);
       await ctx.db.patch("posts", postId, {
         captionByPlatform: {
           tiktok: caption,

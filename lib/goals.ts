@@ -493,3 +493,30 @@ export function daysBetween(fromKey: string, toKey: string): number {
   });
   return Math.round((b - a) / 86_400_000);
 }
+
+// ── testing an idea (no website yet; lib/idea.ts) ───────────────────────────
+
+/** What an idea brand's videos are made of. It isn't one of the goal cards:
+ *  an idea brand has this instead of goals. Styles that need a working
+ *  product (a demo, a before/after, proof) are left out, and the rest lean
+ *  on the shapes that ask a question or tell a story. */
+export const IDEA_GOAL = {
+  patternWeights: { pov: 3, "curiosity-gap-reveal": 3, "confession-turn": 2, "unpopular-opinion": 2, "day-n-buildlog": 1 } as Record<string, number>,
+  excludePatterns: ["tool-demo", "before-after", "bold-claim-receipts"],
+};
+
+/** Slot-fill lines for an idea brand (honesty rules, worker IDEA_RULES, still win). */
+export function ideaPromptLines(o: { pageUrl: string }): string[] {
+  return [
+    "This is a test of an idea that is NOT built yet. Friday makes a few videos for each pitch, and the pitch that gets the most people to join the list wins.",
+    'Every closing card (a slot named cta) invites viewers to join the list to hear first, e.g. "Join the list" or "Want it? Join the list". Never "try it", "download", "sign up now" or "available".',
+    `Viewers who tap land on ${shortUrl(o.pageUrl)}, a page that says the product doesn't exist yet.`,
+  ];
+}
+
+/** What slot-fill is told about the one pitch a video tests. */
+export function pitchNote(mode: "idea" | "problem", n: number, p: { name: string; promise: string; audience: string }): string {
+  return mode === "idea"
+    ? `This video tests PITCH ${n} of the idea — "${p.name}": ${p.promise} (${p.audience}). Write only for this audience and this promise.`
+    : `This video tests PRODUCT IDEA ${n}, called "${p.name}": ${p.promise} (${p.audience}). Call the product "${p.name}" in this video, not the brief's name.`;
+}

@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { SIGNED_OUT, currentUserId } from "./users";
-import { ensurePageLink, fromOurServer, withUtm } from "./links";
+import { SITE, ensurePageLink, fromOurServer, withUtm } from "./links";
 import { landingFor } from "../lib/goals";
 import {
   LEGACY_YOUTUBE_VISIBILITY,
@@ -134,10 +134,31 @@ function wentOut(post: Doc<"posts">, pubs: Doc<"publications">[]): boolean {
   );
 }
 
+/** Idea pages: the pitch of the video a visitor came from. `from` is the
+ *  tracked-link slug the redirect added; it counts only when that link is one
+ *  of this founder's posts, for a video of this idea that tests a pitch.
+ *  Anything else (made up, someone else's, an old idea) is ignored. */
+async function pitchFrom(
+  ctx: QueryCtx | MutationCtx,
+  brand: Doc<"brands">,
+  from: string | undefined,
+): Promise<{ slug: string; pitch: NonNullable<Doc<"brands">["idea"]>["pitches"][number] } | null> {
+  if (!brand.idea || !from) return null;
+  const slug = from.slice(0, 20);
+  const link = await ctx.db.query("trackedLinks").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
+  if (!link?.postId) return null;
+  const post = await ctx.db.get("posts", link.postId);
+  if (!post || post.userId !== brand.userId) return null;
+  const concept = await ctx.db.get("concepts", post.conceptId);
+  if (!concept || concept.brandId !== brand._id || !concept.pitchId) return null;
+  const pitch = brand.idea.pitches.find((p) => p.id === concept.pitchId);
+  return pitch ? { slug, pitch } : null;
+}
+
 /** What the public page shows. Unauthenticated by design; returns only what the
  *  founder already published (product name, one-liner, the videos' hooks). */
 export const publicPage = query({
-  args: { handle: v.string() },
+  args: { handle: v.string(), from: v.optional(v.string()) },
   handler: async (ctx: QueryCtx, args) => {
     const handle = args.handle.toLowerCase().slice(0, 40);
     const brand = await ctx.db.query("brands").withIndex("by_linkHandle", (q) => q.eq("linkHandle", handle)).first();
@@ -168,13 +189,19 @@ export const publicPage = query({
       });
     }
     const pageLink = await ctx.db.query("trackedLinks").withIndex("by_brandId", (q) => q.eq("brandId", brand._id)).first();
+    const came = await pitchFrom(ctx, brand, args.from);
     return {
       name: brand.name,
       oneLiner: brand.oneLiner,
       siteHost: siteHost(brand.url),
-      pageSlug: pageLink?.slug ?? null,
+      // An idea page has no website to send anyone to: no "Go to" button.
+      pageSlug: brand.idea ? null : (pageLink?.slug ?? null),
       emails: brand.linkEmails === true,
       tiles,
+      // Not built yet: the page says so, and leads with the visitor's pitch.
+      idea: brand.idea
+        ? { mode: brand.idea.mode, pitch: came ? { name: came.pitch.name, promise: came.pitch.promise } : null, from: came?.slug ?? null }
+        : null,
     };
   },
 });
@@ -228,6 +255,25 @@ async function handleTaken(ctx: MutationCtx, handle: string, mine: Doc<"brands">
   return !!retired && retired.userId !== mine.userId;
 }
 
+/** A free address made from `base` ("talkbill", then "talkbill-2", …). */
+export async function freeHandle(ctx: MutationCtx, raw: string, brand: Doc<"brands">): Promise<string> {
+  let base = raw;
+  if (handleProblem(base)) base = `${base || "page"}-page`.replace(/^-/, "");
+  let handle = base;
+  for (let n = 2; (handleProblem(handle) || (await handleTaken(ctx, handle, brand))) && n < 12; n++) {
+    handle = `${base.slice(0, 27)}-${n}`;
+  }
+  if (handleProblem(handle) || (await handleTaken(ctx, handle, brand))) {
+    handle = `${base.slice(0, 24)}-${Math.random().toString(36).slice(2, 7)}`;
+  }
+  return handle;
+}
+
+/** An idea brand's own page: its product address until it has a website. */
+export function ideaPageUrl(handle: string): string {
+  return `${SITE}/p/${handle}`;
+}
+
 /** Create the page (address from the product name) or move it to a new address. */
 export const claim = mutation({
   args: { handle: v.optional(v.string()) },
@@ -242,18 +288,11 @@ export const claim = mutation({
     } else if (brand.linkHandle) {
       handle = brand.linkHandle;
     } else {
-      let base = toHandle(brand.name) || toHandle(siteHost(brand.url).split(".")[0] ?? "");
-      if (handleProblem(base)) base = `${base || "page"}-page`.replace(/^-/, "");
-      handle = base;
-      for (let n = 2; (handleProblem(handle) || (await handleTaken(ctx, handle, brand))) && n < 12; n++) {
-        handle = `${base.slice(0, 27)}-${n}`;
-      }
-      if (handleProblem(handle) || (await handleTaken(ctx, handle, brand))) {
-        handle = `${base.slice(0, 24)}-${Math.random().toString(36).slice(2, 7)}`;
-      }
+      handle = await freeHandle(ctx, toHandle(brand.name) || toHandle(siteHost(brand.url).split(".")[0] ?? ""), brand);
     }
     if (handle !== brand.linkHandle) {
-      await ctx.db.patch("brands", brand._id, { linkHandle: handle });
+      // An idea brand's address IS its page: the product url moves with it.
+      await ctx.db.patch("brands", brand._id, { linkHandle: handle, ...(brand.idea ? { url: ideaPageUrl(handle) } : {}) });
       // Taking back one of their own old addresses: it's current again.
       const back = await ctx.db.query("retiredHandles").withIndex("by_handle", (q) => q.eq("handle", handle)).first();
       if (back) await ctx.db.delete("retiredHandles", back._id);
@@ -298,6 +337,9 @@ export const signup = mutation({
     secret: v.string(),
     visitor: v.optional(v.string()),
     referrerPlatform: v.optional(v.string()),
+    // Idea pages: the video the visitor came from (?from=<slug>). Checked here,
+    // never trusted: only this founder's own videos of this idea count.
+    from: v.optional(v.string()),
   },
   handler: async (ctx: MutationCtx, args): Promise<{ ok: boolean; reason?: "off" | "invalid" | "limit" | "missing" }> => {
     if (!fromOurServer(args.secret)) return { ok: false, reason: "missing" };
@@ -322,11 +364,13 @@ export const signup = mutation({
         .take(SIGNUPS_PER_VISITOR_PER_DAY);
       if (today.length >= SIGNUPS_PER_VISITOR_PER_DAY) return { ok: false, reason: "limit" };
     }
+    const came = await pitchFrom(ctx, brand, args.from);
     await ctx.db.insert("linkSignups", {
       brandId: brand._id,
       email,
       referrerPlatform: args.referrerPlatform?.slice(0, 20),
       ...(visitor ? { visitor } : {}),
+      ...(came ? { linkSlug: came.slug, pitchId: came.pitch.id } : {}),
     });
     return { ok: true };
   },

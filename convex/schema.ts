@@ -15,6 +15,18 @@ export const goalKey = v.union(
 // "date": the founder typed their own launch day (Settings › Pick a date).
 export const launchWhen = v.union(v.literal("out"), v.literal("week"), v.literal("twoWeeks"), v.literal("month"), v.literal("unsure"), v.literal("date"));
 export const launchRole = v.union(v.literal("teaser"), v.literal("reveal"), v.literal("demo"));
+// Idea start (no website yet; lib/idea.ts): the answers, and the 2–3 pitches
+// Friday wrote from them. A pitch is one way to sell the idea (idea start) or
+// one product idea (problem start); "on" = the founder is testing it.
+export const ideaMode = v.union(v.literal("idea"), v.literal("problem"));
+export const ideaAnswers = v.object({
+  idea: v.optional(v.string()),
+  who: v.optional(v.string()),
+  problem: v.optional(v.string()),
+  now: v.optional(v.string()),
+  different: v.optional(v.string()),
+});
+export const ideaPitch = v.object({ id: v.string(), name: v.string(), promise: v.string(), audience: v.string(), on: v.boolean() });
 const landingUrls = v.object({
   firstUsers: v.optional(v.string()),
   launch: v.optional(v.string()),
@@ -134,6 +146,8 @@ export default defineSchema({
     // When Friday books a kept video: minutes after local midnight (absent = 17:30).
     // Chosen with the "Every day" goal (Settings › What you want).
     postMinutes: v.optional(v.number()),
+    // Idea briefs asked for today (UTC day): each is one Claude call (IDEA_BRIEFS_PER_DAY).
+    ideaBriefs: v.optional(v.object({ day: v.string(), count: v.number() })),
   })
     .index("by_clerkId", ["clerkId"])
     .index("by_email", ["email"])
@@ -195,6 +209,11 @@ export default defineSchema({
     landing: v.optional(landingUrls),
     // Sign-up and pricing pages found on the site at scrape time (proposals).
     siteLinks: v.optional(v.object({ signup: v.optional(v.string()), pricing: v.optional(v.string()) })),
+    // Set on a brand made from an idea instead of a website (lib/idea.ts). Its
+    // url is then its own idea page, manfriday.app/p/<linkHandle>, which says
+    // the product isn't built yet and collects sign-ups. chosenAt = when the
+    // founder ticked the pitches to test (videos are drafted after that).
+    idea: v.optional(v.object({ mode: ideaMode, answers: ideaAnswers, pitches: v.array(ideaPitch), chosenAt: v.optional(v.number()) })),
   })
     .index("by_userId", ["userId"])
     .index("by_linkHandle", ["linkHandle"]),
@@ -270,6 +289,8 @@ export default defineSchema({
     // At the swipe: did this pick serve the founder's goals? (success check:
     // keep rate on goal-matched picks against the rest)
     goalMatched: v.optional(v.boolean()),
+    // Idea brands: the pitch this video tests (brands.idea.pitches[].id).
+    pitchId: v.optional(v.string()),
   })
     .index("by_userId_and_status", ["userId", "status"])
     .index("by_batchId", ["batchId"])
@@ -282,7 +303,10 @@ export default defineSchema({
     url: v.string(),
     // kind "variant": re-slot-fill one kept concept in another language
     // (docs/language-ux.md §2); url is the brand url for logging only.
-    kind: v.optional(v.union(v.literal("generate"), v.literal("variant"))),
+    // kind "idea": write the pitches for an idea (no website); url is "" and
+    // the answers ride in `idea`. The brand is made when they are written.
+    kind: v.optional(v.union(v.literal("generate"), v.literal("variant"), v.literal("idea"))),
+    idea: v.optional(v.object({ mode: ideaMode, answers: ideaAnswers })),
     conceptId: v.optional(v.id("concepts")),
     language: v.optional(v.string()),
     languageStyle: v.optional(v.union(v.literal("code-mixed"), v.literal("native"), v.literal("roman"))),
@@ -550,6 +574,10 @@ export default defineSchema({
     email: v.string(), // lower-cased
     referrerPlatform: v.optional(v.string()),
     visitor: v.optional(v.string()), // same daily hash as linkClicks: the spam brake
+    // Idea pages: the video the visitor came from (its tracked-link slug) and
+    // that video's pitch, both worked out on the server from ?from=<slug>.
+    linkSlug: v.optional(v.string()),
+    pitchId: v.optional(v.string()),
   })
     .index("by_brandId_and_email", ["brandId", "email"])
     .index("by_brandId_and_visitor", ["brandId", "visitor"]),

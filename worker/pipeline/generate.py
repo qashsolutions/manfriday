@@ -14,6 +14,7 @@ import requests
 
 import cvx
 from pipeline.brief import Brief, synthesize_brief
+from pipeline.idea import synthesize_idea_brief
 from pipeline.match import plan_batch, plan_launch
 from pipeline.scrape import capture_page_shots, scrape, site_links
 from pipeline.slots import fill_batch
@@ -62,13 +63,15 @@ def generate_for_user(
     if cached:
         brief, brief_cost = Brief(**cached["brief"]), 0
         brand_id, brief_version = cached["brandId"], cached["briefVersion"]
-        if not cached.get("hasPageShots"):
+        if cached.get("idea"):
+            pass  # made from an idea: no site to capture or search
+        elif not cached.get("hasPageShots"):
             # Briefed before phone captures existed: take them now (no Claude call).
             with tempfile.TemporaryDirectory() as tmp:
                 shots = [_upload_image(p) for p in capture_page_shots(url, Path(tmp))]
             if shots:
                 cvx.mutation("pipeline:setPageShots", {"brandId": brand_id, "pageShotIds": shots})
-        if not cached.get("hasSiteLinks"):
+        if not cached.get("hasSiteLinks") and not cached.get("idea"):
             # Briefed before sign-up/pricing pages were looked for (no Claude call).
             cvx.mutation("pipeline:setSiteLinks", {"brandId": brand_id, "siteLinks": site_links(url)})
     else:
@@ -127,6 +130,7 @@ def generate_for_user(
         pattern_weights=goal.get("patternWeights") or {},
         prefer_avatar=bool(goal.get("preferAvatar")),
         exclude={t["id"] for t, _v, _r in launch},
+        exclude_patterns=goal.get("excludePatterns") or [],
     )
     if not regular and not launch:
         raise RuntimeError("no usable templates in the library")
@@ -136,6 +140,13 @@ def generate_for_user(
     # of up to two other markets (the "Reach other markets" goal).
     plan: list[dict] = [{"item": (t, v), "role": r, "language": None} for t, v, r in launch]
     plan += [{"item": item, "role": None, "language": None} for item in regular]
+    # Testing an idea: the videos are shared out across the ticked pitches in
+    # turn (ten over three = 4/3/3); each is told which pitch it tests.
+    idea = goal.get("idea") or None
+    pitches = (idea or {}).get("pitches") or []
+    for i, p in enumerate(plan):
+        if pitches:
+            p["pitch"] = pitches[i % len(pitches)]
     for k, market in enumerate(goal.get("markets") or []):
         idx = len(plan) - 1 - k
         if idx >= len(launch):
@@ -157,8 +168,9 @@ def generate_for_user(
             b,
             language or brief.language,
             [plan[i]["item"] for i in idxs],
-            notes=[notes_by_role.get(plan[i]["role"]) if plan[i]["role"] else None for i in idxs],
+            notes=[_note(plan[i], notes_by_role) for i in idxs],
             goal_lines=lines,
+            idea=bool(idea),
         )
         llm_cost += cost
         for i, f in zip(idxs, fills):
@@ -180,6 +192,8 @@ def generate_for_user(
         }
         if p["role"]:
             out["launchRole"] = p["role"]
+        if p.get("pitch"):
+            out["pitchId"] = p["pitch"]["id"]
         if p["language"]:
             out["language"] = p["language"]
             if p.get("style"):
@@ -199,6 +213,39 @@ def generate_for_user(
         },
     )
     return {"brandId": brand_id, "batchId": batch_id, "conceptCount": len(kept), "brief": brief.model_dump()}
+
+
+def _note(p: dict, notes_by_role: dict) -> str | None:
+    if p.get("pitch"):
+        return p["pitch"]["note"]
+    return notes_by_role.get(p["role"]) if p["role"] else None
+
+
+def generate_idea(user_id: str, idea: dict, request_id: str | None = None, worker_id: str | None = None) -> dict:
+    """Idea start: one Claude call writes the brief and 2–3 pitches from the
+    founder's answers; Convex makes the brand and its idea page. No videos
+    yet: the founder ticks the pitches first (onboarding.choosePitches)."""
+    if request_id:
+        cvx.mutation("worker:updatePipelineRequest", {"requestId": request_id, "status": "analyzing", "workerId": worker_id})
+    templates = cvx.query("pipeline:listActiveTemplates")
+    library_niches = sorted({n for t in templates for n in t.get("niches", [])})
+    brief, pitches, _cost = synthesize_idea_brief(idea["mode"], idea.get("answers") or {}, library_niches)
+    args = {
+        "userId": user_id,
+        "name": brief.name,
+        "oneLiner": brief.one_liner,
+        "audience": brief.audience,
+        "tone": brief.tone,
+        "niche": brief.niche,
+        "language": brief.language,
+        "mode": idea["mode"],
+        "answers": idea.get("answers") or {},
+        "pitches": pitches,
+    }
+    if brief.trend_niche:
+        args["trendNiche"] = brief.trend_niche
+    res = cvx.mutation("pipeline:upsertIdeaBrand", args)
+    return {"brandId": res["brandId"], "batchId": None, "conceptCount": 0, "brief": brief.model_dump()}
 
 
 def generate_variant(
@@ -227,7 +274,15 @@ def generate_variant(
         brief["languageStyle"] = language_style
     brief["source_post_in_" + ctx["sourceLanguage"]] = ctx["sourceSlots"]  # same angle, new market
     template = ctx["template"]
-    fills, llm_cost = fill_batch(brief, language, [(template, 0)])
+    idea = ctx.get("idea") or None
+    fills, llm_cost = fill_batch(
+        brief,
+        language,
+        [(template, 0)],
+        notes=[idea.get("note")] if idea else None,
+        goal_lines=(idea or {}).get("promptLines") or None,
+        idea=bool(idea),
+    )
     if not fills or fills[0] is None:
         raise RuntimeError("slot-fill produced no valid variant")
 
@@ -247,6 +302,7 @@ def generate_variant(
                 "priority": 20,
                 "llmCostCents": max(1, llm_cost),
                 "variantOf": concept_id,
+                **({"pitchId": idea["pitchId"]} if idea and idea.get("pitchId") else {}),
             }
         ],
     }

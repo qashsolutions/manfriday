@@ -12,6 +12,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest, ctx: { params: Promise<{ handle: string }> }) {
   const { handle } = await ctx.params;
   const back = new URL(`/p/${encodeURIComponent(handle)}`, req.nextUrl.origin);
+  // Idea pages: the video the visitor came from. Checked by the server; kept on
+  // the way back so the page still shows that video's pitch.
+  let via: string | undefined;
   const done = (query: Record<string, string>) => {
     for (const [k, val] of Object.entries(query)) back.searchParams.set(k, val);
     back.hash = "join";
@@ -23,6 +26,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ handle: st
     form = await req.formData();
   } catch {
     return done({ err: "invalid" });
+  }
+  const rawVia = String(form.get("from") ?? "");
+  if (/^[A-Za-z0-9_-]{1,20}$/.test(rawVia)) {
+    via = rawVia;
+    back.searchParams.set("from", via);
   }
   const email = String(form.get("email") ?? "").slice(0, 254);
   // The hidden field people never see: anything in it means a bot. Pretend it worked.
@@ -39,6 +47,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ handle: st
       secret,
       visitor: visitorKey(req.headers),
       referrerPlatform: cleanSource(String(form.get("src") ?? "")) ?? undefined,
+      ...(via ? { from: via } : {}),
     });
     return result.ok ? done({ joined: "1" }) : done({ err: result.reason ?? "missing" });
   } catch (err) {

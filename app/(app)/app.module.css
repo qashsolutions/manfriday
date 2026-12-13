@@ -569,3 +569,6 @@
   color: var(--accent);
   margin-right: 4px;
 }
+
+/* Idea start: the pitch a video tests. */
+.productTag[data-kind="pitch"] { border-color: rgba(255, 77, 109, 0.6); }

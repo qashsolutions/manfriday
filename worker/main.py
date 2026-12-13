@@ -23,7 +23,7 @@ import requests
 import cvx
 from config import POLL_SECONDS, POLL_IDLE_SECONDS, POLL_BACKOFF_AFTER
 from render.dispatch import render_job
-from pipeline.generate import generate_for_user, generate_variant
+from pipeline.generate import generate_for_user, generate_idea, generate_variant
 
 WORKER_ID = f"{platform.node()}-{uuid.uuid4().hex[:6]}"
 
@@ -57,19 +57,21 @@ def process(job: dict) -> None:
 
 def process_pipeline_request(req: dict) -> None:
     rid = req["requestId"]
-    print(f"[{WORKER_ID}] pipeline request {rid} kind={req.get('kind', 'generate')}: {req['url']}")
+    print(f"[{WORKER_ID}] pipeline request {rid} kind={req.get('kind', 'generate')}: {req.get('url') or '(idea)'}")
     try:
         if req.get("kind") == "variant":
             result = generate_variant(
                 req["userId"], req["conceptId"], req["language"], req.get("languageStyle"),
                 request_id=rid, worker_id=WORKER_ID,
             )
+        elif req.get("kind") == "idea":
+            result = generate_idea(req["userId"], req["idea"], request_id=rid, worker_id=WORKER_ID)
         else:
             result = generate_for_user(req["userId"], req["url"], request_id=rid, worker_id=WORKER_ID)
-        cvx.mutation(
-            "worker:completePipelineRequest",
-            {"requestId": rid, "brandId": result["brandId"], "batchId": result["batchId"], "workerId": WORKER_ID},
-        )
+        done = {"requestId": rid, "brandId": result["brandId"], "workerId": WORKER_ID}
+        if result.get("batchId"):
+            done["batchId"] = result["batchId"]
+        cvx.mutation("worker:completePipelineRequest", done)
         print(f"[{WORKER_ID}] pipeline done {rid}: {result['conceptCount']} concepts queued")
     except Exception as exc:
         print(f"[{WORKER_ID}] pipeline FAILED {rid}: {exc}", file=sys.stderr)

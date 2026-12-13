@@ -24,6 +24,12 @@ export default function PrivacyPage() {
         we inferred.
       </p>
       <p>
+        <strong>Your idea, if you have no website yet</strong> — your answers about the idea (what
+        it is, who it&apos;s for, the problem it solves) and the pitches Friday writes from them.
+        The answers are sent once to Anthropic to write the pitches. You can edit the pitches;
+        the answers and pitches are deleted with your account.
+      </p>
+      <p>
         <strong>What you want from Friday</strong> — the goals you pick (first users, a launch,
         other markets and the rest), your launch date, the languages you sell in, your posting
         time and the pages you send viewers to. We use them to tailor your videos and your app
@@ -153,7 +159,8 @@ export default function PrivacyPage() {
         address and your browser type, mixed with a secret only our server knows. We store that code, never your IP
         address, and because the date is part of it, it cannot be used to recognise you on another day. We don&apos;t
         use cookies to count clicks. The customer sees how many clicks each video got and from which platform, never
-        who clicked.
+        who clicked. On an idea page (a product that isn&apos;t built yet), tapping a video only shows what that video
+        was about; nothing is counted.
       </p>
       <p>
         <strong>Email sign-ups.</strong> If you leave your email address on a link page, we store it for the customer
@@ -161,12 +168,13 @@ export default function PrivacyPage() {
         product. They can download the list and are responsible for how they use it, including honouring your request
         to unsubscribe. We don&apos;t email you ourselves and don&apos;t share your address with anyone else. It is
         deleted when the customer deletes their list or their account. To have it removed sooner, ask the customer or
-        write to admin@manfriday.app.
+        write to admin@manfriday.app. On an idea page we also store which of the customer&apos;s videos you came from,
+        so they can see which version of their idea you joined for.
       </p>
       <h2 className={styles.h2}>Deletion and processors</h2>
       <p>
         <strong>Deletion.</strong> Settings → Your data → Delete removes your account, brand
-        briefs, generated concepts, your link page and the emails collected on it, and
+        briefs, idea answers and pitches, generated concepts, your link page and the emails collected on it, and
         disconnects social accounts. Posts already published
         to your own channels remain yours, on those platforms. Problem reports you sent are kept
         so we can still fix what you reported, but your email, the link to your account and your
@@ -190,7 +198,7 @@ export default function PrivacyPage() {
       <p>
         <strong>Processors.</strong> Data is processed by Clerk (authentication), Stripe
         (payments), Convex (database), Vercel (hosting), FAL and Sarvam (voice and video
-        rendering), Anthropic (text generation from your brand brief), Resend (email),
+        rendering), Anthropic (text generation from your brand brief or idea answers), Resend (email),
         PostHog (product analytics), and Axiom (logs). Each processor receives only what its
         job needs.
       </p>

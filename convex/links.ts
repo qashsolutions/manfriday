@@ -29,11 +29,23 @@ async function freeSlug(ctx: MutationCtx): Promise<string> {
 }
 
 /** Create the tracked link for a post; returns the short URL. Called inside
- *  schedulePost (same mutation, so the caption and the link commit together). */
-export async function createTrackedLink(ctx: MutationCtx, postId: Id<"posts">, targetUrl: string): Promise<string> {
+ *  schedulePost (same mutation, so the caption and the link commit together).
+ *  `tagFrom`: the target is the founder's own idea page, which is told which
+ *  video sent the visitor (?from=<slug>), so a sign-up counts for its pitch. */
+export async function createTrackedLink(ctx: MutationCtx, postId: Id<"posts">, targetUrl: string, tagFrom = false): Promise<string> {
   const slug = await freeSlug(ctx);
-  await ctx.db.insert("trackedLinks", { postId, slug, targetUrl });
+  await ctx.db.insert("trackedLinks", { postId, slug, targetUrl: tagFrom ? withParam(targetUrl, "from", slug) : targetUrl });
   return `${SITE}/l/${slug}`;
+}
+
+function withParam(url: string, key: string, value: string): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.set(key, value);
+    return u.toString();
+  } catch {
+    return url;
+  }
 }
 
 /** The link page's own link (its "Not sure?" button), made once per brand and
