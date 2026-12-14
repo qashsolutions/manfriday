@@ -16,6 +16,8 @@ import cvx
 from pipeline.brief import Brief, synthesize_brief
 from pipeline.idea import synthesize_idea_brief
 from pipeline.match import plan_batch, plan_launch
+from pipeline.netguard import BlockedAddress
+from pipeline.plain import PlainError
 from pipeline.scrape import capture_page_shots, scrape, site_links
 from pipeline.slots import fill_batch
 
@@ -76,7 +78,10 @@ def generate_for_user(
             cvx.mutation("pipeline:setSiteLinks", {"brandId": brand_id, "siteLinks": site_links(url)})
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            scraped = scrape(url, Path(tmp))
+            try:
+                scraped = scrape(url, Path(tmp))
+            except (requests.RequestException, BlockedAddress) as exc:
+                raise PlainError("Friday couldn't open that site.") from exc
             brief, brief_cost = synthesize_brief(scraped, library_niches)
             screenshot_ids = [_upload_image(p) for p in scraped.image_paths]
             page_shot_ids = [_upload_image(p) for p in capture_page_shots(url, Path(tmp))]

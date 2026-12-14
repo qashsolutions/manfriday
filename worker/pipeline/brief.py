@@ -12,6 +12,7 @@ from typing import List, Optional
 import anthropic
 from pydantic import BaseModel, Field
 
+from . import claude
 from .scrape import ScrapeResult
 
 MODEL = "claude-opus-5"
@@ -43,9 +44,10 @@ class Brief(BaseModel):
 def synthesize_brief(scraped: ScrapeResult, library_niches: list[str] | None = None) -> tuple[Brief, int]:
     """Returns (brief, cost_cents_estimate)."""
     client = anthropic.Anthropic()
-    response = client.messages.parse(
+    response = claude.parse(
+        client,
+        "brief",
         model=MODEL,
-        max_tokens=2000,
         system=(
             "You write brand briefs for a short-form video engine. Read the site "
             "content and produce a precise, unhyped brief. The niche must be a "

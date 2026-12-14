@@ -13,6 +13,8 @@ from typing import Dict, List
 import anthropic
 from pydantic import BaseModel, Field
 
+from . import claude
+
 MODEL = "claude-opus-5"
 
 LANGUAGE_NAMES = {
@@ -142,9 +144,10 @@ def fill_batch(
     )
 
     def call(prompt: str) -> tuple[BatchFill, int]:
-        response = client.messages.parse(
+        response = claude.parse(
+            client,
+            "slot-fill",
             model=MODEL,
-            max_tokens=8000,
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": prompt}],
             output_format=BatchFill,

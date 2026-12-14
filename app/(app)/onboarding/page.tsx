@@ -292,8 +292,7 @@ export default function OnboardingPage() {
 
       {request?.status === "failed" && !ideaBrand && (
         <p className={styles.error}>
-          Friday hit a wall reading that site{request.error ? ` (${request.error})` : ""} — try
-          another URL.
+          {request.error ?? "Friday couldn't read that site."} Try again, or try another address.
         </p>
       )}
 

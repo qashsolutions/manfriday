@@ -24,6 +24,7 @@ import cvx
 from config import POLL_SECONDS, POLL_IDLE_SECONDS, POLL_BACKOFF_AFTER
 from render.dispatch import render_job
 from pipeline.generate import generate_for_user, generate_idea, generate_variant
+from pipeline.plain import for_people
 
 WORKER_ID = f"{platform.node()}-{uuid.uuid4().hex[:6]}"
 
@@ -74,8 +75,9 @@ def process_pipeline_request(req: dict) -> None:
         cvx.mutation("worker:completePipelineRequest", done)
         print(f"[{WORKER_ID}] pipeline done {rid}: {result['conceptCount']} concepts queued")
     except Exception as exc:
-        print(f"[{WORKER_ID}] pipeline FAILED {rid}: {exc}", file=sys.stderr)
-        cvx.mutation("worker:failPipelineRequest", {"requestId": rid, "error": str(exc)[:500], "workerId": WORKER_ID})
+        print(f"[{WORKER_ID}] pipeline FAILED {rid}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        # The person sees plain words only; the detail is in the line above.
+        cvx.mutation("worker:failPipelineRequest", {"requestId": rid, "error": for_people(exc), "workerId": WORKER_ID})
 
 
 def next_delay(idle_passes: int) -> float:

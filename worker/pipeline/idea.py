@@ -15,7 +15,9 @@ from typing import List, Optional
 import anthropic
 from pydantic import BaseModel, Field
 
+from . import claude
 from .brief import LANGUAGE_CODES, MODEL, Brief
+from .plain import PlainError
 
 
 class PitchOut(BaseModel):
@@ -63,9 +65,10 @@ def synthesize_idea_brief(mode: str, answers: dict, library_niches: list[str] | 
         raise ValueError(f"unknown idea mode {mode!r}")
     quoted = json.dumps({k: v for k, v in answers.items() if v}, ensure_ascii=False, indent=2)
     client = anthropic.Anthropic()
-    response = client.messages.parse(
+    response = claude.parse(
+        client,
+        "idea brief",
         model=MODEL,
-        max_tokens=2000,
         system=SYSTEM,
         messages=[
             {
@@ -106,5 +109,5 @@ def clean(out: IdeaBrief, library_niches: list[str] | None) -> tuple[Brief, list
         if p.name.strip() and p.promise.strip()
     ][:3]
     if not pitches:
-        raise RuntimeError("Friday couldn't write pitches from those answers")
+        raise PlainError("Friday couldn't write pitches from those answers.")
     return brief, pitches
