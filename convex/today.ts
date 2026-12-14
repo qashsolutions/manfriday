@@ -14,7 +14,7 @@ import {
   type GoalKey,
   type LaunchRole,
 } from "../lib/goals";
-import { tiktokCaption } from "../lib/link-page";
+import { SIGNUP_LIST_CAP, tiktokCaption } from "../lib/link-page";
 import { IDEA_MIN_VIEWS, ideaVerdict } from "../lib/idea";
 import { addLocalDays, localDayKey, zonedTimeToUtc } from "../lib/schedule";
 
@@ -154,11 +154,14 @@ export const myToday = query({
       visitsBefore += await clicksBetween(ctx, pageLink._id, dayBeforeStart, yesterdayStart);
     }
     perVideo.sort((a, b) => b.clicks - a.clicks);
-    const signupRows = await ctx.db
-      .query("linkSignups")
-      .withIndex("by_brandId_and_email", (q) => q.eq("brandId", brand._id))
-      .take(2000);
-    const signups = signupRows.filter((r) => r._creationTime >= yesterdayStart && r._creationTime < todayStart).length;
+    // Yesterday's sign-ups by time (the email index is in email order, so a
+    // capped read of it missed recent ones once a list passed its cap).
+    const signups = (
+      await ctx.db
+        .query("linkSignups")
+        .withIndex("by_brandId", (q) => q.eq("brandId", brand._id).gte("_creationTime", yesterdayStart).lt("_creationTime", todayStart))
+        .take(SIGNUP_LIST_CAP)
+    ).length;
     let youtubeViews = 0;
     for (const p of recent.slice(0, 50)) {
       if (!(await forThisProduct(p))) continue;
@@ -207,12 +210,18 @@ export const myToday = query({
         }
         row.taps += linkOf.get(p._id)?.clickCount ?? 0;
       }
-      let fromPage = 0;
-      for (const r of signupRows) {
-        const row = r.pitchId ? rows.get(r.pitchId) : undefined;
-        if (row) row.signups += 1;
-        else fromPage += 1;
-      }
+      // Each pitch counted on its own index; past the cap the panel says "5,000+".
+      let signupsCapped = false;
+      const countFor = async (pitchId: string | undefined) => {
+        const got = await ctx.db
+          .query("linkSignups")
+          .withIndex("by_brandId_and_pitchId", (q) => q.eq("brandId", brand._id).eq("pitchId", pitchId))
+          .take(SIGNUP_LIST_CAP + 1);
+        if (got.length > SIGNUP_LIST_CAP) signupsCapped = true;
+        return Math.min(got.length, SIGNUP_LIST_CAP);
+      };
+      for (const row of rows.values()) row.signups = await countFor(row.id);
+      const fromPage = await countFor(undefined);
       const list = [...rows.values()].filter((r) => r.on || r.posted > 0);
       idea = {
         mode: brand.idea.mode,
@@ -221,7 +230,8 @@ export const myToday = query({
         minViews: IDEA_MIN_VIEWS,
         pitches: list,
         verdict: ideaVerdict(list),
-        signups: signupRows.length,
+        signups: [...rows.values()].reduce((n, r) => n + r.signups, fromPage),
+        signupsCapped,
         fromPage,
       };
     }

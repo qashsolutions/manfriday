@@ -11,6 +11,8 @@ export const LEGACY_YOUTUBE_VISIBILITY: YoutubeVisibility = "private";
 export const LINK_PAGE_PATH = "/p/";
 /** Newest published videos shown on the page. */
 export const LINK_PAGE_TILES = 12;
+/** The most sign-ups any one read counts or lists; past it the screen says "5,000+". */
+export const SIGNUP_LIST_CAP = 5000;
 /** Email sign-ups one visitor can leave on one page in a day (spam brake). */
 export const SIGNUPS_PER_VISITOR_PER_DAY = 3;
 

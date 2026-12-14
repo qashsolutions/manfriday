@@ -427,7 +427,9 @@ export default defineSchema({
   })
     .index("by_status_and_publishAt", ["status", "publishAt"]) // scheduler scan
     .index("by_postId", ["postId"])
-    .index("by_accountId", ["accountId"]), // stats refresh + purge on disconnect
+    .index("by_accountId", ["accountId"]) // purge on disconnect
+    // Daily stats refresh: a channel's live videos, newest first (convex/stats.ts).
+    .index("by_accountId_and_status", ["accountId", "status"]),
 
   metrics: defineTable({
     // time-series snapshots per publication
@@ -580,5 +582,8 @@ export default defineSchema({
     pitchId: v.optional(v.string()),
   })
     .index("by_brandId_and_email", ["brandId", "email"])
-    .index("by_brandId_and_visitor", ["brandId", "visitor"]),
+    .index("by_brandId_and_visitor", ["brandId", "visitor"])
+    // Counting: by day (Convex ends every index with _creationTime), and per pitch.
+    .index("by_brandId", ["brandId"])
+    .index("by_brandId_and_pitchId", ["brandId", "pitchId"]),
 });

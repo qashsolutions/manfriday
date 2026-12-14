@@ -15,6 +15,7 @@ import type * as allowance from "../allowance.js";
 import type * as billing from "../billing.js";
 import type * as brands from "../brands.js";
 import type * as crons from "../crons.js";
+import type * as dataExport from "../dataExport.js";
 import type * as dev from "../dev.js";
 import type * as email from "../email.js";
 import type * as feed from "../feed.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   billing: typeof billing;
   brands: typeof brands;
   crons: typeof crons;
+  dataExport: typeof dataExport;
   dev: typeof dev;
   email: typeof email;
   feed: typeof feed;

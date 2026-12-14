@@ -361,3 +361,8 @@
   flex-wrap: wrap;
   margin-top: 12px;
 }
+
+/* Your data: Download sits above the red Delete panel, with a gap between. */
+.dataPanel {
+  margin-bottom: 12px;
+}

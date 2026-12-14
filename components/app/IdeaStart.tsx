@@ -506,7 +506,7 @@ export function IdeaToday({ idea, name }: { idea: TodayIdea; name: string }) {
 
       {idea.signups > 0 && (
         <p className={styles.tiDim}>
-          {plural(idea.signups, "person joined", "people joined")} your list
+          {idea.signupsCapped ? `More than ${num(idea.signups)} people joined` : plural(idea.signups, "person joined", "people joined")} your list
           {idea.fromPage > 0 ? ` (${num(idea.fromPage)} from the page itself, not a video)` : ""} ·{" "}
           <a href="/settings#link-page">See list</a>
         </p>

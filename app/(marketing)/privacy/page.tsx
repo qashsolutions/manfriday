@@ -173,6 +173,11 @@ export default function PrivacyPage() {
       </p>
       <h2 className={styles.h2}>Deletion and processors</h2>
       <p>
+        <strong>A copy of your data.</strong> Settings → Your data → Download gives you one file (JSON) with your
+        account, products, picks, posts, YouTube view counts, taps and the emails collected on your link page. It never
+        contains access to your social accounts. Your sign-in details stay with Clerk and your card with Stripe.
+      </p>
+      <p>
         <strong>Deletion.</strong> Settings → Your data → Delete removes your account, brand
         briefs, idea answers and pitches, generated concepts, your link page and the emails collected on it, and
         disconnects social accounts. Posts already published

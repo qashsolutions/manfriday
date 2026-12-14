@@ -34,15 +34,22 @@ export const refreshAll = internalMutation({
   },
 });
 
+/** Videos refreshed per channel per day, newest first: 50 per videos.list call,
+ *  so at most 40 units a channel. (It used to read the channel's first 500
+ *  publications oldest first, so after ~500 uploads new videos got no counts.)
+ *  Past this, the oldest videos stop refreshing and their counts age out. */
+export const REFRESH_MAX_VIDEOS = 2000;
+
 export const livePublicationsForAccount = internalQuery({
   args: { accountId: v.id("socialAccounts") },
   handler: async (ctx: QueryCtx, args) => {
     const rows = await ctx.db
       .query("publications")
-      .withIndex("by_accountId", (q) => q.eq("accountId", args.accountId))
-      .take(500);
+      .withIndex("by_accountId_and_status", (q) => q.eq("accountId", args.accountId).eq("status", "live"))
+      .order("desc")
+      .take(REFRESH_MAX_VIDEOS);
     return rows
-      .filter((p) => p.status === "live" && !!p.platformPostId)
+      .filter((p) => !!p.platformPostId)
       .map((p) => ({ publicationId: p._id, videoId: p.platformPostId as string }));
   },
 });

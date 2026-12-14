@@ -3,6 +3,9 @@ import { api, internal } from "../../convex/_generated/api";
 import { PURGE_BATCH } from "../../convex/account";
 import { CLERK_ID, harness, seed } from "./setup";
 import type { Id } from "../../convex/_generated/dataModel";
+import { REFRESH_MAX_VIDEOS } from "../../convex/stats";
+import { SIGNUP_LIST_CAP } from "../../lib/link-page";
+import { addLocalDays, localDayKey } from "../../lib/schedule";
 
 /** What an account looks like after heavy use (21 Nov 2026 audit): several reads
  *  used to look only at a user's OLDEST 200 posts, so newer posts went missing. */
@@ -131,5 +134,105 @@ describe("new picks", () => {
     });
     const req = await t.withIdentity({ subject: CLERK_ID }).query(api.onboarding.myLatestRequest, {});
     expect(req?.previews).toEqual({ ready: 4, total: 10 });
+  });
+});
+
+describe("after a long time (13 Dec 2026 review)", () => {
+  test("the daily view refresh covers new videos past the 500th upload, newest first", async () => {
+    const t = harness();
+    const s = await seed(t);
+    const ids = await t.run(async (ctx) => {
+      const postId = await ctx.db.insert("posts", { userId: s.userId, conceptId: s.conceptId, publishAt: 1, captionByPlatform: {}, approvedAt: 1 });
+      const out: string[] = [];
+      for (let i = 0; i < 620; i++) {
+        // Every tenth one failed or never went out: not refreshed.
+        const live = i % 10 !== 0;
+        await ctx.db.insert("publications", {
+          postId, accountId: s.youtube, platform: "youtube", status: live ? "live" : "failed",
+          platformPostId: live ? `vid${i}` : undefined, publishAt: i, attempts: 1, idempotencyKey: `k${i}`,
+        });
+        if (live) out.push(`vid${i}`);
+      }
+      return out;
+    });
+    const got = await t.query(internal.stats.livePublicationsForAccount, { accountId: s.youtube });
+    // The old read took the channel's first 500 rows, oldest first: vid619 was missing.
+    expect(got).toHaveLength(ids.length);
+    expect(got[0].videoId).toBe("vid619");
+    expect(new Set(got.map((g) => g.videoId))).toEqual(new Set(ids));
+  });
+
+  test(`past ${REFRESH_MAX_VIDEOS} live videos, the newest ${REFRESH_MAX_VIDEOS} are refreshed`, async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run(async (ctx) => {
+      const postId = await ctx.db.insert("posts", { userId: s.userId, conceptId: s.conceptId, publishAt: 1, captionByPlatform: {}, approvedAt: 1 });
+      for (let i = 0; i < REFRESH_MAX_VIDEOS + 5; i++) {
+        await ctx.db.insert("publications", {
+          postId, accountId: s.youtube, platform: "youtube", status: "live", platformPostId: `vid${i}`, publishAt: i, attempts: 1, idempotencyKey: `k${i}`,
+        });
+      }
+    });
+    const got = await t.query(internal.stats.livePublicationsForAccount, { accountId: s.youtube });
+    expect(got).toHaveLength(REFRESH_MAX_VIDEOS);
+    expect(got.some((g) => g.videoId === `vid${REFRESH_MAX_VIDEOS + 4}`)).toBe(true);
+    expect(got.some((g) => g.videoId === "vid0")).toBe(false);
+  });
+
+  test("yesterday's sign-ups are counted by date, even with 2,000+ on the list", async () => {
+    const t = harness();
+    const tz = "UTC";
+    const yesterdayNoon = Date.parse(`${addLocalDays(tz, localDayKey(tz, Date.now()), -1)}T12:00:00Z`);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(yesterdayNoon);
+    const s = await seed(t);
+    // Yesterday: 7, with emails that sort LAST.
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 7; i++) await ctx.db.insert("linkSignups", { brandId: s.brandId, email: `zz-${i}@example.com` });
+    });
+    vi.useRealTimers();
+    // Today: 2,100 that sort first. The old count read 2,000 rows in email order and found 0.
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 2100; i++) await ctx.db.insert("linkSignups", { brandId: s.brandId, email: `a-${String(i).padStart(4, "0")}@example.com` });
+    });
+    const today = await t.withIdentity({ subject: CLERK_ID }).query(api.today.myToday, {});
+    expect(today && "yesterday" in today ? today.yesterday?.signups : null).toBe(7);
+  });
+
+  test("an idea's sign-ups per pitch are right past 2,000, and say so past the cap", async () => {
+    const t = harness();
+    const s = await seed(t);
+    await t.run((ctx) =>
+      ctx.db.patch("brands", s.brandId, {
+        url: "https://manfriday.app/p/talkbill", linkHandle: "talkbill", linkEmails: true, goalsAt: 1, facts: [],
+        idea: {
+          mode: "idea", answers: { idea: "Invoices by voice" }, chosenAt: 1,
+          pitches: [
+            { id: "p1", name: "Invoice in 10 seconds", promise: "Say it, it's sent.", audience: "Freelancers", on: true },
+            { id: "p2", name: "Stop chasing payments", promise: "Sent the day the work is done.", audience: "Photographers", on: true },
+            { id: "p3", name: "Admin for people who hate admin", promise: "One sentence.", audience: "Creatives", on: false },
+          ],
+        },
+      }),
+    );
+    const add = (n: number, pitchId: string | undefined, tag: string) =>
+      t.run(async (ctx) => {
+        for (let i = 0; i < n; i++) await ctx.db.insert("linkSignups", { brandId: s.brandId, email: `${tag}-${i}@example.com`, pitchId });
+      });
+    await add(2100, "p1", "a"); // sorts before p2's emails: the old read never reached them
+    await add(5, "p2", "b");
+    await add(3, undefined, "c");
+    const panel = async () => {
+      const today = await t.withIdentity({ subject: CLERK_ID }).query(api.today.myToday, {});
+      return today && "idea" in today ? today.idea : null;
+    };
+    let idea = await panel();
+    const by = Object.fromEntries(idea!.pitches.map((p) => [p.id, p.signups]));
+    expect(by).toEqual({ p1: 2100, p2: 5 });
+    expect(idea).toMatchObject({ fromPage: 3, signups: 2108, signupsCapped: false });
+    await add(SIGNUP_LIST_CAP - 2100 + 1, "p1", "d");
+    idea = await panel();
+    expect(idea?.pitches.find((p) => p.id === "p1")?.signups).toBe(SIGNUP_LIST_CAP);
+    expect(idea?.signupsCapped).toBe(true);
   });
 });

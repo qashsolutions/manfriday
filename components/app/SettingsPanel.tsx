@@ -10,6 +10,7 @@ import { LanguageChip } from "./LanguageChip";
 import { ConnectedAccounts } from "./ConnectedAccounts";
 import { PresenterPanel } from "./PresenterPanel";
 import { BillingSection } from "./BillingSection";
+import { DownloadData } from "./DownloadData";
 import { ProductBriefs } from "./ProductBriefs";
 import { LinkPageSettings } from "./LinkPageSettings";
 import { GoalSettings } from "./GoalSettings";
@@ -320,6 +321,11 @@ export function SettingsPanel() {
         {/* Data */}
         <section className={styles.section} aria-labelledby="s-data">
           <h2 id="s-data" className={`mono ${styles.sectionTitle}`}>YOUR DATA</h2>
+          <Show when="signed-in">
+            <div className={`${styles.panel} ${styles.dataPanel}`}>
+              <DownloadData />
+            </div>
+          </Show>
           <div className={`${styles.panel} ${styles.danger}`}>
             <div className={styles.row}>
               <div>

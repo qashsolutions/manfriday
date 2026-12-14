@@ -9,6 +9,7 @@ import { landingFor } from "../lib/goals";
 import {
   LEGACY_YOUTUBE_VISIBILITY,
   LINK_PAGE_TILES,
+  SIGNUP_LIST_CAP,
   SIGNUPS_PER_VISITOR_PER_DAY,
   bioUrlProblem,
   cleanBioUrl,
@@ -25,7 +26,6 @@ import {
  *  video carrying that video's own tracked link, so a single bio link still
  *  tells the founder which video sent the visitor. */
 
-const SIGNUP_LIST_CAP = 5000;
 const DELETE_BATCH = 400;
 
 async function myBrandDoc(ctx: QueryCtx | MutationCtx): Promise<Doc<"brands"> | null> {
