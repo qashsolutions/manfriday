@@ -1,3 +1,4 @@
+import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { PUBLIC_FEEDS, PUBLIC_PAGES } from "./routes";
 
@@ -118,5 +119,32 @@ test.describe("invitation flow", () => {
     await expect(page.getByText(/you.re invited/i)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
     await expect(page.getByText(/join the waitlist/i)).toHaveCount(0);
+  });
+});
+
+test.describe("sign-up", () => {
+  // The test account already exists in Clerk, so its email is "taken". Nothing
+  // is created: Clerk refuses the sign-up before it starts.
+  const EMAIL = process.env.E2E_TEST_EMAIL;
+  test.skip(!EMAIL, "set E2E_TEST_EMAIL in .env.test.local");
+
+  test("a taken email offers sign-in or a different email", async ({ page }) => {
+    await setupClerkTestingToken({ page });
+    await page.goto("/signup", { waitUntil: "load" });
+    await page.getByLabel(/email address/i).fill(EMAIL!);
+    await page.getByLabel(/^password/i).fill(`Mf-${crypto.randomUUID()}`);
+    await page.getByRole("button", { name: /^continue$/i }).click();
+
+    // Clerk also writes the message into a screen-reader-only live region, so
+    // check the visible one under the field.
+    const error = page.locator("#error-emailAddress");
+    await expect(error).toHaveText("This email already has an account. Sign in with it, or use a different email.");
+    await expect(error).toBeVisible();
+    await expect(page.getByText(/is taken/i)).toHaveCount(0);
+
+    const signIn = page.getByRole("link", { name: /^sign in$/i });
+    await expect(signIn).toBeVisible();
+    await signIn.click();
+    await expect(page).toHaveURL(/\/login/);
   });
 });
