@@ -164,4 +164,22 @@ test.describe("sign-up", () => {
     await expect(page.locator(".cl-identityPreviewText")).toHaveText(fresh);
     await expect(page.getByRole("button", { name: /edit email address/i })).toBeVisible();
   });
+
+  test("a weak password is refused, a strong one is not", async ({ page }) => {
+    // Clerk's strength check (user, 14 Dec 2026). "summer2026" has letters and
+    // numbers and 10 characters, and is still easy to guess.
+    await setupClerkTestingToken({ page });
+    await page.goto("/signup", { waitUntil: "load" });
+    await page.getByLabel(/email address/i).fill(`mf-${Date.now()}+clerk_test@example.com`);
+    const password = page.getByLabel(/^password/i);
+
+    await password.fill(`Mf-${crypto.randomUUID()}`);
+    await expect(page.getByText(/meets all the necessary requirements/i).first()).toBeVisible();
+
+    await password.fill("summer2026");
+    await expect(page.getByText(/not strong enough/i).first()).toBeVisible();
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page.getByText(/not strong enough/i).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /verify your email/i })).toHaveCount(0);
+  });
 });
