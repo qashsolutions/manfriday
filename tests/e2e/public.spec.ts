@@ -147,4 +147,21 @@ test.describe("sign-up", () => {
     await signIn.click();
     await expect(page).toHaveURL(/\/login/);
   });
+
+  test("the code step shows where the code went, with a way to fix it", async ({ page }) => {
+    // A "+clerk_test" address is Clerk's test address: no email is sent, and
+    // stopping at the code step leaves no account behind.
+    const fresh = `mf-${Date.now()}+clerk_test@example.com`;
+    await setupClerkTestingToken({ page });
+    await page.goto("/signup", { waitUntil: "load" });
+    // First step: our panel's title only, not Clerk's own heading too.
+    await expect(page.getByRole("heading", { name: "Create your account" })).toHaveCount(1);
+    await page.getByLabel(/email address/i).fill(fresh);
+    await page.getByLabel(/^password/i).fill(`Mf-${crypto.randomUUID()}`);
+    await page.getByRole("button", { name: /^continue$/i }).click();
+
+    await expect(page.getByRole("heading", { name: /verify your email/i })).toBeVisible();
+    await expect(page.locator(".cl-identityPreviewText")).toHaveText(fresh);
+    await expect(page.getByRole("button", { name: /edit email address/i })).toBeVisible();
+  });
 });

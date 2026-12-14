@@ -97,13 +97,22 @@ export function clerkAppearanceFor(mode: ClerkMode): Appearance {
   // overlapped and the labels clipped to "oogl" / "Co…".
   signIn: { elements: authCard(c) },
   // <SignUp/> lives only on /signup, inside our own panel, whose title already
-  // says "Create your account": no second card, border or heading inside it.
+  // says "Create your account": no second card or border, and no heading on the
+  // first step. Later steps keep theirs: the code step's header is the only
+  // place that shows where the code went, with its Edit button (14 Dec 2026: a
+  // tester typed the wrong address, the code bounced, and nothing showed it).
   signUp: {
     elements: {
       rootBox: { width: "100%" },
       cardBox: { width: "100%", minWidth: 0, boxShadow: "none", border: "0" },
-      card: { minWidth: 0, padding: "0 0 8px", gap: "18px", background: "transparent", boxShadow: "none" },
-      header: { display: "none" },
+      card: {
+        minWidth: 0,
+        padding: "0 0 8px",
+        gap: "18px",
+        background: "transparent",
+        boxShadow: "none",
+        "&.cl-signUp-start .cl-header": { display: "none" },
+      },
     },
   },
   // The waitlist sits inside our own panel on /signup. Left at its natural
