@@ -160,7 +160,8 @@ export const clerkIdOf = internalQuery({
 
 type SecondFactor = "ok" | "missing" | "unverified";
 
-async function secondFactor(ctx: ActionCtx, userId: string): Promise<SecondFactor> {
+/** Also used to open sign-up lists (signupLock.ts). */
+export async function secondFactor(ctx: ActionCtx, userId: string): Promise<SecondFactor> {
   const key = env.CLERK_SECRET_KEY;
   const clerkId: string | null = await ctx.runQuery(internal.oauth.clerkIdOf, { userId: userId as Id<"users"> });
   if (!key || !clerkId) return "unverified";

@@ -175,7 +175,9 @@ export default function PrivacyPage() {
       <p>
         <strong>A copy of your data.</strong> Settings → Your data → Download gives you one file (JSON) with your
         account, products, picks, posts, YouTube view counts, taps and the emails collected on your link page. It never
-        contains access to your social accounts. Your sign-in details stay with Clerk and your card with Stripe.
+        contains access to your social accounts. Your sign-in details stay with Clerk and your card with Stripe. The
+        emails on your link page belong to other people, so downloading them (here or as a CSV) needs a passkey or an
+        authenticator app on your account.
       </p>
       <p>
         <strong>Deletion.</strong> Settings → Your data → Delete removes your account, brand

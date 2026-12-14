@@ -114,6 +114,13 @@
   cursor: pointer;
 }
 
+/* Inside a row: lines up with the row's own text. */
+.rowError {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--accent);
+}
+
 .count {
   margin: 0;
   font-family: var(--font-display);

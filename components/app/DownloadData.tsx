@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useConvex } from "convex/react";
+import { useAction, useConvex } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
 import styles from "./SettingsPanel.module.css";
@@ -18,6 +18,10 @@ export function DownloadData() {
   const convex = useConvex();
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  // Sign-up lists are other people's emails: the server checks for a passkey
+  // or an authenticator app before they can be read (convex/signupLock.ts).
+  const openLists = useAction(api.signupLock.openSignupLists);
 
   const all = async (part: Part, of?: string) => {
     const rows: unknown[] = [];
@@ -37,12 +41,16 @@ export function DownloadData() {
   const run = async () => {
     setState("busy");
     setError(null);
+    setNote(null);
     try {
       const start = await convex.query(api.dataExport.exportStart, {});
+      // Ask once, and only if there is a list to read.
+      const opened = start.products.some((p) => p.linkPage) ? await openLists({}) : { ok: true as const };
+      const listsShut = opened.ok ? null : opened.error;
       const [picks, posts, usage, requests] = await Promise.all([all("picks"), all("posts"), all("usage"), all("requests")]);
       const products = [];
       for (const p of start.products) {
-        const signups = p.linkPage ? await all("signups", p.id) : [];
+        const signups = !p.linkPage ? [] : listsShut ? `Not in this file. ${listsShut}` : await all("signups", p.id);
         const notSureLink = p.linkPage?.notSureLink
           ? { ...p.linkPage.notSureLink, tapLog: p.linkPage.notSureLink.taps > 0 ? await all("taps", p.linkPage.notSureLink.id) : [] }
           : null;
@@ -79,6 +87,7 @@ export function DownloadData() {
       a.download = `manfriday-data-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      if (listsShut) setNote(`Downloaded, without your sign-up lists. ${listsShut}`);
       setState("idle");
     } catch (err) {
       setError(err instanceof ConvexError && typeof err.data === "string" ? err.data : "Couldn't make the file. Try again.");
@@ -94,6 +103,11 @@ export function DownloadData() {
           One file with what Friday keeps about you: your account, products, picks, posts, taps and sign-up lists.
           Access to your channels is never in it.
         </p>
+        {note && state !== "error" && (
+          <p className={styles.rowSub} role="status">
+            {note}
+          </p>
+        )}
         {state === "error" && (
           <p className={styles.rowSub} role="alert">
             {error}

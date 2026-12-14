@@ -32,6 +32,7 @@ import type * as oauth from "../oauth.js";
 import type * as onboarding from "../onboarding.js";
 import type * as pipeline from "../pipeline.js";
 import type * as publishing from "../publishing.js";
+import type * as signupLock from "../signupLock.js";
 import type * as stats from "../stats.js";
 import type * as stripeApi from "../stripeApi.js";
 import type * as today from "../today.js";
@@ -70,6 +71,7 @@ declare const fullApi: ApiFromModules<{
   onboarding: typeof onboarding;
   pipeline: typeof pipeline;
   publishing: typeof publishing;
+  signupLock: typeof signupLock;
   stats: typeof stats;
   stripeApi: typeof stripeApi;
   today: typeof today;

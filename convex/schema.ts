@@ -118,6 +118,7 @@ export default defineSchema({
     guestExpiresAt: v.optional(v.number()),
     // Deletion in progress (account.ts purge runs in batches until the row is gone).
     deletingAt: v.optional(v.number()),
+    signupListsOpenUntil: v.optional(v.number()), // sign-up lists readable (passkey/2FA checked); a scheduled job clears it (signupLock.ts)
     // "Keep it and it's on your calendar" — on unless the user turns it off.
     autoSchedule: v.optional(v.boolean()),
     // How YouTube uploads go up (Settings › Posting). Absent = public, the

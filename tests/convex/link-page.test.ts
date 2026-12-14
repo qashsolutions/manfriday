@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id } from "./setup";
+import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id, openSignupLists } from "./setup";
 
 const SECRET = "ls_test_secret";
 
@@ -167,7 +167,10 @@ describe("email sign-ups", () => {
     expect(await join("b@example.com")).toEqual({ ok: true });
     expect(await join("c@example.com")).toEqual({ ok: true });
     expect(await join("d@example.com")).toEqual({ ok: false, reason: "limit" }); // 4th from one visitor today
-    const list = await me.query(api.linkPage.mySignups, {});
+    // Locked until a passkey/2FA check opens it (signupLock.ts).
+    expect(await me.query(api.linkPage.mySignups, {})).toBeNull();
+    await openSignupLists(t);
+    const list = (await me.query(api.linkPage.mySignups, {}))!;
     expect(list.map((r) => r.email).sort()).toEqual(["a@example.com", "b@example.com", "c@example.com"]);
     expect(list[0].from).toBe("tiktok");
     expect((await me.query(api.linkPage.mine, {}))!.signups).toBe(3);

@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { SIGNED_OUT, currentUserId } from "./users";
+import { listsOpen } from "./signupLock";
 import { SITE, ensurePageLink, fromOurServer, withUtm } from "./links";
 import { landingFor } from "../lib/goals";
 import {
@@ -376,12 +377,14 @@ export const signup = mutation({
   },
 });
 
-/** The founder's list, for the CSV download. */
+/** The founder's list, for the CSV download. null while the lists are locked:
+ *  a passkey or authenticator app opens them for a while (signupLock.ts). */
 export const mySignups = query({
   args: {},
   handler: async (ctx: QueryCtx) => {
     const brand = await myBrandDoc(ctx);
     if (!brand) return [];
+    if (!listsOpen(await ctx.db.get("users", brand.userId))) return null;
     const rows = await ctx.db
       .query("linkSignups")
       .withIndex("by_brandId_and_email", (q) => q.eq("brandId", brand._id))

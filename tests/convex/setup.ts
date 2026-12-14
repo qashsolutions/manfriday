@@ -44,3 +44,12 @@ export async function seed(t: ReturnType<typeof convexTest>, opts: { presenter?:
 
 export type Seed = Awaited<ReturnType<typeof seed>>;
 export type { Id };
+
+/** Opens a founder's sign-up lists as a passkey/2FA check would (signupLock.ts),
+ *  for tests about the lists themselves. The check is tested in signup-lock.test.ts. */
+export async function openSignupLists(t: ReturnType<typeof harness>, clerkId = CLERK_ID) {
+  await t.run(async (ctx) => {
+    const u = await ctx.db.query("users").withIndex("by_clerkId", (q) => q.eq("clerkId", clerkId)).unique();
+    if (u) await ctx.db.patch("users", u._id, { signupListsOpenUntil: Date.now() + 60_000 });
+  });
+}

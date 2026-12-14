@@ -16,6 +16,7 @@ import { query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { currentUserId } from "./users";
+import { LISTS_LOCKED, listsOpen } from "./signupLock";
 
 const SIGNED_OUT = "Sign in to download your data.";
 
@@ -217,6 +218,8 @@ export const exportRows = query({
       const brandId = args.of ? ctx.db.normalizeId("brands", args.of) : null;
       const brand = brandId ? await ctx.db.get("brands", brandId) : null;
       if (!brand || brand.userId !== u._id) return done;
+      // Other people's emails: only after a passkey/2FA check (signupLock.ts).
+      if (!listsOpen(u)) throw new ConvexError(LISTS_LOCKED);
       const r = await ctx.db
         .query("linkSignups")
         .withIndex("by_brandId", (q) => q.eq("brandId", brand._id))

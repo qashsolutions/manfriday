@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { LINK_PAGE_PATH } from "@/lib/link-page";
 import styles from "./SettingsPanel.module.css";
@@ -30,6 +30,11 @@ export function LinkPageSettings() {
   const setEmails = useMutation(api.linkPage.setEmails);
   const deleteList = useMutation(api.linkPage.deleteMySignups);
   const setTiktokBio = useMutation(api.linkPage.setTiktokBio);
+  // The list is other people's emails: the server checks for a passkey or an
+  // authenticator app first (convex/signupLock.ts), then lets it be read.
+  const openLists = useAction(api.signupLock.openSignupLists);
+  const [opening, setOpening] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
   const [bioDraft, setBioDraft] = useState<string | null>(null);
   const [bioBusy, setBioBusy] = useState(false);
   const [bioError, setBioError] = useState<string | null>(null);
@@ -46,6 +51,11 @@ export function LinkPageSettings() {
   // The list loads only when asked for, then downloads once it arrives.
   useEffect(() => {
     if (!exporting || signups === undefined) return;
+    if (signups === null) {
+      setListError("Your sign-up list locked again. Download once more.");
+      setExporting(false);
+      return;
+    }
     const rows = [["email", "joined", "came_from"], ...signups.map((s) => [s.email, new Date(s.joinedAt).toISOString(), s.from])];
     const csv = rows.map((r) => r.map(cell).join(",")).join("\r\n");
     const a = document.createElement("a");
@@ -55,6 +65,20 @@ export function LinkPageSettings() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setExporting(false);
   }, [exporting, signups, handle]);
+
+  const downloadCsv = async () => {
+    setListError(null);
+    setOpening(true);
+    try {
+      const r = await openLists({});
+      if (r.ok) setExporting(true);
+      else setListError(r.error);
+    } catch (err) {
+      setListError(errorText(err));
+    } finally {
+      setOpening(false);
+    }
+  };
 
   if (data === undefined) return <div className={styles.panel} />;
   if (data === null) {
@@ -297,6 +321,11 @@ export function LinkPageSettings() {
               {data.signupsCapped ? "+" : ""}
             </p>
             <p className={styles.rowSub}>{data.signups === 1 ? "sign-up" : "sign-ups"} so far</p>
+            {listError && (
+              <p className={own.rowError} role="alert">
+                {listError}
+              </p>
+            )}
           </div>
           {data.signups > 0 &&
             (confirmDelete ? (
@@ -315,8 +344,8 @@ export function LinkPageSettings() {
               </span>
             ) : (
               <span className={styles.btnRow}>
-                <button type="button" className={styles.ghostBtn} disabled={exporting} onClick={() => setExporting(true)}>
-                  {exporting ? "Preparing…" : "Download CSV"}
+                <button type="button" className={styles.ghostBtn} disabled={exporting || opening} onClick={() => void downloadCsv()}>
+                  {exporting || opening ? "Preparing…" : "Download CSV"}
                 </button>
                 <button type="button" className={styles.ghostBtn} onClick={() => setConfirmDelete(true)}>
                   Delete list

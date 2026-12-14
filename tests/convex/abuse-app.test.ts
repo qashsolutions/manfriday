@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import { DEFAULT_DAILY_UPLOADS, nextQuotaDayStart, quotaDayBounds, uploadsKey } from "../../convex/youtubeQuota";
-import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id, type Seed } from "./setup";
+import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id, type Seed, openSignupLists } from "./setup";
 
 // Adversarial tests for the founder-facing state machines (feed, brands,
 // publishing, linkPage, links, users, stats). Tests named "BREAK:" reproduced a
@@ -637,7 +637,8 @@ describe("the link page", () => {
     );
     const reclaim = await me.mutation(api.linkPage.claim, { handle: "demo" }).then(() => "ok", (e: Error) => e.message);
     expect.soft(reclaim).toBe("ok");
-    expect.soft((await me.query(api.linkPage.mySignups, {})).map((r) => r.email)).toEqual(["fan@example.com"]);
+    await openSignupLists(t);
+    expect.soft((await me.query(api.linkPage.mySignups, {}))!.map((r) => r.email)).toEqual(["fan@example.com"]);
   });
 
   test("addresses: case, whitespace, reserved words, look-alikes and junk are refused", async () => {
@@ -671,7 +672,8 @@ describe("the link page", () => {
     expect(await join("  Fan@Example.COM\t", "v2")).toEqual({ ok: true });
     expect(await join("fan@example.com", "v3")).toEqual({ ok: true });
     expect(await join("FAN@EXAMPLE.COM", "v4")).toEqual({ ok: true });
-    expect((await me.query(api.linkPage.mySignups, {})).map((r) => r.email)).toEqual(["fan@example.com"]);
+    await openSignupLists(t);
+    expect((await me.query(api.linkPage.mySignups, {}))!.map((r) => r.email)).toEqual(["fan@example.com"]);
   });
 
   test("BREAK: invisible and control characters slip past the email check, so one address is listed many times", async () => {
@@ -685,7 +687,8 @@ describe("the link page", () => {
     await join("fan​@example.com", "v2"); // zero-width space
     await join("fan\u0000@example.com", "v3"); // NUL
     await join("f‍an@example.com", "v4"); // zero-width joiner
-    const emails = (await me.query(api.linkPage.mySignups, {})).map((r) => r.email);
+    await openSignupLists(t);
+    const emails = (await me.query(api.linkPage.mySignups, {}))!.map((r) => r.email);
     expect(emails).toEqual(["fan@example.com"]);
   });
 

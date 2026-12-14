@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { api } from "../../convex/_generated/api";
-import { CLERK_ID, OTHER_CLERK_ID, harness, seed, type Id } from "./setup";
+import { CLERK_ID, OTHER_CLERK_ID, harness, openSignupLists, seed, type Id } from "./setup";
 
 type T = ReturnType<typeof harness>;
 const me = (t: T) => t.withIdentity({ subject: CLERK_ID });
@@ -84,6 +84,7 @@ describe("download your data", () => {
     expect(posts[0].link).toMatchObject({ url: "https://manfriday.app/l/mine1", taps: 2 });
     const taps = (await collect(t, me(t), "taps", posts[0].link.id)).rows;
     expect(taps).toEqual([{ at: 10, cameFrom: "youtube" }, { at: 11, cameFrom: "youtube" }]);
+    await openSignupLists(t); // the passkey/2FA check is tested in signup-lock.test.ts
     const signups = (await collect(t, me(t), "signups", w.brandId)).rows;
     expect(signups).toEqual([expect.objectContaining({ email: "fan@example.com" })]);
     const usage = (await collect(t, me(t), "usage")).rows;
@@ -110,6 +111,9 @@ describe("download your data", () => {
   test("someone else's list or link gives nothing, even by its exact id", async () => {
     const t = harness();
     const w = await world(t);
+    // Both lists open, so only ownership stands in the way.
+    await openSignupLists(t);
+    await openSignupLists(t, OTHER_CLERK_ID);
     expect((await collect(t, me(t), "signups", w.otherBrand)).rows).toEqual([]);
     expect((await collect(t, me(t), "taps", w.otherLink)).rows).toEqual([]);
     expect((await collect(t, me(t), "signups", "not-an-id")).rows).toEqual([]);
@@ -134,6 +138,7 @@ describe("download your data", () => {
     const picks = await collect(t, me(t), "picks");
     expect(picks.rows).toHaveLength(451);
     expect(picks.pages).toBeGreaterThan(2);
+    await openSignupLists(t);
     const signups = await collect(t, me(t), "signups", s.brandId as Id<"brands">);
     expect(new Set((signups.rows as Array<{ email: string }>).map((r) => r.email)).size).toBe(650);
   });
