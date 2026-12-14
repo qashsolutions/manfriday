@@ -182,4 +182,38 @@ test.describe("sign-up", () => {
     await expect(page.getByText(/not strong enough/i).first()).toBeVisible();
     await expect(page.getByRole("heading", { name: /verify your email/i })).toHaveCount(0);
   });
+
+  test("nothing on either step is cut off at the card's edge", async ({ page }) => {
+    // 14 Dec 2026: the card clipped what touched its edge, so the GitHub
+    // button lost its top border and focus ring, and the code boxes their tops.
+    // A control plus its 4px focus ring must fit inside every box that clips.
+    const cutOff = (selector: string) =>
+      page.locator(selector).evaluateAll((els) => {
+        const RING = 4;
+        const found: string[] = [];
+        for (const el of els) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+            const cs = getComputedStyle(a);
+            if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+            const b = a.getBoundingClientRect();
+            if (r.top - RING < b.top || r.left - RING < b.left || r.right + RING > b.right || r.bottom + RING > b.bottom)
+              found.push(`${el.className.split(" ")[0]} inside ${a.className.split(" ")[0]}`);
+          }
+        }
+        return found;
+      });
+
+    await setupClerkTestingToken({ page });
+    await page.goto("/signup", { waitUntil: "load" });
+    await expect(page.locator(".cl-socialButtonsBlockButton").first()).toBeVisible();
+    expect(await cutOff(".cl-cardBox button, .cl-cardBox input")).toEqual([]);
+
+    await page.getByLabel(/email address/i).fill(`mf-${Date.now()}+clerk_test@example.com`);
+    await page.getByLabel(/^password/i).fill(`Mf-${crypto.randomUUID()}`);
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page.locator(".cl-otpCodeFieldInput").first()).toBeVisible();
+    expect(await cutOff(".cl-otpCodeFieldInput")).toEqual([]);
+  });
 });

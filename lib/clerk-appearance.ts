@@ -101,10 +101,16 @@ export function clerkAppearanceFor(mode: ClerkMode): Appearance {
   // first step. Later steps keep theirs: the code step's header is the only
   // place that shows where the code went, with its Edit button (14 Dec 2026: a
   // tester typed the wrong address, the code bounced, and nothing showed it).
+  // The card box clips what spills past its edge, and the first control on a
+  // step sits right on that edge: the GitHub button lost its top border and
+  // most of its focus ring, and with the header hidden the code boxes lost
+  // their tops (14 Dec 2026). Nothing to clip here (no border, no shadow);
+  // the footer keeps the rounded corners the clipping used to give it.
   signUp: {
     elements: {
       rootBox: { width: "100%" },
-      cardBox: { width: "100%", minWidth: 0, boxShadow: "none", border: "0" },
+      cardBox: { width: "100%", minWidth: 0, boxShadow: "none", border: "0", overflow: "visible" },
+      footer: { borderBottomLeftRadius: "inherit", borderBottomRightRadius: "inherit" },
       card: {
         minWidth: 0,
         padding: "0 0 8px",
