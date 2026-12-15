@@ -5,7 +5,9 @@ timestamps use them; providers that don't (macOS `say`, dev-only) fall back to
 proportional pacing — validated in validation/template-spec.
 
 Provider selection: TTS_PROVIDER env — "say" (default, dev) | "fal".
-FAL model via FAL_TTS_MODEL (default fal-ai/elevenlabs/tts/multilingual-v2).
+FAL model via FAL_TTS_MODEL (default fal-ai/elevenlabs/tts/eleven-v3 since 14 Dec
+2026; the user heard Multilingual v2 come out flat and stressed wrong in a real
+video, and picked v3's Jessica and Brian by ear).
 
 D6 v3 (docs/language-ux.md §4): when SARVAM_API_KEY is set, the ten Indic
 launch languages (+ en-IN when TTS_INDIAN_ENGLISH=1) route to Sarvam Bulbul v3,
@@ -25,7 +27,7 @@ import re
 
 import os
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # macOS `say` voices per content language (dev only; FAL covers all 14 in prod)
@@ -45,6 +47,9 @@ class TTSResult:
     # (start, end, text) caption chunks; from word timestamps when available,
     # else proportional by word count
     chunks: list[tuple[float, float, str]]
+    # (word, start, end) for every spoken word, when the provider gives them;
+    # a slideshow uses them to voice all its slides in one take
+    words: list[tuple[str, float, float]] = field(default_factory=list)
 
 
 def _duration(path: Path) -> float:
@@ -76,8 +81,10 @@ def proportional_chunks(script: str, total: float, max_words: int = 5) -> list[t
 
 class FakeTTS:
     """Test provider (TTS_PROVIDER=fake): a quiet tone whose length tracks the
-    script (≈ 14 chars/s, min 0.8 s), proportional caption chunks. Deterministic,
-    free, no network — used by worker/tests and CI."""
+    script (≈ 14 chars/s, min 0.8 s), proportional caption chunks and evenly
+    spaced word timings. Deterministic, free, no network — used by worker/tests and CI."""
+
+    WORD_TIMES = True
 
     def synthesize(self, script: str, language: str, outdir: Path, voice: str | None = None) -> TTSResult:
         dur = max(0.8, round(len(script) / 14.0, 2))
@@ -88,7 +95,10 @@ class FakeTTS:
              "-i", f"sine=frequency={freq}:sample_rate=44100", "-af", "volume=0.2", "-ac", "1", str(wav)],
             check=True,
         )
-        return TTSResult(wav=wav, duration=dur, chunks=proportional_chunks(script, dur))
+        toks = script.split()
+        step = dur / max(1, len(toks))
+        words = [(w, round(i * step, 3), round((i + 1) * step, 3)) for i, w in enumerate(toks)]
+        return TTSResult(wav=wav, duration=dur, chunks=proportional_chunks(script, dur), words=words)
 
 
 class SayTTS:
@@ -105,15 +115,31 @@ class SayTTS:
         return TTSResult(wav=wav, duration=dur, chunks=proportional_chunks(script, dur))
 
 
+FAL_V3 = "fal-ai/elevenlabs/tts/eleven-v3"
+FAL_V2 = "fal-ai/elevenlabs/tts/multilingual-v2"
+# Brand "presenter voice" (Settings) per model. v3: Jessica / Brian, picked by
+# the user by ear on 14 Dec 2026. v2 (the old default): Rachel / Adam (11 Sep).
+FAL_VOICES = {FAL_V3: ("Jessica", "Brian"), FAL_V2: ("Rachel", "Adam")}
+
+
 class FalTTS:
-    """Production provider via fal.ai (ElevenLabs multilingual v2). Word
-    timestamps come from the model; the brand voice is FAL_TTS_VOICE."""
+    """Production provider via fal.ai (ElevenLabs Eleven v3). Word timestamps
+    come from the model; FAL_TTS_VOICE / FAL_TTS_VOICE_MALE override the voices."""
+
+    WORD_TIMES = True
 
     def __init__(self) -> None:
-        self.model = os.environ.get("FAL_TTS_MODEL", "fal-ai/elevenlabs/tts/multilingual-v2")
-        self.voice = os.environ.get("FAL_TTS_VOICE", "Rachel")
-        # Brand "presenter voice" (Settings): female = Rachel (user-picked 11 Sep), male = Adam.
-        self.voices = {"female": self.voice, "male": os.environ.get("FAL_TTS_VOICE_MALE", "Adam")}
+        self.model = os.environ.get("FAL_TTS_MODEL", FAL_V3)
+        female, male = FAL_VOICES.get(self.model, FAL_VOICES[FAL_V3])
+        # Voice overrides count only beside an explicit FAL_TTS_MODEL: a voice
+        # picked for one model (FAL_TTS_VOICE=Rachel, 11 Sep, v2) must not ride
+        # along into another when the default model changes.
+        if os.environ.get("FAL_TTS_MODEL"):
+            female = os.environ.get("FAL_TTS_VOICE", female)
+            male = os.environ.get("FAL_TTS_VOICE_MALE", male)
+        self.voice = female
+        self.voices = {"female": female, "male": male}
+        print(f"voice: {self.model.rsplit('/', 1)[-1]} female={female} male={male}")
 
     def synthesize(self, script: str, language: str, outdir: Path, voice: str | None = None) -> TTSResult:
         if voice in self.voices:
@@ -124,13 +150,19 @@ class FalTTS:
         args = {
             "text": script,
             "voice": voice or self.voice,
-            "stability": float(os.environ.get("FAL_TTS_STABILITY", "0.45")),
-            "similarity_boost": 0.8,
-            "style": float(os.environ.get("FAL_TTS_STYLE", "0.35")),  # a little expressive — creator, not narrator
-            "speed": float(os.environ.get("FAL_TTS_SPEED", "1.05")),
             "timestamps": True,
             "language_code": (language.split("-")[0] or "en"),
         }
+        if "eleven-v3" in self.model:
+            # v3 takes only stability, and only 0 (creative), 0.5 (natural) or 1 (robust).
+            args["stability"] = float(os.environ.get("FAL_TTS_STABILITY", "0.5"))
+        else:
+            args.update(
+                stability=float(os.environ.get("FAL_TTS_STABILITY", "0.45")),
+                similarity_boost=0.8,
+                style=float(os.environ.get("FAL_TTS_STYLE", "0.35")),  # a little expressive — creator, not narrator
+                speed=float(os.environ.get("FAL_TTS_SPEED", "1.05")),
+            )
         result = fal_client.subscribe(self.model, arguments=args)
         audio_url = (result.get("audio") or {}).get("url") or result.get("audio_url")
         if not audio_url:
@@ -143,12 +175,13 @@ class FalTTS:
         words = _fal_word_times(result.get("timestamps"))
         if words:
             chunks: list[tuple[float, float, str]] = []
+            rest = words
             for piece in _split_words([w for w, _, _ in words]):
                 n = len(piece)
-                seg = words[:n]
-                words = words[n:]
+                seg = rest[:n]
+                rest = rest[n:]
                 chunks.append((seg[0][1], seg[-1][2], " ".join(piece)))
-            return TTSResult(wav=wav, duration=dur, chunks=chunks)
+            return TTSResult(wav=wav, duration=dur, chunks=chunks, words=words)
         return TTSResult(wav=wav, duration=dur, chunks=align_by_silence(script, wav, dur))
 
 
@@ -161,7 +194,10 @@ def _fal_word_times(ts) -> list[tuple[str, float, float]]:
     if isinstance(ts, list) and ts and isinstance(ts[0], dict) and "start" in ts[0]:
         return [(str(w.get("word", w.get("text", ""))).strip(), float(w["start"]), float(w["end"])) for w in ts if str(w.get("word", w.get("text", ""))).strip()]
     if isinstance(ts, list) and ts and isinstance(ts[0], dict) and "characters" in ts[0]:
-        ts = ts[0]
+        # v2 sends one alignment; v3 sends one per stretch of speech. Join them
+        # all (reading only the first cut v3 captions off after a few words).
+        keys = ("characters", "character_start_times_seconds", "character_end_times_seconds")
+        ts = {k: [x for part in ts for x in (part.get(k) or [])] for k in keys}
     if isinstance(ts, dict) and "characters" in ts:
         chars, starts, ends = ts["characters"], ts["character_start_times_seconds"], ts["character_end_times_seconds"]
         out, cur, cs, ce = [], "", None, None
@@ -399,10 +435,21 @@ class RoutedTTS:
         self.sarvam = sarvam
         self.indian_english = os.environ.get("TTS_INDIAN_ENGLISH") == "1"
 
+    def uses_sarvam(self, language: str) -> bool:
+        return bool(self.sarvam) and (language in INDIC or (language == "en" and self.indian_english))
+
     def synthesize(self, script: str, language: str, outdir: Path, voice: str | None = None) -> TTSResult:
-        if self.sarvam and (language in INDIC or (language == "en" and self.indian_english)):
+        if self.uses_sarvam(language):
             return self.sarvam.synthesize(script, language, outdir, speaker=voice)
         return self.base.synthesize(script, language, outdir, voice=voice)
+
+
+def word_timed(tts, language: str) -> bool:
+    """Does this voice time every word for this language? A slideshow then
+    voices all its slides in one take. (Sarvam and macOS `say` don't.)"""
+    if isinstance(tts, RoutedTTS):
+        return not tts.uses_sarvam(language) and word_timed(tts.base, language)
+    return bool(getattr(tts, "WORD_TIMES", False))
 
 
 def get_tts():

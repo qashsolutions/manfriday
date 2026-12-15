@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from .assets import BrandAssets, avatar_placeholder, compose_slide, draw_text_block, presenter_frame, W, H
-from .tts import get_tts
+from .tts import get_tts, word_timed
 
 
 def assemble(frames: list[tuple[Path, float]], audio_wav: Path | None, total: float, out_mp4: Path) -> None:
@@ -82,9 +82,9 @@ def render_slideshow(structure: dict, values: dict, brand: BrandAssets, outdir: 
         img.save(thumb)
         return {"thumb": thumb}
     tts = get_tts()
-    frames: list[tuple[Path, float]] = []
-    parts: list[tuple[Path | None, float]] = []  # (wav or None for silence, seconds)
     beat = 0.45
+    images: list[Path] = []
+    lines: list[str] = []
     shot_no = 0
     for i, slide in enumerate(slides, 1):
         page = None
@@ -93,23 +93,65 @@ def render_slideshow(structure: dict, values: dict, brand: BrandAssets, outdir: 
         img = compose_slide(slide["bg"], slide.get("text"), values, brand, page=page)
         f = outdir / f"slide_{i}.png"
         img.save(f)
-        text = values.get((slide.get("text") or {}).get("slotRef", ""), "") if slide.get("text") else ""
-        if text.strip():
-            sub = outdir / f"slide_{i}_tts"
-            sub.mkdir(exist_ok=True)
-            r = tts.synthesize(text, language, sub)
-            dur = r.duration + beat
-            parts.append((r.wav, r.duration))
-            parts.append((None, beat))
-        else:
-            dur = 2.5
-            parts.append((None, dur))
-        frames.append((f, dur))
+        images.append(f)
+        lines.append(values.get((slide.get("text") or {}).get("slotRef", ""), "") if slide.get("text") else "")
+
+    take = one_take(tts, lines, language, outdir, brand.voice, beat) if word_timed(tts, language) else None
+    if take is not None:
+        wav, durs = take
+        frames = list(zip(images, durs))
+    else:
+        # Slide by slide: Sarvam / macOS voices give no word timings to cut one take at.
+        frames: list[tuple[Path, float]] = []
+        parts: list[tuple[Path | None, float]] = []  # (wav or None for silence, seconds)
+        for i, (f, text) in enumerate(zip(images, lines), 1):
+            if text.strip():
+                sub = outdir / f"slide_{i}_tts"
+                sub.mkdir(exist_ok=True)
+                r = tts.synthesize(text, language, sub, voice=brand.voice)
+                dur = r.duration + beat
+                parts.append((r.wav, r.duration))
+                parts.append((None, beat))
+            else:
+                dur = 2.5
+                parts.append((None, dur))
+            frames.append((f, dur))
+        wav = concat_audio(parts, outdir / "narration.wav")
     total = sum(d for _, d in frames)
-    wav = concat_audio(parts, outdir / "narration.wav")
     out = outdir / "post.mp4"
     assemble(frames, wav, total, out)
     return {"video": out, "thumb": frames[0][0], "slides": [p for p, _ in frames], "durationSeconds": total}
+
+
+def one_take(tts, lines: list[str], language: str, outdir: Path, voice: str | None, beat: float):
+    """Voice every slide in ONE take, so the sentences flow into each other
+    (14 Dec 2026: reading each slide on its own reset the tone and stress on
+    every slide). Each slide stays up from its first word to the next slide's
+    first word; the last one for its words plus a beat. Returns (wav, seconds
+    per slide), or None when a slide has no words or the timings don't line
+    up with the slides; the caller then voices slide by slide."""
+    if not lines or any(not t.strip() for t in lines):
+        return None
+    spoken = [t.strip() if t.strip()[-1] in ".!?…" else t.strip() + "." for t in lines]
+    sub = outdir / "narration_tts"
+    sub.mkdir(exist_ok=True)
+    r = tts.synthesize(" ".join(spoken), language, sub, voice=voice)
+    counts = [len(t.split()) for t in spoken]
+    if len(r.words) != sum(counts):
+        print(f"one take: {len(r.words)} timed words for {sum(counts)} written; voicing slide by slide")
+        return None
+    starts, k = [], 0
+    for n in counts:
+        starts.append(r.words[k][1])
+        k += n
+    starts[0] = 0.0
+    ends = starts[1:] + [r.duration + beat]
+    durs = [round(b - a, 3) for a, b in zip(starts, ends)]
+    if min(durs) < 0.4:
+        print(f"one take: a slide would last {min(durs)}s; voicing slide by slide")
+        return None
+    wav = concat_audio([(r.wav, r.duration), (None, beat)], outdir / "narration.wav")
+    return wav, durs
 
 
 def concat_audio(parts: list[tuple[Path | None, float]], out: Path) -> Path:
